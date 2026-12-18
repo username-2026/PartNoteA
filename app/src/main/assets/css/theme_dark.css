@@ -860,6 +860,11 @@ html[data-theme="dark"] .mpc-cart-detail-box {
   border-color: var(--border-subtle);
 }
 
+html[data-theme="dark"] .mpc-cart-dropdown-card.is-long-pressing {
+  background: rgba(30, 94, 255, 0.18);
+  border-color: #8AB0FF;
+}
+
 html[data-theme="dark"] .mpc-cart-dropdown-card.is-selected {
   background: rgba(30, 94, 255, 0.18);
   border-color: #8AB0FF !important;

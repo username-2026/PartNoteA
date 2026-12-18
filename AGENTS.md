@@ -10,7 +10,7 @@
 | 항목 | 값 |
 |---|---|
 | **앱 이름** | 파츠노트 (PartsNote · 패키지 `com.cosmo.partsnote`) |
-| **현재 버전** | `v3.1.14` (`versionCode = 3114`, `versionName = "3.1.14"`) |
+| **현재 버전** | `v3.1.15` (`versionCode = 3115`, `versionName = "3.1.15"`) |
 | **패키지명 (`applicationId`)** | `com.cosmo.partsnote` |
 | **아키텍처** | Android Native Kotlin (`WebView` + `WebViewAssetLoader` + `WorkManager`) + 모듈형 HTML/CSS/JS |
 | **Android SDK** | `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35` |
@@ -127,6 +127,11 @@
 
 ## 4. 완료된 작업 이력 (Release History)
 
+- **`v3.1.15` (Build 3115)**
+  - **대리점 장바구니 2초 롱프레스 다중 선택 삭제 버그 수정**:
+    - `event_delegation.js`: 롱프레스 발동 시 카드 위에 `#cartSelectionActionBar`가 삽입되며 레이아웃이 밀려, 손을 뗄 때의 click이 선택 바의 `[취소]`(선택 모드 즉시 해제)·`[선택 삭제]`(즉시 삭제)에 떨어지던 문제를 수정. 기존 "같은 카드 클릭만 차단" 방식을 손 뗌 직후 대상 무관 1회 click 차단(`markCartLongPressFired` / `releaseCartLongPressClickGuard`)으로 교체.
+    - 터치 롱프레스 추적을 `pointer*` → `touchstart/touchmove/touchend/touchcancel`로 전환해 Android WebView 길게 누르기 제스처의 `pointercancel`에 타이머가 끊기지 않도록 하고, 이동 허용치 12px · 카드가 속한 `.tab-view`가 실제로 스크롤된 경우에만 취소하도록 정리(마우스/펜은 기존 `pointer*` 유지).
+    - `tabs.css`, `theme_dark.css`: 누르는 동안 `.is-long-pressing` 1.8초 1회성 색 전환으로 진행 피드백 추가.
 - **`v3.1.14` (Build 3114)**
   - **내 정비 세트 JSON 공유(내보내기 · 불러오기)**:
     - `backup_manager.js`: `type: "PartsNoteMaintSetShare"` 공유 포맷(`buildMaintSetSharePayload`, `exportMaintSetShareJson`, `triggerImportMaintSetShareJson`, `importSharedMaintSets`) 추가. 차량 ID·내부 부품 ID·`userVerified`는 제외하고, 불러올 때 `sanitizeMaintSetItems` 검증 → 새 세트 ID 발급 → 현재 차량에 추가(동명 세트는 `(2)` 접미사), 품번 카탈로그(`upsertPartDataCatalogRecord`) 등록.
