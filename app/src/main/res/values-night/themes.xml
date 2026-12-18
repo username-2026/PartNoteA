@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ 다크모드 네이티브 스플래시 테마 (초기 실행 시 밝은 화면 깜빡임 방지) -->
+    <style name="Theme.PartsNote.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0B0D12</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="windowSplashScreenAnimationDuration">220</item>
+        <item name="postSplashScreenTheme">@style/Theme.AppCompat.DayNight.NoActionBar</item>
+    </style>
+</resources>

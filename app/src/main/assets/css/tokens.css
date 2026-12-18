@@ -1,0 +1,307 @@
+/* 파츠노트 Bento Pulse v3.1 — 3계층 디자인 토큰 (단일 :root) */
+
+:root {
+  /* ===================================================================== */
+  /* Layer 1: Primitive Tokens (원시 팔레트 · 둥근 벤토 반경 · 간격 · 타이포) */
+  /* ===================================================================== */
+  --p-white: #FFFFFF;
+  --p-canvas-light: #F2F4F7;
+  --p-slate-50: #F6F7F9;
+  --p-slate-100: #EEF1F5;
+  --p-slate-200: #E5E8EE;
+  --p-slate-300: #D3D8E0;
+  --p-slate-400: #6B7280;
+  --p-slate-500: #566070;
+  --p-slate-600: #4B5563;
+  --p-slate-700: #374151;
+  --p-slate-800: #1F2937;
+  --p-slate-900: #111827;
+  --p-navy-950: #0B0D12;
+  --p-blue-50: #EAF0FF;
+  --p-blue-100: #D6E2FF;
+  --p-blue-500: #3B76FF;
+  --p-blue-600: #1E5EFF;
+  --p-blue-700: #0F45D9;
+  --p-emerald-50: #E9F9F1;
+  --p-emerald-700: #047857;
+  --p-amber-50: #FFF6E5;
+  --p-amber-700: #B45309;
+  --p-rose-50: #FFEFF2;
+  --p-rose-600: #BE123C;
+  --p-teal-600: #0F766E;
+
+  /* 4단계 둥근 벤토 반경 토큰 (칩/소형 10 · 버튼/입력 14 · 타일 20 · 시트/탭바 28 · 알약 999) */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+  --radius-track: 999px;
+
+  /* 4/8dp 간격 스케일 & 타이포 스케일 */
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-code: "Pretendard Variable", Pretendard, "Roboto", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --text-xs: 0.76rem;
+  --text-sm: 0.88rem;
+  --text-base: 1rem;
+  --text-lg: 1.12rem;
+  --text-xl: 1.29rem;
+
+  /* ===================================================================== */
+  /* Layer 2: Semantic Tokens (라이트 기본 매핑 · 다크모드에서 자동 재정의)  */
+  /* ===================================================================== */
+  --status-bar-safe: 0px;
+  --ime-inset: 0px;
+  --surface-canvas: var(--p-canvas-light);
+  --surface-card: var(--p-white);
+  --surface-subtle: var(--p-slate-50);
+  --surface-tile: var(--p-slate-100);
+  --surface-chrome: #F2F4F7;
+  --surface-bottom-bar: #FFFFFF;
+  --surface-input: #EEF1F5;
+  --surface-elevated: #FFFFFF;
+
+  --text-primary: var(--p-slate-900);
+  --text-secondary: var(--p-slate-600);
+  --text-muted: var(--p-slate-500);
+
+  --border-subtle: #DCE1E9;
+  --border-card: #DCE1E9;
+  --border-default: #DCE1E9;
+  --border-strong: #CBD2DC;
+  --border-input: #7E8A9C;
+
+  --accent-primary: var(--p-blue-600);
+  --accent-primary-dark: var(--p-blue-700);
+  --accent-primary-soft: var(--p-blue-50);
+  --accent-success: var(--p-emerald-700);
+  --accent-success-soft: var(--p-emerald-50);
+  --accent-warning: var(--p-amber-700);
+  --accent-warning-soft: var(--p-amber-50);
+  --accent-danger: var(--p-rose-600);
+  --accent-danger-soft: var(--p-rose-50);
+
+  --shadow-bottom-bar: 0 8px 28px rgba(17, 24, 39, 0.12), 0 1px 3px rgba(17, 24, 39, 0.06);
+  --shadow-overlay: 0 18px 40px rgba(17, 24, 39, 0.22);
+  --shadow-toast: 0 10px 28px rgba(17, 24, 39, 0.24);
+  --shadow-card-subtle: 0 1px 2px rgba(17, 24, 39, 0.04), 0 6px 18px rgba(17, 24, 39, 0.035);
+  --shadow-mp: 0 6px 20px rgba(30, 94, 255, 0.06), 0 1px 3px rgba(17, 24, 39, 0.04);
+  --shadow-float: 0 14px 34px rgba(17, 24, 39, 0.12);
+  --shadow-card-premium: 0 8px 24px -4px rgba(17, 24, 39, 0.06), 0 2px 6px -1px rgba(17, 24, 39, 0.03);
+  --shadow-card-hover: 0 12px 28px -4px rgba(30, 94, 255, 0.12), 0 4px 10px -2px rgba(17, 24, 39, 0.04);
+  --shadow-btn-blue: 0 6px 16px -2px rgba(30, 94, 255, 0.34);
+  --shadow-btn-green: 0 6px 16px -2px rgba(4, 120, 87, 0.30);
+
+  --spring-snappy: cubic-bezier(0.22, 1.14, 0.36, 1);
+  --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+  --liquid-blur: blur(18px) saturate(165%);
+  --liquid-border: 1px solid var(--border-card);
+  --liquid-border-subtle: 1px solid var(--border-subtle);
+  --liquid-specular: inset 0 1px 0 var(--p-white);
+
+  /* ===================================================================== */
+  /* Layer 3: Component Aliases (기존 --mp-* / --mpc-* 100% 하위 호환)       */
+  /* ===================================================================== */
+  --mp-bg: var(--surface-canvas);
+  --mp-surface: var(--surface-card);
+  --mp-grey-50: var(--p-slate-50);
+  --mp-grey-100: var(--p-slate-100);
+  --mp-grey-200: var(--p-slate-200);
+  --mp-grey-300: var(--p-slate-300);
+  --mp-grey-400: var(--p-slate-400);
+  --mp-grey-500: var(--p-slate-500);
+  --mp-grey-600: var(--p-slate-600);
+  --mp-grey-700: var(--p-slate-700);
+  --mp-grey-800: var(--p-slate-800);
+  --mp-grey-900: var(--p-slate-900);
+  --mp-blue: var(--accent-primary);
+  --mp-blue-dark: var(--accent-primary-dark);
+  --mp-blue-light: var(--accent-primary-soft);
+  --mp-green: var(--accent-success);
+  --mp-green-bg: var(--accent-success-soft);
+  --mp-red: var(--accent-danger);
+  --mp-red-bg: var(--accent-danger-soft);
+  --mp-orange: var(--accent-warning);
+  --mp-orange-bg: var(--accent-warning-soft);
+  --radius-card: var(--radius-lg);
+  --radius-inner: var(--radius-md);
+  --radius-btn: var(--radius-md);
+  --mpc-navy-950: var(--p-navy-950);
+  --mpc-navy-900: var(--p-slate-900);
+  --mpc-navy-800: var(--p-slate-800);
+  --mpc-cobalt-600: var(--p-blue-600);
+  --mpc-cobalt-500: var(--p-blue-500);
+  --mpc-cobalt-100: var(--p-blue-100);
+  --mpc-cobalt-50: var(--p-blue-50);
+  --mpc-canvas: var(--surface-canvas);
+  --mpc-surface: var(--surface-card);
+  --mpc-tile-bg: var(--surface-tile);
+  --mpc-border: var(--border-subtle);
+  --mpc-teal: var(--p-teal-600);
+  --mpc-amber: var(--accent-warning);
+  --mpc-crimson: var(--accent-danger);
+  --mpc-radius-card: var(--radius-lg);
+  --mpc-radius-tile: var(--radius-md);
+  --mpc-radius-pill: var(--radius-pill);
+  --mpc-ring-track: var(--border-default);
+}
+
+
+
+/* 공통 키프레임 애니메이션 */
+
+@keyframes tabSpringFromRight {
+  0% {
+        opacity: 0;
+        transform: translate3d(56px, 0, 0) scale(0.975);
+      }
+      62% {
+        opacity: 1;
+        transform: translate3d(-5px, 0, 0) scale(1.003);
+      }
+      82% {
+        transform: translate3d(1.5px, 0, 0) scale(1);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+}
+
+@keyframes tabSpringFromLeft {
+  0% {
+        opacity: 0;
+        transform: translate3d(-56px, 0, 0) scale(0.975);
+      }
+      62% {
+        opacity: 1;
+        transform: translate3d(5px, 0, 0) scale(1.003);
+      }
+      82% {
+        transform: translate3d(-1.5px, 0, 0) scale(1);
+      }
+      100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+}
+
+@keyframes tabIconBounce {
+  0% { transform: scale(0.82) translateY(2px); }
+      55% { transform: scale(1.18) translateY(-3px); }
+      100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes mpSlideUp {
+  from { transform: translateY(50px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes toastSpringPop {
+  0% { opacity: 0; transform: translate(-50%, 12px) scale(0.94); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes purchaseDayPulse {
+  0%, 100% { box-shadow: none !important; }
+      50% { box-shadow: none !important; }
+}
+
+@keyframes historyCardFlash {
+  0% { transform: scale(0.97); }
+      50% { transform: scale(1.015); }
+      100% { transform: scale(1); }
+}
+
+@keyframes badgePopAnim {
+  0% { transform: scale(0.75); }
+      55% { transform: scale(1.26); }
+      100% { transform: scale(1); }
+}
+
+@keyframes tabEnterFromRight {
+  0% { opacity: 0; transform: translate3d(26px, 0, 0) scale(0.99); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes tabEnterFromLeft {
+  0% { opacity: 0; transform: translate3d(-26px, 0, 0) scale(0.99); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes cardFadeRise {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes backdropFadeIn {
+  from { opacity: 0; }
+      to { opacity: 1; }
+}
+
+@keyframes mpSheetSpringUp {
+  0% { opacity: 0; transform: translate3d(0, 48px, 0) scale(0.985); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes toastFloatUp {
+  0% { opacity: 0; transform: translate(-50%, 16px) scale(0.94); }
+      100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@keyframes progressShimmer {
+  0% { transform: translateX(-100%); }
+      60%, 100% { transform: translateX(120%); }
+}
+
+@keyframes confirmDialogPop {
+  0% { opacity: 0; transform: scale(0.90) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes tabEnter120Right {
+  0% { opacity: 0.25; transform: translate3d(18px, 0, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes tabEnter120Left {
+  0% { opacity: 0.25; transform: translate3d(-18px, 0, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes mpcDpSlideFromRight {
+  from { opacity: 0.35; transform: translate3d(24px, 0, 0); }
+      to   { opacity: 1;    transform: translate3d(0, 0, 0); }
+}
+
+@keyframes mpcDpSlideFromLeft {
+  from { opacity: 0.35; transform: translate3d(-24px, 0, 0); }
+      to   { opacity: 1;    transform: translate3d(0, 0, 0); }
+}
+
+@keyframes mpcPopupScaleIn {
+  from { transform: scale(0.94) translateY(12px); opacity: 0; }
+      to   { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+/* Apple HIG Increase Contrast (OS 고대비 모드 대응) */
+@media (prefers-contrast: more) {
+  html {
+    --border-subtle: #94A3B8;
+    --border-card: #94A3B8;
+    --border-default: #64748B;
+    --text-muted: #374151;
+  }
+  html[data-theme="dark"] {
+    --border-subtle: rgba(255, 255, 255, 0.28);
+    --border-card: rgba(255, 255, 255, 0.34);
+    --border-default: rgba(255, 255, 255, 0.42);
+    --text-muted: #D1D5DB;
+  }
+}

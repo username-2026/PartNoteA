@@ -1,0 +1,1224 @@
+/* 파츠노트 다크모드 (html[data-theme="dark"]) 3계층 시맨틱 토큰 & 선별 오버라이드 */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-canvas: #0B0D12;
+  --surface-card: #16181F;
+  --surface-subtle: #12141B;
+  --surface-tile: #1E212A;
+  --surface-chrome: #0B0D12;
+  --surface-bottom-bar: #16181F;
+  --surface-input: #1E212A;
+  --surface-elevated: rgba(22, 24, 31, 0.96);
+  --text-primary: #F8FAFC;
+  --text-secondary: #D1D5DB;
+  --text-muted: #9CA3AF;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-card: rgba(255, 255, 255, 0.1);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-input: rgba(203, 213, 225, 0.44);
+  --accent-primary: #1E5EFF;
+  --accent-primary-dark: #8AB0FF;
+  --accent-primary-soft: rgba(30, 94, 255, 0.2);
+  --accent-success: #34D399;
+  --accent-success-soft: rgba(16, 185, 129, 0.16);
+  --accent-warning: #FBBF24;
+  --accent-warning-soft: rgba(245, 158, 11, 0.16);
+  --accent-danger: #FB7185;
+  --accent-danger-soft: rgba(244, 63, 94, 0.16);
+  --shadow-bottom-bar: 0 -6px 22px rgba(0, 0, 0, 0.42);
+  --shadow-overlay: 0 20px 44px rgba(0, 0, 0, 0.56);
+  --shadow-toast: 0 12px 30px rgba(0, 0, 0, 0.52);
+  --shadow-card-subtle: none;
+  --mp-bg: var(--surface-canvas);
+  --mp-surface: var(--surface-card);
+  --mp-grey-50: #16181F;
+  --mp-grey-100: #1E212A;
+  --mp-grey-200: #2A2E39;
+  --mp-grey-300: #334155;
+  --mp-grey-400: #A3B3C6;
+  --mp-grey-500: #A3B3C6;
+  --mp-grey-600: #CBD5E1;
+  --mp-grey-700: #E2E8F0;
+  --mp-grey-800: #F1F5F9;
+  --mp-grey-900: #F8FAFC;
+  --mp-blue: var(--accent-primary);
+  --mp-blue-dark: var(--accent-primary-dark);
+  --mp-blue-light: var(--accent-primary-soft);
+  --mp-green: var(--accent-success);
+  --mp-green-bg: var(--accent-success-soft);
+  --mp-red: var(--accent-danger);
+  --mp-red-bg: var(--accent-danger-soft);
+  --mp-orange: var(--accent-warning);
+  --mp-orange-bg: var(--accent-warning-soft);
+  --mpc-canvas: var(--surface-canvas);
+  --mpc-surface: var(--surface-card);
+  --mpc-tile-bg: var(--surface-tile);
+  --mpc-border: var(--border-subtle);
+  --mpc-cobalt-600: #3B82F6;
+  --mpc-cobalt-500: #60A5FA;
+  --mpc-cobalt-100: rgba(59, 130, 246, 0.22);
+  --mpc-cobalt-50: rgba(59, 130, 246, 0.14);
+  --mpc-ring-track: #22304A;
+  --liquid-border: 1px solid var(--border-subtle);
+  --liquid-border-subtle: 1px solid rgba(148, 163, 184, 0.12);
+  --liquid-specular: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-mp: 0 6px 20px rgba(0, 0, 0, 0.34);
+  --shadow-float: 0 14px 34px rgba(0, 0, 0, 0.5);
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] .app-shell,
+html[data-theme="dark"] .app-content-viewport {
+  background: var(--surface-canvas) !important;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .mp-navbar {
+  background: var(--surface-chrome) !important;
+  border-color: var(--border-subtle) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .nav-menu-icon-btn {
+  background: var(--surface-tile) !important;
+  border-color: var(--border-default) !important;
+  color: #E2E8F0 !important;
+}
+
+html[data-theme="dark"] .mp-hero-card,
+html[data-theme="dark"] .home-section-card,
+html[data-theme="dark"] .home-maint-unified-card,
+html[data-theme="dark"] .mp-part-card,
+html[data-theme="dark"] .menu-list-card,
+html[data-theme="dark"] .add-car-form-card,
+html[data-theme="dark"] .step-flow-banner,
+html[data-theme="dark"] .catalog-car-mini-bar,
+html[data-theme="dark"] .maint-acc-card,
+html[data-theme="dark"] .maint-section-block,
+html[data-theme="dark"] .mpc-timeline-card,
+html[data-theme="dark"] .side-menu-drawer,
+html[data-theme="dark"] .modal-sheet,
+html[data-theme="dark"] .modal-box {
+  background: var(--surface-card) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .mpc-cockpit-hero,
+html[data-theme="dark"] .mpc-expense-card {
+  background: var(--surface-card);
+  border-color: var(--border-card) !important;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .mpc-telemetry-tile,
+html[data-theme="dark"] .mpc-kpi-cell,
+html[data-theme="dark"] .mpc-exp-tile,
+html[data-theme="dark"] .mpc-tl-item {
+  background: var(--surface-tile);
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .spec-cell {
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .spec-item-box,
+html[data-theme="dark"] .maint-subitem-row,
+html[data-theme="dark"] .model-pick-btn,
+html[data-theme="dark"] .year-pick-btn {
+  background: var(--surface-tile) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .mp-vin-box {
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .mpc-tl-memo,
+html[data-theme="dark"] .form-field-input,
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: var(--surface-chrome) !important;
+  border-color: var(--border-input) !important;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .mp-vin-input {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--text-primary) !important;
+}
+
+html[data-theme="dark"] .mpc-last-visit-strip {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.3);
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .mpc-exp-period-pills,
+html[data-theme="dark"] .mpc-theme-seg,
+html[data-theme="dark"] .mpc-font-seg-bar {
+  background: var(--surface-chrome);
+}
+
+html[data-theme="dark"] .mpc-font-seg-btn {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .mpc-exp-pill.active,
+html[data-theme="dark"] .mpc-theme-seg-btn.active,
+html[data-theme="dark"] .mpc-font-seg-btn.active {
+  background: #262B38;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #F8FAFC;
+}
+
+html[data-theme="dark"] .mpc-tele-track,
+html[data-theme="dark"] .maint-slim-track,
+html[data-theme="dark"] .mpc-exp-stack-bar,
+html[data-theme="dark"] .mpc-tl-list::before {
+  background: #22304A;
+}
+
+html[data-theme="dark"] .mpc-tl-dot {
+  border-color: #131C2E;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .btn-mp-light,
+html[data-theme="dark"] .preset-pill,
+html[data-theme="dark"] .km-chip-btn,
+html[data-theme="dark"] .fuel-chip-btn,
+html[data-theme="dark"] .maint-filter-pill,
+html[data-theme="dark"] .maint-need-record-btn {
+  background: var(--surface-tile) !important;
+  border-color: var(--border-default) !important;
+  color: #E2E8F0 !important;
+}
+
+html[data-theme="dark"] .preset-pill.active,
+html[data-theme="dark"] .fuel-chip-btn.active,
+html[data-theme="dark"] .maint-filter-pill.active {
+  background: rgba(30, 94, 255, 0.22);
+  border-color: #8AB0FF !important;
+  color: #DCE8FF;
+}
+
+html[data-theme="dark"] .maint-count-pill,
+html[data-theme="dark"] .maint-pct-pill.normal,
+html[data-theme="dark"] .mpc-status-chip.normal {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93C5FD;
+  border-color: rgba(96, 165, 250, 0.3);
+}
+
+html[data-theme="dark"] .maint-pct-pill.soon,
+html[data-theme="dark"] .mpc-status-chip.soon {
+  background: rgba(245, 158, 11, 0.2);
+  color: #FDE68A;
+  border-color: rgba(251, 191, 36, 0.3);
+}
+
+html[data-theme="dark"] .maint-pct-pill.urgent,
+html[data-theme="dark"] .mpc-status-chip.urgent {
+  background: rgba(244, 63, 94, 0.22);
+  color: #FDA4AF;
+  border-color: rgba(251, 113, 133, 0.32);
+}
+
+html[data-theme="dark"] .mpc-status-chip.empty {
+  background: rgba(148, 163, 184, 0.16);
+  color: var(--text-secondary);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+html[data-theme="dark"] .mpc-svg-badge.cat-oil {
+  background: rgba(59,130,246,0.18);
+  color: #93C5FD;
+  border-color: rgba(96,165,250,0.22);
+}
+
+html[data-theme="dark"] .mpc-svg-badge.cat-cabin {
+  background: rgba(6,182,212,0.18);
+  color: #67E8F9;
+  border-color: rgba(34,211,238,0.22);
+}
+
+html[data-theme="dark"] .mpc-svg-badge.cat-brake {
+  background: rgba(244,63,94,0.18);
+  color: #FDA4AF;
+  border-color: rgba(251,113,133,0.24);
+}
+
+html[data-theme="dark"] .mpc-svg-badge.cat-belt {
+  background: rgba(99,102,241,0.2);
+  color: #A5B4FC;
+  border-color: rgba(129,140,248,0.24);
+}
+
+html[data-theme="dark"] .mpc-svg-badge.cat-ev {
+  background: rgba(14,165,233,0.18);
+  color: #7DD3FC;
+  border-color: rgba(56,189,248,0.24);
+}
+
+html[data-theme="dark"] .mpc-svg-badge.cat-ignition {
+  background: rgba(245,158,11,0.18);
+  color: #FDE68A;
+  border-color: rgba(251,191,36,0.24);
+}
+
+html[data-theme="dark"] .mpc-svg-badge.cat-tire {
+  background: rgba(148,163,184,0.16);
+  color: var(--text-secondary);
+  border-color: rgba(148,163,184,0.22);
+}
+
+html[data-theme="dark"] .mpc-svg-badge.cat-wash {
+  background: rgba(14,165,233,0.2);
+  color: #7DD3FC;
+  border-color: rgba(56,189,248,0.25);
+}
+
+html[data-theme="dark"] .mpc-svg-badge.cat-repair {
+  background: rgba(148,163,184,0.16);
+  color: #E2E8F0;
+  border-color: rgba(148,163,184,0.22);
+}
+
+html[data-theme="dark"] .menu-row-item,
+html[data-theme="dark"] .maint-list-row {
+  border-color: rgba(148, 163, 184, 0.12);
+}
+
+html[data-theme="dark"] .mpc-warn-surface {
+  background: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.34) !important;
+  color: #FDE68A !important;
+}
+
+html[data-theme="dark"] .mpc-warn-surface h3,
+html[data-theme="dark"] .mpc-warn-surface p,
+html[data-theme="dark"] .mpc-warn-surface strong {
+  color: #FEF3C7 !important;
+}
+
+html[data-theme="dark"] .mp-bottom-bar {
+  background: var(--surface-bottom-bar) !important;
+  border: 1px solid var(--border-card) !important;
+}
+
+html[data-theme="dark"] .mp-bottom-bar button {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .mp-bottom-bar button.active {
+  color: #8AB0FF !important;
+  background: rgba(30, 94, 255, 0.22) !important;
+}
+
+html[data-theme="dark"] .side-drawer-panel,
+html[data-theme="dark"] .fullpage-window-overlay {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .fullpage-window-body {
+  background: var(--surface-canvas);
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .drawer-fixed-header {
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .fullpage-window-header {
+  background: var(--surface-chrome) !important;
+  border-color: var(--border-subtle) !important;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .fullpage-window-header h2,
+html[data-theme="dark"] .drawer-fixed-header strong,
+html[data-theme="dark"] .drawer-fixed-header span {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .side-drawer-panel .menu-icon-squircle {
+  background: var(--surface-tile) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme="dark"] .mp-sheet,
+html[data-theme="dark"] .sheet-fixed-top,
+html[data-theme="dark"] .confirm-dialog-card,
+html[data-theme="dark"] .mpc-center-dialog-card,
+html[data-theme="dark"] .mpc-center-popup-card {
+  background: var(--surface-card) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .sheet-fixed-top {
+  border-bottom: 1px solid var(--border-subtle) !important;
+}
+
+html[data-theme="dark"] .sheet-grabber {
+  background: #334155 !important;
+}
+
+html[data-theme="dark"] .mp-sheet h2,
+html[data-theme="dark"] .mp-sheet h3,
+html[data-theme="dark"] .mp-sheet .form-field-label {
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .mpc-dialog-btn-cancel {
+  background: var(--surface-tile) !important;
+  border-color: var(--border-default) !important;
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] .maint-set-card,
+html[data-theme="dark"] .mp-cart-hero,
+html[data-theme="dark"] .oss-item-card,
+html[data-theme="dark"] .google-cloud-card,
+html[data-theme="dark"] .history-calendar-card,
+html[data-theme="dark"] .mpc-ledger-sum-card {
+  background: var(--surface-card) !important;
+  border-color: rgba(148, 163, 184, 0.15) !important;
+  color: var(--text-primary) !important;
+}
+
+html[data-theme="dark"] .maint-set-item-row,
+html[data-theme="dark"] .maint-row-detail-box,
+html[data-theme="dark"] .maint-disclaimer-bar,
+html[data-theme="dark"] .legal-notice-box,
+html[data-theme="dark"] .mpc-ledger-mini-tile,
+html[data-theme="dark"] .schema-meta-grid,
+html[data-theme="dark"] .mpc-empty-car-hero {
+  background: var(--surface-tile) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] .maint-subitems-wrap {
+  background: #0D1526;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+html[data-theme="dark"] .maint-acc-chevron,
+html[data-theme="dark"] .maint-item-icon-sq,
+html[data-theme="dark"] .mall-link-chip,
+html[data-theme="dark"] .cat-pill,
+html[data-theme="dark"] .home-tire-select-inline,
+html[data-theme="dark"] .mp-search-input,
+html[data-theme="dark"] .mpc-date-trigger-input {
+  background: var(--surface-tile) !important;
+  border-color: var(--border-input) !important;
+  color: #E2E8F0 !important;
+}
+
+html[data-theme="dark"] .purchase-check-btn {
+  background: #1C2230;
+  border-color: #475569;
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] .purchase-check-btn.checked {
+  background: #047857;
+  border-color: #34D399;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .purchase-check-btn.checked svg {
+  color: #FFFFFF;
+  stroke: #FFFFFF;
+}
+
+html[data-theme="dark"] .mp-spec-grid {
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme="dark"] .cal-view-seg-wrap {
+  background: var(--surface-chrome);
+  border-color: var(--border-subtle);
+}
+
+html[data-theme="dark"] .cal-view-seg-btn {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .cal-view-seg-btn.active {
+  background: #262B38;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #F8FAFC;
+}
+
+html[data-theme="dark"] .car-wizard-stepper {
+  background: var(--surface-tile);
+}
+
+html[data-theme="dark"] .car-wizard-step-pill {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .car-wizard-step-pill.active {
+  background: #1E5EFF !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="dark"] .car-wizard-step-pill.done {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .wizard-progress-track {
+  background: var(--surface-tile);
+}
+
+html[data-theme="dark"] .brand-pick-card-lg {
+  background: var(--surface-tile);
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .brand-pick-card-lg.selected {
+  background: rgba(30, 94, 255, 0.16);
+  border-color: #8AB0FF;
+}
+
+html[data-theme="dark"] .wizard-brand-monogram.is-kia {
+  background: #2A2E39;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .wizard-brand-monogram.is-genesis {
+  background: rgba(216, 181, 137, 0.14);
+  color: #E2C08D;
+  border-color: rgba(216, 181, 137, 0.3);
+}
+
+html[data-theme="dark"] .wizard-brand-arrow,
+html[data-theme="dark"] .wizard-model-year-pill {
+  background: var(--surface-card);
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .wizard-selected-summary {
+  background: rgba(30, 94, 255, 0.16);
+  border-color: rgba(138, 176, 255, 0.3);
+}
+
+html[data-theme="dark"] .brand-wm-hyundai {
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .brand-wm-kia {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .brand-wm-genesis {
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] .cal-month-nav-btn,
+html[data-theme="dark"] .ledger-cat-chip {
+  background: var(--surface-tile) !important;
+  border-color: var(--border-default) !important;
+  color: #E2E8F0 !important;
+}
+
+html[data-theme="dark"] .ledger-cat-chip.active {
+  background: rgba(30, 94, 255, 0.22) !important;
+  border-color: #8AB0FF !important;
+  color: #DCE8FF !important;
+}
+
+html[data-theme="dark"] .cal-day-cell {
+  color: #E2E8F0 !important;
+}
+
+html[data-theme="dark"] .cal-day-cell.selected {
+  background: #2563EB !important;
+  border-color: #3B82F6 !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="dark"] .cal-year-cell {
+  background: var(--surface-tile);
+  border-color: rgba(148, 163, 184, 0.16);
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] .cal-year-cell.has-spend {
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(96, 165, 250, 0.34);
+}
+
+html[data-theme="dark"] .cal-year-mini-bar {
+  background: var(--surface-chrome);
+}
+
+html[data-theme="dark"] .mpc-dp-card {
+  background: var(--surface-card);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .mpc-dp-ym-btn,
+html[data-theme="dark"] .mpc-dp-nav-btn,
+html[data-theme="dark"] .mpc-dp-pick-item,
+html[data-theme="dark"] .mpc-dp-day-btn {
+  background: var(--surface-tile) !important;
+  border-color: var(--border-default) !important;
+  color: #F1F5F9 !important;
+}
+
+html[data-theme="dark"] .mpc-dp-ym-btn.active,
+html[data-theme="dark"] .mpc-dp-pick-item.active,
+html[data-theme="dark"] .mpc-dp-pick-item.selected,
+html[data-theme="dark"] .mpc-dp-day-btn.active,
+html[data-theme="dark"] .mpc-dp-day-btn.selected {
+  background: #2563EB !important;
+  border-color: #3B82F6 !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="dark"] .mpc-dp-day-btn.today {
+  background: rgba(59, 130, 246, 0.2) !important;
+  border-color: #60A5FA !important;
+  color: #93C5FD !important;
+}
+
+html[data-theme="dark"] .mpc-dp-pick-item.is-future,
+html[data-theme="dark"] .mpc-dp-pick-item:disabled,
+html[data-theme="dark"] .mpc-dp-day-btn.is-future,
+html[data-theme="dark"] .mpc-dp-day-btn:disabled,
+html[data-theme="dark"] .year-pick-btn:disabled {
+  background: var(--surface-chrome) !important;
+  border-color: rgba(148, 163, 184, 0.08) !important;
+  color: #475569 !important;
+  opacity: 0.55;
+}
+
+html[data-theme="dark"] .brand-mark-icon {
+  background: #1E5EFF !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .side-drawer-panel,
+html[data-theme="dark"] .fullpage-window-overlay {
+  background: var(--surface-canvas) !important;
+  border-right: 1px solid var(--border-subtle) !important;
+}
+
+html[data-theme="dark"] .drawer-fixed-header,
+html[data-theme="dark"] .drawer-scroll-body {
+  background: var(--surface-canvas) !important;
+}
+
+html[data-theme="dark"] .drawer-fixed-header {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+html[data-theme="dark"] .mpc-km-delta-pill.up {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(96, 165, 250, 0.32);
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .mpc-km-delta-pill.down {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(251, 113, 133, 0.32);
+  color: #FDA4AF;
+}
+
+html[data-theme="dark"] .mpc-km-delta-pill.flat {
+  background: var(--surface-tile);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .mp-vin-box {
+  background: var(--surface-tile) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.22);
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .mp-vin-box:focus-within {
+  background: #1E293B !important;
+  border-color: #3B82F6 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] input.mp-vin-input {
+  background: transparent !important;
+  border: none !important;
+  border-width: 0 !important;
+  outline: none !important;
+  color: var(--text-primary) !important;
+}
+
+html[data-theme="dark"] input.mp-vin-input:focus {
+  background: transparent !important;
+  border: none !important;
+  border-width: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: var(--text-primary) !important;
+}
+
+html[data-theme="dark"] .mp-spec-grid {
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .set-acc-card {
+  background: var(--surface-card);
+  border-color: var(--border-subtle);
+}
+
+html[data-theme="dark"] .set-acc-chev {
+  background: var(--surface-tile);
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .set-acc-card.expanded .set-acc-chev {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .set-acc-body {
+  border-top-color: rgba(148, 163, 184, 0.12);
+}
+
+html[data-theme="dark"] .mpc-confirm-box {
+  background: var(--surface-card);
+  border-color: rgba(148, 163, 184, 0.2);
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .mp-hero-card,
+html[data-theme="dark"] .home-section-card,
+html[data-theme="dark"] .home-maint-unified-card,
+html[data-theme="dark"] .mp-part-card,
+html[data-theme="dark"] .maint-acc-card,
+html[data-theme="dark"] .maint-section-block,
+html[data-theme="dark"] .mpc-cockpit-hero,
+html[data-theme="dark"] .mpc-timeline-card,
+html[data-theme="dark"] .mpc-expense-card,
+html[data-theme="dark"] .catalog-car-mini-bar,
+html[data-theme="dark"] .menu-list-card,
+html[data-theme="dark"] .add-car-form-card {
+  border: 1px solid var(--border-subtle) !important;
+}
+
+html[data-theme="dark"] .mp-spec-grid {
+  background: var(--surface-tile);
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme="dark"] .spec-cell {
+  background: transparent;
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme="dark"] .spec-label {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .spec-code {
+  color: #60A5FA;
+}
+
+html[data-theme="dark"] .spec-val {
+  color: #E2E8F0;
+}
+
+html[data-theme="dark"] .spec-cell,
+html[data-theme="dark"] .mp-vin-input,
+html[data-theme="dark"] input.mp-vin-input,
+html[data-theme="dark"] .pass-vin-number {
+  border-top: none;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .spec-code.is-empty,
+html[data-theme="dark"] .spec-item-value.is-empty {
+  color: var(--text-muted) !important;
+}
+
+html[data-theme="dark"] .mp-pass-header,
+html[data-theme="dark"] .pass-hero,
+html[data-theme="dark"] .mpc-brief-vin-card {
+  background: #142A5C !important;
+  border: 1px solid rgba(138, 176, 255, 0.38);
+  box-shadow: none !important;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .pass-eyebrow {
+  background: rgba(138, 176, 255, 0.22);
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .pass-btn {
+  background: rgba(11, 13, 18, 0.44);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+html[data-theme="dark"] .mp-pass-sub-label,
+html[data-theme="dark"] .mpc-brief-vin-label,
+html[data-theme="dark"] .pass-foot-tag {
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .pass-vin-number,
+html[data-theme="dark"] .mpc-brief-vin-val {
+  color: #FFFFFF !important;
+}
+
+html[data-theme="dark"] .mp-pass-car-label,
+html[data-theme="dark"] .mpc-brief-car-name {
+  color: #FFFFFF;
+}
+
+/* v2.5.0 Phase 2 의미 기반 상태 배너 · 입력창 · 브랜드 박스 다크모드 정합 */
+
+html[data-theme="dark"] .mpc-alert-ok,
+html[data-theme="dark"] .mpc-verify-check-box {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #A7F3D0;
+}
+
+html[data-theme="dark"] .mpc-alert-warn,
+html[data-theme="dark"] .mpc-supersession-hint-row {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(251, 191, 36, 0.35);
+  color: #FDE68A;
+}
+
+html[data-theme="dark"] .mpc-alert-err {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(251, 113, 133, 0.35);
+  color: #FECDD3;
+}
+
+html[data-theme="dark"] .mpc-danger-icon-badge {
+  background: rgba(244, 63, 94, 0.18);
+  color: #FDA4AF;
+}
+
+html[data-theme="dark"] .mpc-cart-price-input {
+  background: var(--surface-chrome);
+  border-color: var(--border-input);
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .mpc-part-card-unver,
+html[data-theme="dark"] .mpc-scan-row-unver {
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+html[data-theme="dark"] .mpc-brief-item-card {
+  background: var(--surface-tile);
+  border-color: var(--border-default);
+}
+
+html[data-theme="dark"] .mpc-brief-item-card.called {
+  background: rgba(4, 120, 87, 0.24);
+  border-color: #34D399;
+}
+
+html[data-theme="dark"] .mpc-brief-item-card.called .mpc-brief-item-pn {
+  color: #6EE7B7;
+}
+
+html[data-theme="dark"] .mpc-brief-called-badge {
+  background: #047857;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .mpc-cart-detail-box {
+  background: var(--surface-chrome);
+  border-color: var(--border-subtle);
+}
+
+html[data-theme="dark"] .mpc-cart-dropdown-card.is-selected {
+  background: rgba(30, 94, 255, 0.18);
+  border-color: #8AB0FF !important;
+}
+
+html[data-theme="dark"] .mpc-cart-select-bar {
+  background: rgba(30, 94, 255, 0.2);
+  border-color: #8AB0FF;
+}
+
+html[data-theme="dark"] .mpc-cart-select-count {
+  color: #DCE8FF;
+}
+
+html[data-theme="dark"] .mpc-cart-select-check {
+  background: var(--surface-tile);
+  border-color: #64748B;
+}
+
+html[data-theme="dark"] .mpc-cart-select-check.checked {
+  background: #1E5EFF;
+  border-color: #8AB0FF;
+}
+
+html[data-theme="dark"] .mpc-cart-detail-btn {
+  color: #8AB0FF !important;
+}
+
+html[data-theme="dark"] .mpc-cart-remove-btn {
+  color: #FDA4AF !important;
+}
+
+html[data-theme="dark"] .mpc-detail-pn-label {
+  background: rgba(30, 94, 255, 0.22);
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .scanner-stop-prompt-card {
+  background: #16181F;
+  border-color: #334155;
+}
+
+html[data-theme="dark"] .mpc-text-urgent,
+html[data-theme="dark"] .mpc-dp-sun {
+  color: #FB7185;
+}
+
+html[data-theme="dark"] .mpc-dp-sat {
+  color: #60A5FA;
+}
+
+html[data-theme="dark"] .mpc-drawer-sq-blue {
+  background: rgba(59, 130, 246, 0.18);
+  color: #60A5FA;
+}
+
+html[data-theme="dark"] .mpc-drawer-sq-green {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34D399;
+}
+
+html[data-theme="dark"] .mpc-drawer-sq-indigo {
+  background: rgba(99, 102, 241, 0.18);
+  color: #A5B4FC;
+}
+
+html[data-theme="dark"] .mpc-drawer-sq-amber {
+  background: rgba(245, 158, 11, 0.18);
+  color: #FBBF24;
+}
+
+html[data-theme="dark"] .mpc-drawer-sq-slate {
+  background: #1E293B;
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .mpc-brand-badge-sub {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .mpc-legal-hero-card {
+  background: var(--surface-card);
+  border: 1px solid rgba(59, 130, 246, 0.34);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .mpc-warn-surface-title {
+  color: #FDE68A;
+}
+
+html[data-theme="dark"] .mpc-warn-surface-body {
+  color: #FCD34D;
+}
+
+html[data-theme="dark"] .oss-license-details summary {
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .oss-license-fulltext {
+  background: var(--surface-chrome);
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .hero-plate-card {
+  background: transparent;
+  border: none;
+}
+
+html[data-theme="dark"] .hero-emblem-card {
+  background: var(--surface-tile);
+  border: 1px solid var(--border-default);
+}
+
+html[data-theme="dark"] .hero-emblem-card.is-hyundai {
+  background: rgba(30, 94, 255, 0.16);
+  border-color: rgba(138, 176, 255, 0.3);
+  color: #DCE8FF;
+}
+
+html[data-theme="dark"] .hero-emblem-card.is-kia {
+  color: #F8FAFC;
+}
+
+html[data-theme="dark"] .hero-emblem-card.is-genesis {
+  background: rgba(216, 181, 137, 0.12);
+  border-color: rgba(216, 181, 137, 0.3);
+  color: #F3E4CE;
+}
+
+html[data-theme="dark"] .hero-photo-card {
+  background: var(--surface-chrome);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+html[data-theme="dark"] .hero-kr-plate.is-normal {
+  background: #F8FAFC;
+  color: #0F172A;
+  border-color: #CBD5E1;
+}
+
+html[data-theme="dark"] .hero-kr-plate.is-ev {
+  background: #CBEBFB;
+  color: #063868;
+  border-color: #38BDF8;
+}
+
+html[data-theme="dark"] .mpc-hero-style-btn {
+  background: #152033;
+  border-color: rgba(148, 163, 184, 0.2);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .mpc-hero-style-btn.on {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: #60A5FA;
+  color: #BFDBFE;
+}
+
+html[data-theme="dark"] .mpc-hero-sub-panel {
+  background: #131D2E;
+  border-color: var(--border-default);
+}
+
+html[data-theme="dark"] .mpc-hero-photo-cap {
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .mpc-hero-photo-empty {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .mpc-plate-color-hint {
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .mpc-vin-summary-bar,
+html[data-theme="dark"] .mpc-vin-summary-bar:active {
+  background: transparent;
+  border-color: transparent;
+}
+
+html[data-theme="dark"] .mpc-vin-sum-badge {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .mpc-vin-sum-text {
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .mpc-vin-sum-text.is-empty {
+  color: var(--text-muted) !important;
+}
+
+html[data-theme="dark"] .mpc-vin-sum-chevron {
+  background: transparent;
+  border-color: transparent;
+  color: #60A5FA;
+}
+
+html[data-theme="dark"] .btn-mp-primary-lg,
+html[data-theme="dark"] .btn-mp-blue,
+html[data-theme="dark"] .mp-vin-btn,
+html[data-theme="dark"] .mp-add-btn,
+html[data-theme="dark"] .mpc-cta-btn,
+html[data-theme="dark"] .mpc-dialog-btn-confirm {
+  background: #1E5EFF !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="dark"] .btn-mp-green-lg,
+html[data-theme="dark"] .mp-pill-scan {
+  background: #047857 !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="dark"] .mp-pill-scan.scanner-photo-btn {
+  background: #1E5EFF !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="dark"] .vin-clear-btn,
+html[data-theme="dark"] .input-clear-x-btn {
+  background: #475569;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .hero-car-tag,
+html[data-theme="dark"] .btn-mp-secondary-lg,
+html[data-theme="dark"] .mpc-tl-date-km {
+  color: #93C5FD;
+}
+
+html[data-theme="dark"] .btn-mp-soft-blue {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93C5FD;
+  border-color: rgba(96, 165, 250, 0.34);
+}
+
+html[data-theme="dark"] .mpc-counter-pill-green {
+  background: rgba(16, 185, 129, 0.18) !important;
+  color: #6EE7B7;
+  border-color: rgba(52, 211, 153, 0.34) !important;
+}
+
+html[data-theme="dark"] .maint-next-tag.normal,
+html[data-theme="dark"] .maint-meta-elapsed.normal {
+  color: #7DD3FC;
+}
+
+html[data-theme="dark"] .mpc-cart-clear-btn {
+  background: rgba(244, 63, 94, 0.16);
+  border-color: rgba(251, 113, 133, 0.3);
+  color: #FB7185;
+}
+
+html[data-theme="dark"] button:focus-visible,
+html[data-theme="dark"] input:focus-visible,
+html[data-theme="dark"] select:focus-visible,
+html[data-theme="dark"] textarea:focus-visible,
+html[data-theme="dark"] [role="button"]:focus-visible {
+  outline-color: #8AB0FF;
+}
+
+/* v3.1.0 Bento Pulse 다크모드 위젯 · 칩 · 품번 플레이트 정합 */
+
+html[data-theme="dark"] .bento-chip {
+  background: rgba(30, 94, 255, 0.22);
+  color: #8AB0FF;
+}
+
+html[data-theme="dark"] .bento-chip.is-solid {
+  background: #1E5EFF;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .bento-chip.is-success {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6EE7B7;
+}
+
+html[data-theme="dark"] .bento-chip.is-soft {
+  background: var(--surface-tile);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .bento-action-tile {
+  background: var(--surface-card) !important;
+  border-color: var(--border-card) !important;
+}
+
+html[data-theme="dark"] .bento-action-icon {
+  background: rgba(30, 94, 255, 0.22);
+  color: #8AB0FF;
+}
+
+html[data-theme="dark"] .bento-action-icon.is-success {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6EE7B7;
+}
+
+html[data-theme="dark"] .pn-plate {
+  background: var(--surface-tile);
+}
+
+html[data-theme="dark"] .pn-code-lg,
+html[data-theme="dark"] .bento-big-km {
+  color: #8AB0FF;
+}
+
+html[data-theme="dark"] .bento-km-input {
+  background: var(--surface-tile) !important;
+  color: var(--text-primary);
+}
+
+html[data-theme="dark"] .mpc-part-card-ver {
+  border: 1.5px solid #34D399;
+}
+
+html[data-theme="dark"] .wizard-global-item {
+  background: var(--surface-tile);
+  border-color: var(--border-card);
+}
+
+html[data-theme="dark"] .wizard-global-brand-tag {
+  background: rgba(30, 94, 255, 0.22);
+  color: #8AB0FF;
+}
+
+html[data-theme="dark"] .wizard-seg-chip {
+  background: var(--surface-tile);
+  border-color: var(--border-default);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .wizard-seg-chip.active {
+  background: #1E5EFF;
+  border-color: #1E5EFF;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .year-gen-tag {
+  color: #8AB0FF;
+}
+
+html[data-theme="dark"] .wizard-vin-hint.is-warn {
+  color: #FDA4AF;
+}
+
+html[data-theme="dark"] .wizard-vin-hint.is-ok {
+  color: #6EE7B7;
+}
+
+html[data-theme="dark"] .nav-cart-badge {
+  background: #E11D48;
+  color: #FFFFFF;
+}
+
+html[data-theme="dark"] .home-tire-select-inline {
+  border-color: var(--border-input);
+}

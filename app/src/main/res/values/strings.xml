@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">파츠노트</string>
+    <string name="back_press_exit_toast">뒤로가기를 한 번 더 누르면 앱이 종료됩니다.</string>
+    <string name="email_chooser_title">문의 메일 앱 선택</string>
+    <string name="no_email_app_toast">설치된 메일 앱이 없습니다.</string>
+    <string name="no_share_app_toast">공유할 수 있는 앱이 없습니다.</string>
+    <string name="no_browser_app_toast">외부 브라우저를 열 수 없습니다.</string>
+    <string name="clipboard_label">PartsNote</string>
+
+    <!-- 알림 채널 및 로컬 푸시 텍스트 -->
+    <string name="notif_channel_name">정비 · 주행거리 알림</string>
+    <string name="notif_channel_desc">주간 주행거리 입력 및 소모품 교체 임박 알림</string>
+    <string name="notif_weekly_mileage_title">주간 주행거리 입력 안내</string>
+    <string name="notif_weekly_mileage_body">이번 주 주행거리(km)를 입력해 두시면 소모품 교체 시기를 정확히 계산해 드려요.</string>
+    <string name="notif_maint_alert_title_90">[%1$s] 교체까지 %2$d%% 남았어요</string>
+    <string name="notif_maint_alert_body_90">현재 %1$d%% 도달 (약 %2$s 남음). 미리 일정을 잡아두시면 여유롭게 관리할 수 있어요.</string>
+    <string name="notif_maint_alert_title_100">[%1$s] 권장 교체 주기를 지났어요</string>
+    <string name="notif_maint_alert_body_100">교체 주기가 %1$s 지났습니다. 차량 컨디션 유지를 위해 점검해 보세요.</string>
+    <string name="notif_maint_alert_title">[%1$s] 교체까지 %2$d%% 남았어요</string>
+    <string name="notif_maint_alert_body">현재 %1$s %2$d%% 도달%3$s</string>
+    <string name="notif_more_items_suffix"> 외 %1$d건</string>
+    <string name="default_car_name">내 차량</string>
+    <string name="default_part_name">소모품</string>
+
+    <!-- 카메라 및 알림 권한 거절 안내 -->
+    <string name="camera_permission_denied_toast">카메라 권한이 거부되어 바코드 스캔을 사용할 수 없습니다.</string>
+    <string name="camera_permission_permanently_denied">바코드 스캔을 위해 설정 &gt; 애플리케이션에서 카메라 권한을 허용해 주세요.</string>
+    <string name="notif_permission_denied_toast">알림 권한이 거부되어 소모품 교체 알림을 받을 수 없습니다.</string>
+    <string name="notif_permission_permanently_denied">정비·주행거리 알림을 받으려면 설정 &gt; 애플리케이션에서 알림 권한을 허용해 주세요.</string>
+    <string name="action_open_settings">설정으로 이동</string>
+</resources>

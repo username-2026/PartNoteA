@@ -1,0 +1,602 @@
+/* 파츠노트 기본 리셋 · 앱 셸 · 상단/하단 내비게이션 · 120Hz ViewPager · 토스트 · 폰트 스케일 */
+
+* {
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  color: var(--mp-grey-900);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  justify-content: center;
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.mp-navbar {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 30;
+}
+
+.nav-left-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-menu-icon-btn {
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.nav-brand-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.app-content-viewport {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+}
+
+.tab-view {
+  transform-origin: center top;
+}
+
+.tab-view.active {
+  display: block;
+}
+
+.mp-bottom-bar {
+  flex-shrink: 0;
+  width: 100%;
+  border-radius: 0;
+  display: flex;
+  justify-content: space-around;
+  z-index: 35;
+}
+
+.mp-tab-btn {
+  flex: 1;
+  background: none;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.mp-tab-btn:active {
+  transform: scale(0.94);
+}
+
+.mp-tab-btn.active {
+  font-weight: 800;
+}
+
+.mp-toast {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(calc(100vw - 24px), 460px);
+  box-sizing: border-box;
+  color: #FFFFFF;
+  padding: 10px 16px;
+  border-radius: var(--radius-lg);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.38;
+  text-align: center;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  z-index: 250;
+  display: none;
+  animation: toastSpringPop 0.32s cubic-bezier(0.22, 1.28, 0.36, 1);
+}
+
+.app-shell {
+  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html,
+body {
+  background-color: #E2E8F2 !important;
+  background-image: none !important;
+}
+
+.app-shell {
+  background-color: var(--mp-bg) !important;
+  background-image: none !important;
+}
+
+.nav-right-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-cart-badge {
+  background: var(--mp-red);
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 900;
+  min-width: 18px;
+  height: 18px;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+}
+
+.mp-bottom-bar .mp-tab-btn {
+  font-size: 0.74rem;
+  padding: 2px 0;
+}
+
+input {
+  max-width: 100% !important;
+  width: 100%;
+  box-sizing: border-box !important;
+}
+
+.nav-menu-icon-btn {
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
+  transition: transform 0.18s var(--spring-snappy), background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.nav-menu-icon-btn:active {
+  transform: scale(0.91);
+  background: #E2E8F0 !important;
+}
+
+.nav-cart-badge.pop {
+  animation: badgePopAnim 0.36s var(--spring-snappy);
+}
+
+input:focus {
+  outline: none !important;
+  border-color: var(--mp-blue) !important;
+  box-shadow: none !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.mp-tab-btn {
+  position: relative;
+  transition: color 0.2s ease, background-color 0.22s ease, transform 0.16s var(--spring-snappy);
+}
+
+.mp-tab-btn.active .mp-tab-icon {
+  animation: tabIconBounce 0.38s var(--spring-snappy);
+}
+
+.mp-toast {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: none !important;
+}
+
+.mp-toast.toast-visible {
+  animation: toastFloatUp 0.28s var(--spring-snappy) both;
+}
+
+html,
+body {
+  font-family: var(--font-sans) !important;
+  background: var(--surface-canvas) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+input:placeholder-shown,
+textarea:placeholder-shown {
+  letter-spacing: -0.02em !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  font-family: var(--font-sans) !important;
+  letter-spacing: -0.02em !important;
+  font-weight: 600;
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+.app-shell {
+  background: var(--mp-bg) !important;
+  box-shadow: none !important;
+}
+
+.mp-navbar {
+  border-bottom: none !important;
+  padding: 10px 16px 8px !important;
+  box-shadow: none !important;
+}
+
+.nav-menu-icon-btn {
+  position: relative;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: var(--radius-md) !important;
+  background: var(--surface-card) !important;
+  border: 1px solid var(--border-card) !important;
+  box-shadow: var(--shadow-card-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+.nav-menu-icon-btn::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+.nav-brand-title {
+  font-size: 1.2rem !important;
+  font-weight: 800 !important;
+  color: var(--text-primary) !important;
+  letter-spacing: -0.035em;
+}
+
+.mp-bottom-bar {
+  width: calc(100% - 32px) !important;
+  margin: 4px 16px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  border: 1px solid var(--border-card) !important;
+  border-radius: var(--radius-xl) !important;
+  padding: 5px 6px !important;
+  box-shadow: var(--shadow-bottom-bar) !important;
+}
+
+.mp-tab-btn {
+  position: relative;
+  color: var(--mp-grey-500) !important;
+  font-weight: 600 !important;
+  font-size: 0.74rem !important;
+  gap: 3px !important;
+  border-radius: var(--radius-lg) !important;
+}
+
+.mp-tab-btn .mp-tab-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  color: currentColor;
+}
+
+.mp-tab-btn.active {
+  color: var(--accent-primary-dark) !important;
+  background: var(--accent-primary-soft) !important;
+  font-weight: 700 !important;
+}
+
+.mp-tab-btn.active svg {
+  stroke-width: 2.35;
+}
+
+.mp-navbar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--surface-chrome) !important;
+  transform: translateZ(0);
+}
+
+.mp-bottom-bar {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--surface-bottom-bar) !important;
+  transform: translateZ(0);
+}
+
+.mp-toast {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(15, 23, 42, 0.94) !important;
+}
+
+.app-content-viewport {
+  -webkit-overflow-scrolling: touch;
+  will-change: scroll-position;
+}
+
+.tab-view.active > section,
+.tab-view.active > div > .mp-part-card {
+  animation: none !important;
+}
+
+.app-content-viewport {
+  flex: 1 !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  touch-action: pan-y;
+}
+
+.tab-pager-track {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+  transform: translate3d(0%, 0, 0);
+  transition: transform 0.34s cubic-bezier(0.22, 1.07, 0.34, 1);
+}
+
+.tab-pager-track.is-dragging {
+  transition: none !important;
+}
+
+.tab-view {
+  display: block !important;
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box !important;
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  will-change: scroll-position;
+}
+
+html {
+  font-size: 17px;
+}
+
+html.font-scale-small {
+  font-size: 15px;
+}
+
+html.font-scale-normal {
+  font-size: 17px;
+}
+
+html.font-scale-large {
+  font-size: 20px;
+}
+
+html.font-scale-xlarge {
+  font-size: 22px;
+}
+
+.nav-btn,
+.nav-btn span {
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  flex-shrink: 0;
+}
+
+.tab-view {
+  contain: layout style;
+}
+
+input.mp-vin-input,
+input.mp-vin-input:focus {
+  background: transparent !important;
+  border: none !important;
+  border-width: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  min-height: 44px;
+  padding: 10px 0 !important;
+  border-radius: 0 !important;
+}
+
+.tab-view {
+  padding: 8px 16px 28px !important;
+}
+
+*,
+*::before,
+*::after {
+  box-shadow: none !important;
+  text-shadow: none !important;
+}
+
+/* 키보드 · 스위치 접근성 포커스 링 (WCAG 2.2) */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--mp-blue);
+  outline-offset: 2px;
+}
+
+/* 플로팅 · 오버레이 계층(Material 3 Elevation) 선별 복원 */
+.mp-bottom-bar {
+  box-shadow: var(--shadow-bottom-bar) !important;
+}
+
+.mp-sheet,
+.side-drawer-panel,
+.confirm-dialog-card,
+.mpc-center-dialog-card,
+.mpc-center-popup-card,
+.mpc-confirm-box,
+.mpc-dp-card {
+  box-shadow: var(--shadow-overlay) !important;
+}
+
+.mp-toast {
+  box-shadow: var(--shadow-toast) !important;
+}
+
+.mp-bottom-bar {
+  gap: 8px;
+  padding-left: 8px !important;
+  padding-right: 8px !important;
+}
+
+.mp-tab-btn {
+  min-width: 0;
+  padding: 7px 2px 6px !important;
+}
+
+.mp-tab-btn > span:not(.mp-tab-icon):not(.nav-cart-badge) {
+  display: block;
+  max-width: 100%;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(11px, 0.72rem, 13px) !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.02em;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tab-view {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 소프트 키보드 활성 시 하단 탭바 숨김 및 실제 스크롤 컨테이너(.tab-view)만 동적 IME 여백 적용 */
+html.ime-open .mp-bottom-bar {
+  display: none !important;
+}
+
+html.ime-open .tab-view {
+  padding-bottom: calc(20px + var(--ime-inset, 0px)) !important;
+}
+
+html.ime-open .mp-toast {
+  bottom: calc(16px + var(--ime-inset, 0px));
+}
+
+/* 품번·VIN 고정폭 슬래시 제로(0/O 명확 구분) 코드 타이포 유틸리티 및 모션 축소 대응 */
+.mpc-code-num {
+  font-family: var(--font-code) !important;
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
+  letter-spacing: 0.025em;
+}
+
+.brand-mark-wrap {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Apple Fluid 0ms 즉시 눌림 반응(Touch-down) & 탭 지연 제거 */
+button,
+[role="button"],
+[data-action] {
+  touch-action: manipulation;
+}
+
+button:not(.mp-switch),
+[role="button"]:not(.mp-switch),
+.menu-row-item,
+.hero-car-tag,
+.catalog-car-mini-bar,
+.maint-acc-header,
+.set-acc-header,
+.maint-subitem-row,
+.mpc-saved-car-card,
+.brand-mark-wrap,
+.car-wizard-step-pill {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+button:not(.mp-switch):active,
+button:not(.mp-switch).mpc-pressed,
+[role="button"]:not(.mp-switch):active,
+[role="button"]:not(.mp-switch).mpc-pressed,
+.menu-row-item:active,
+.menu-row-item.mpc-pressed,
+.hero-car-tag:active,
+.hero-car-tag.mpc-pressed,
+.catalog-car-mini-bar:active,
+.catalog-car-mini-bar.mpc-pressed,
+.maint-acc-header:active,
+.maint-acc-header.mpc-pressed,
+.set-acc-header:active,
+.set-acc-header.mpc-pressed,
+.maint-subitem-row:active,
+.maint-subitem-row.mpc-pressed,
+.mpc-saved-car-card:active,
+.mpc-saved-car-card.mpc-pressed,
+.brand-mark-wrap:active,
+.brand-mark-wrap.mpc-pressed,
+.car-wizard-step-pill:active,
+.car-wizard-step-pill.mpc-pressed,
+.home-maint-unified-card.mpc-pressed,
+.bento-action-tile.mpc-pressed,
+.brand-pick-card-lg.mpc-pressed,
+.model-pick-btn.mpc-pressed,
+.year-pick-btn.mpc-pressed,
+.cal-day-cell.mpc-pressed,
+.cal-year-cell.mpc-pressed,
+.mpc-vin-summary-bar.mpc-pressed {
+  transform: scale(0.968);
+  opacity: 0.88;
+  transition-duration: 0.06s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ 네이티브 스플래시 테마 (HTML .splash-door-container #F2F4F7 배경과 동일하게 통일) -->
+    <style name="Theme.PartsNote.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#F2F4F7</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="windowSplashScreenAnimationDuration">220</item>
+        <item name="postSplashScreenTheme">@style/Theme.AppCompat.DayNight.NoActionBar</item>
+    </style>
+</resources>
