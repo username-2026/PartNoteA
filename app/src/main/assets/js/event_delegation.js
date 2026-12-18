@@ -1,6 +1,6 @@
 /* 파츠노트 - 전역 이벤트 위임 라우터 (CSP script-src 'unsafe-inline' 완전 제거 대응) */
 import { updateAllViews } from "./view_sync.js";
-import { exportAppDataJson, handleImportAppDataJson, triggerImportAppDataJson } from "./backup_manager.js";
+import { exportAppDataJson, exportMaintSetShareJson, handleImportAppDataJson, triggerImportAppDataJson, triggerImportMaintSetShareJson } from "./backup_manager.js";
 import { clearPartKeywordInput, clearVinInput, ensureInputVisibleOnKeyboard, isKeyboardTextInput, onPartKeywordInput, onVinInputChange, showToast } from "./core_store.js";
 import { addFromWpcBridge, closeFactoryResetDoneModal, closeFactoryResetModal, confirmFactoryResetNow, copyOfficialSupportEmail, handleCarCustomPhotoChange, openExternalUrl, openExternalWpcWithVin, openSettingsForHeroStyle, openSettingsForPlate, resetCarCustomPhoto, resetFactoryDefaults, saveActiveCarPlateNumber, setAppFontScale, setAppThemeMode, setHomeHeroStyle, submitUserInquiry, toggleSetting, triggerCarPhotoUpload, triggerTestNotification } from "./drawer_settings.js";
 import { changeHistoryNav, clearHistoryDateFilter, closeLedgerAddModal, closeLedgerEntryDetailModal, deleteFromLedgerEntryDetailModal, deletePurchaseHistoryRecord, openHistoryCalendarForDate, openHistoryMonthJumpPicker, openLedgerAddModal, openLedgerEntryDetailModal, openMaintDetailFromCalendar, openMonthFromYearGrid, reloadHistoryRecordToCounter, saveCurrentCartToHistory, saveLedgerAddModal, saveLedgerEntryDetailModal, selectLedgerAddType, selectLedgerDetailType, selectLedgerDetailWashType, setHistoryCalendarViewMode, setHistoryLedgerFilter, toggleHistoryCalendarDay, toggleHistoryCarScope } from "./ledger_calendar.js";
@@ -81,6 +81,8 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       addSingleSetItemToCounter: (el) => addSingleSetItemToCounter(el.dataset.setId, Number(el.dataset.idx)),
       deleteItemFromMaintSet: (el) => deleteItemFromMaintSet(el.dataset.setId, Number(el.dataset.idx)),
       deleteMaintSetGroup: (el) => deleteMaintSetGroup(el.dataset.setId),
+      exportMaintSetShareJson: (el) => exportMaintSetShareJson(el.dataset.setId),
+      triggerImportMaintSetShareJson: () => triggerImportMaintSetShareJson(),
       closeConfirmDeleteSetModal: () => closeConfirmDeleteSetModal(),
       confirmExecuteDeleteMaintSet: () => confirmExecuteDeleteMaintSet(),
       readClipboardForPartRegistration: () => readClipboardForPartRegistration(false),
@@ -237,17 +239,30 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       submitUserInquiry: () => submitUserInquiry()
     };
 
+    // 장바구니 롱프레스로 선택 모드가 켜진 직후, 손가락을 뗄 때 발생하는 클릭을 대상과 무관하게 1회 차단합니다.
+    // (선택 바가 카드 위에 삽입되며 레이아웃이 밀려, 뗀 위치의 '취소'·'선택 삭제' 버튼이 눌리던 문제 방지)
+    let _cartLongPressFired = false;
     let _suppressCartClickUntil = 0;
-    let _suppressCartClickPartId = "";
+
+    export function markCartLongPressFired() {
+      _cartLongPressFired = true;
+      _suppressCartClickUntil = Date.now() + 10000;
+    }
+
+    export function releaseCartLongPressClickGuard() {
+      if (!_cartLongPressFired) return;
+      _cartLongPressFired = false;
+      // 손을 뗀 직후 이어지는 click 이벤트까지만 차단
+      _suppressCartClickUntil = Date.now() + 450;
+    }
 
     export function dispatchDelegatedClick(ev) {
       if (_suppressCartClickUntil > Date.now()) {
-        const card = closestElementWithAttr(ev.target, ".mpc-cart-dropdown-card");
-        if (card && card.getAttribute("data-cart-part-id") === _suppressCartClickPartId) {
-          _suppressCartClickUntil = 0;
-          _suppressCartClickPartId = "";
-          return;
-        }
+        _suppressCartClickUntil = 0;
+        _cartLongPressFired = false;
+        if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+        return;
       }
       const el = closestElementWithAttr(ev.target, "[data-action], [data-stop-click]");
       if (!el) return;
@@ -389,39 +404,95 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       let cartLongPressTimer = null;
       let cartLongPressStartX = 0;
       let cartLongPressStartY = 0;
+      let cartLongPressCard = null;
+      let cartLongPressScrollEl = null;
+      let cartLongPressScrollTop = 0;
+      const CART_LONG_PRESS_MOVE_TOLERANCE = 12;
 
       const clearCartLongPress = () => {
         if (cartLongPressTimer) {
           clearTimeout(cartLongPressTimer);
           cartLongPressTimer = null;
         }
+        if (cartLongPressCard) {
+          cartLongPressCard.classList.remove("is-long-pressing");
+          cartLongPressCard = null;
+        }
+        cartLongPressScrollEl = null;
+      };
+
+      const startCartLongPress = (target, x, y) => {
+        clearCartLongPress();
+        const cartCard = closestElementWithAttr(target, ".mpc-cart-dropdown-card");
+        if (!cartCard) return;
+        if (closestElementWithAttr(target, "input, textarea, select")) return;
+        const partId = cartCard.getAttribute("data-cart-part-id") || "";
+        if (!partId) return;
+        cartLongPressStartX = x || 0;
+        cartLongPressStartY = y || 0;
+        cartLongPressCard = cartCard;
+        cartLongPressScrollEl = closestElementWithAttr(cartCard, ".tab-view");
+        cartLongPressScrollTop = cartLongPressScrollEl ? cartLongPressScrollEl.scrollTop : 0;
+        cartCard.classList.add("is-long-pressing");
+        cartLongPressTimer = setTimeout(() => {
+          cartLongPressTimer = null;
+          if (cartLongPressCard) cartLongPressCard.classList.remove("is-long-pressing");
+          cartLongPressCard = null;
+          cartLongPressScrollEl = null;
+          markCartLongPressFired();
+          if (activePressEl) {
+            activePressEl.classList.remove("mpc-pressed");
+            activePressEl = null;
+          }
+          enterCartSelectionWithItem(partId);
+        }, CART_LONG_PRESS_MS);
+      };
+
+      const moveCartLongPress = (x, y) => {
+        if (!cartLongPressTimer) return;
+        const cdx = (x || 0) - cartLongPressStartX;
+        const cdy = (y || 0) - cartLongPressStartY;
+        if (Math.hypot(cdx, cdy) > CART_LONG_PRESS_MOVE_TOLERANCE) {
+          clearCartLongPress();
+        }
       };
 
       const releaseActivePress = () => {
-        clearCartLongPress();
         if (activePressEl) {
           activePressEl.classList.remove("mpc-pressed");
           activePressEl = null;
         }
       };
 
+      const endPointerPress = () => {
+        clearCartLongPress();
+        releaseCartLongPressClickGuard();
+        releaseActivePress();
+      };
+
+      // 터치: touch* 이벤트로 롱프레스를 추적합니다.
+      // Android WebView는 길게 누르기 제스처 인식 시 pointercancel을 보낼 수 있어, pointer 이벤트만으로는 타이머가 끊깁니다.
+      document.addEventListener("touchstart", (ev) => {
+        if (!ev.touches || ev.touches.length !== 1) {
+          clearCartLongPress();
+          return;
+        }
+        const t = ev.touches[0];
+        startCartLongPress(ev.target, t.clientX, t.clientY);
+      }, { passive: true });
+
+      document.addEventListener("touchmove", (ev) => {
+        if (!cartLongPressTimer || !ev.touches || ev.touches.length === 0) return;
+        moveCartLongPress(ev.touches[0].clientX, ev.touches[0].clientY);
+      }, { passive: true });
+
+      document.addEventListener("touchend", endPointerPress, { passive: true });
+      document.addEventListener("touchcancel", endPointerPress, { passive: true });
+
       document.addEventListener("pointerdown", (ev) => {
         if (ev.pointerType === "mouse" && ev.button !== 0) return;
-        clearCartLongPress();
-        const cartCard = closestElementWithAttr(ev.target, ".mpc-cart-dropdown-card");
-        const isInputTarget = Boolean(closestElementWithAttr(ev.target, "input, textarea, select"));
-        if (cartCard && !isInputTarget) {
-          const partId = cartCard.getAttribute("data-cart-part-id") || "";
-          if (partId) {
-            cartLongPressStartX = ev.clientX || 0;
-            cartLongPressStartY = ev.clientY || 0;
-            cartLongPressTimer = setTimeout(() => {
-              cartLongPressTimer = null;
-              _suppressCartClickUntil = Date.now() + 500;
-              _suppressCartClickPartId = partId;
-              enterCartSelectionWithItem(partId);
-            }, CART_LONG_PRESS_MS);
-          }
+        if (ev.pointerType !== "touch") {
+          startCartLongPress(ev.target, ev.clientX, ev.clientY);
         }
         const el = closestElementWithAttr(ev.target, pressTargetSel);
         if (!el || el.disabled || el.classList.contains("is-disabled")) return;
@@ -433,13 +504,7 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       }, { passive: true });
 
       document.addEventListener("pointermove", (ev) => {
-        if (cartLongPressTimer) {
-          const cdx = (ev.clientX || 0) - cartLongPressStartX;
-          const cdy = (ev.clientY || 0) - cartLongPressStartY;
-          if (Math.hypot(cdx, cdy) > 10) {
-            clearCartLongPress();
-          }
-        }
+        if (ev.pointerType !== "touch") moveCartLongPress(ev.clientX, ev.clientY);
         if (!activePressEl) return;
         const dx = (ev.clientX || 0) - pressStartX;
         const dy = (ev.clientY || 0) - pressStartY;
@@ -449,9 +514,33 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
         }
       }, { passive: true });
 
-      document.addEventListener("pointerup", releaseActivePress, { passive: true });
-      document.addEventListener("pointercancel", releaseActivePress, { passive: true });
-      document.addEventListener("scroll", releaseActivePress, true);
+      document.addEventListener("pointerup", (ev) => {
+        if (ev.pointerType !== "touch") {
+          clearCartLongPress();
+          releaseCartLongPressClickGuard();
+        }
+        releaseActivePress();
+      }, { passive: true });
+
+      // 터치의 pointercancel은 롱프레스를 끊지 않습니다(실제 이동·스크롤·손 뗌은 touch*/scroll에서 판단).
+      document.addEventListener("pointercancel", (ev) => {
+        if (ev.pointerType !== "touch") {
+          clearCartLongPress();
+          releaseCartLongPressClickGuard();
+        }
+        releaseActivePress();
+      }, { passive: true });
+
+      document.addEventListener("scroll", () => {
+        releaseActivePress();
+        // 카드가 들어 있는 탭이 실제로 스크롤된 경우에만 롱프레스 취소
+        if (cartLongPressTimer) {
+          const curTop = cartLongPressScrollEl ? cartLongPressScrollEl.scrollTop : 0;
+          if (!cartLongPressScrollEl || Math.abs(curTop - cartLongPressScrollTop) > 4) {
+            clearCartLongPress();
+          }
+        }
+      }, true);
       document.addEventListener("contextmenu", (ev) => {
         if (closestElementWithAttr(ev.target, ".mpc-cart-dropdown-card")) {
           ev.preventDefault();

@@ -10,7 +10,7 @@
 | 항목 | 값 |
 |---|---|
 | **앱 이름** | 파츠노트 (PartsNote · 패키지 `com.cosmo.partsnote`) |
-| **현재 버전** | `v3.1.13` (`versionCode = 3113`, `versionName = "3.1.13"`) |
+| **현재 버전** | `v3.1.15` (`versionCode = 3115`, `versionName = "3.1.15"`) |
 | **패키지명 (`applicationId`)** | `com.cosmo.partsnote` |
 | **아키텍처** | Android Native Kotlin (`WebView` + `WebViewAssetLoader` + `WorkManager`) + 모듈형 HTML/CSS/JS |
 | **Android SDK** | `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35` |
@@ -127,6 +127,16 @@
 
 ## 4. 완료된 작업 이력 (Release History)
 
+- **`v3.1.15` (Build 3115)**
+  - **대리점 장바구니 2초 롱프레스 다중 선택 삭제 버그 수정**:
+    - `event_delegation.js`: 롱프레스 발동 시 카드 위에 `#cartSelectionActionBar`가 삽입되며 레이아웃이 밀려, 손을 뗄 때의 click이 선택 바의 `[취소]`(선택 모드 즉시 해제)·`[선택 삭제]`(즉시 삭제)에 떨어지던 문제를 수정. 기존 "같은 카드 클릭만 차단" 방식을 손 뗌 직후 대상 무관 1회 click 차단(`markCartLongPressFired` / `releaseCartLongPressClickGuard`)으로 교체.
+    - 터치 롱프레스 추적을 `pointer*` → `touchstart/touchmove/touchend/touchcancel`로 전환해 Android WebView 길게 누르기 제스처의 `pointercancel`에 타이머가 끊기지 않도록 하고, 이동 허용치 12px · 카드가 속한 `.tab-view`가 실제로 스크롤된 경우에만 취소하도록 정리(마우스/펜은 기존 `pointer*` 유지).
+    - `tabs.css`, `theme_dark.css`: 누르는 동안 `.is-long-pressing` 1.8초 1회성 색 전환으로 진행 피드백 추가.
+- **`v3.1.14` (Build 3114)**
+  - **내 정비 세트 JSON 공유(내보내기 · 불러오기)**:
+    - `backup_manager.js`: `type: "PartsNoteMaintSetShare"` 공유 포맷(`buildMaintSetSharePayload`, `exportMaintSetShareJson`, `triggerImportMaintSetShareJson`, `importSharedMaintSets`) 추가. 차량 ID·내부 부품 ID·`userVerified`는 제외하고, 불러올 때 `sanitizeMaintSetItems` 검증 → 새 세트 ID 발급 → 현재 차량에 추가(동명 세트는 `(2)` 접미사), 품번 카탈로그(`upsertPartDataCatalogRecord`) 등록.
+    - 기존 네이티브 `exportJsonFile` / `importJsonFile` 브리지와 `onNativeJsonImportBase64`를 재사용하고 `pendingJsonExportKind` / `pendingJsonImportKind`로 세트 공유와 전체 백업을 분기(네이티브 코드 변경 없음, 전역 콜백 수 유지).
+    - `tab_sets.js`, `event_delegation.js`: 세트 헤더 `[불러오기]`, 빈 상태 `[공유 세트 불러오기]`, 펼친 세트 하단 `[공유]` 버튼 추가.
 - **`v3.1.13` (Build 3113)**
   - **장바구니 드롭다운 애니메이션·배치 · 상세 즉시 노출/드래그 제거 · 2초 롱프레스 다중 삭제 · 다크 드로어 색상 통일**:
     - 장바구니 드롭다운(`tab_counter.js`, `tabs.css`): CSS Grid(`0fr`→`1fr`)+`opacity` 부드러운 전환 애니메이션 및 DOM 제자리 토글, 단가·수량 1행 나란히 배치, 하단 닫기 버튼 제거 후 `'상세'` 버튼 배치.

@@ -3424,6 +3424,13 @@
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
+/* 2초 롱프레스 진행 피드백: 누르는 동안 2초에 걸쳐 선택 색으로 서서히 차오름(1회성 전환) */
+.mpc-cart-dropdown-card.is-long-pressing {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-soft);
+  transition: border-color 1.8s ease-in, background-color 1.8s ease-in;
+}
+
 .mpc-cart-dropdown-card.is-selected {
   border-color: var(--accent-primary) !important;
   background: var(--accent-primary-soft);

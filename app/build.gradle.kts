@@ -11,8 +11,8 @@ android {
         applicationId = "com.cosmo.partsnote"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3113
-        versionName = "3.1.13"
+        versionCode = 3115
+        versionName = "3.1.15"
     }
 
     buildFeatures {

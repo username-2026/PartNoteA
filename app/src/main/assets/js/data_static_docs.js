@@ -29,6 +29,28 @@ export function getNoticeArchiveHtml() {
   return `
 <div class="mp-part-card" style="margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="mp-badge-blue">v3.1.14</span>
+            <span style="font-size:0.76rem; color:var(--mp-grey-500);">2026.12.18</span>
+          </div>
+          <h3 style="font-size:0.95rem; font-weight:700; margin-bottom:6px;">내 정비 세트 공유 · JSON 파일로 주고받기</h3>
+          <p style="font-size:0.84rem; color:var(--mp-grey-700); line-height:1.55;">
+            • <strong>정비 세트 공유 파일 내보내기</strong>: 세트를 펼친 뒤 [공유]를 누르면 세트 이름·메모·품번·수량·단가가 담긴 JSON 파일로 저장돼요.<br/>
+            • <strong>공유받은 세트 불러오기</strong>: 내 정비 세트 상단 [불러오기]로 전달받은 JSON 파일을 선택하면 현재 차량에 새 세트로 추가돼요.
+          </p>
+        </div>
+<div class="mp-part-card" style="margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="mp-badge-blue">v3.1.13</span>
+            <span style="font-size:0.76rem; color:var(--mp-grey-500);">2026.12.18</span>
+          </div>
+          <h3 style="font-size:0.95rem; font-weight:700; margin-bottom:6px;">장바구니 드롭다운 애니메이션 · 2초 롱프레스 다중 삭제 · 다크 드로어 통일</h3>
+          <p style="font-size:0.84rem; color:var(--mp-grey-700); line-height:1.55;">
+            • <strong>장바구니 드롭다운 인터랙션 개선</strong>: 부드러운 펼침·접힘 애니메이션, 단가·수량 한 줄 배치, 하단 상세 버튼을 적용했어요.<br/>
+            • <strong>부품 상세 즉시 노출 · 롱프레스 다중 선택 삭제</strong>: 상세 모달이 바로 펼쳐지고, 장바구니 항목을 2초 이상 길게 눌러 여러 품목을 한 번에 삭제할 수 있어요.
+          </p>
+        </div>
+<div class="mp-part-card" style="margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <span class="mp-badge-blue">v3.1.12</span>
             <span style="font-size:0.76rem; color:var(--mp-grey-500);">2026.12.18</span>
           </div>
