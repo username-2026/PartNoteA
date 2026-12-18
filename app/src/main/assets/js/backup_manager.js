@@ -194,6 +194,27 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
       }
     }
 
+    export function sanitizeMaintSetItem(it) {
+      return {
+        partId: sanitizeStrField(it.partId, 40),
+        partNo: sanitizeStrField(it.partNo, 24),
+        origPartNo: sanitizeStrField(it.origPartNo, 24),
+        name: sanitizeStrField(it.name, 80),
+        qty: Math.max(1, Math.min(99, Number(it.qty) || 1)),
+        price: clampBackupNum(it.price, BACKUP_MAX_COST),
+        memo: sanitizeStrField(it.memo, 160),
+        source: sanitizeStrField(it.source, 40) || "공식 WPC 직접 조회",
+        targetCar: sanitizeStrField(it.targetCar, 80),
+        userVerified: Boolean(it.userVerified)
+      };
+    }
+
+    export function sanitizeMaintSetItems(rawItems) {
+      return Array.isArray(rawItems)
+        ? rawItems.slice(0, 50).filter(isPlainBackupObject).map(sanitizeMaintSetItem)
+        : [];
+    }
+
     export function mergeSnapshotMaintSets(rawSets) {
       if (!Array.isArray(rawSets)) return;
       const map = new Map(store.myMaintSets.map(s => [s.id, s]));
@@ -201,20 +222,7 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
         if (!isPlainBackupObject(s) || !s.id) return;
         const sid = sanitizeStrField(s.id, 50);
         if (!sid || map.has(sid)) return;
-        const safeItems = Array.isArray(s.items)
-          ? s.items.slice(0, 50).filter(isPlainBackupObject).map(it => ({
-              partId: sanitizeStrField(it.partId, 40),
-              partNo: sanitizeStrField(it.partNo, 24),
-              origPartNo: sanitizeStrField(it.origPartNo, 24),
-              name: sanitizeStrField(it.name, 80),
-              qty: Math.max(1, Math.min(99, Number(it.qty) || 1)),
-              price: clampBackupNum(it.price, BACKUP_MAX_COST),
-              memo: sanitizeStrField(it.memo, 160),
-              source: sanitizeStrField(it.source, 40) || "공식 WPC 직접 조회",
-              targetCar: sanitizeStrField(it.targetCar, 80),
-              userVerified: Boolean(it.userVerified)
-            }))
-          : [];
+        const safeItems = sanitizeMaintSetItems(s.items);
         map.set(sid, {
           id: sid,
           carId: sanitizeStrField(s.carId, 40) || "ALL",
@@ -366,7 +374,12 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
       );
     }
 
+    // 네이티브 SAF 저장/선택 결과가 '전체 백업'인지 '정비 세트 공유'인지 구분하는 진행 상태
+    let pendingJsonExportKind = "backup";
+    let pendingJsonImportKind = "backup";
+
     export function exportAppDataJson() {
+      pendingJsonExportKind = "backup";
       const payload = {
         app: "PartsNote",
         version: APP_VERSION_SHORT,
@@ -410,6 +423,16 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
     }
 
     export function onNativeJsonExportResult(success, msg) {
+      const kind = pendingJsonExportKind;
+      pendingJsonExportKind = "backup";
+      if (kind === "set") {
+        if (success) {
+          showToast("정비 세트 공유 파일을 저장했어요. 파일을 전달해 공유해 보세요");
+        } else if (msg && msg !== "CANCELLED") {
+          showToast("공유 파일 저장 중 오류가 발생했어요: " + msg);
+        }
+        return;
+      }
       if (success) {
         showToast(msg || "선택한 폴더에 백업 JSON 파일을 저장했어요");
       } else if (msg && msg !== "CANCELLED") {
@@ -418,6 +441,11 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
     }
 
     export function triggerImportAppDataJson() {
+      openJsonImportPicker("backup");
+    }
+
+    function openJsonImportPicker(kind) {
+      pendingJsonImportKind = kind;
       // Android WebView 네이티브 SAF 파일 선택기 우선 호출
       if (window.AndroidBridge && typeof window.AndroidBridge.importJsonFile === "function") {
         try {
@@ -438,23 +466,47 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
         const bytes = new Uint8Array(binStr.length);
         for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
         const jsonText = new TextDecoder("utf-8").decode(bytes);
-        const parsed = JSON.parse(jsonText);
-        if (!isValidBackupSnapshotObject(parsed)) {
-          showToast("파츠노트 백업 JSON 파일이 아닙니다.");
-          return;
-        }
-        mergeSnapshotData(parsed);
-        showToast("백업 JSON 데이터가 성공적으로 복원되었어요");
+        applyImportedJsonText(jsonText);
       } catch (err) {
-        showToast("올바른 백업 JSON 파일이 아닙니다.");
+        showToast("올바른 JSON 파일이 아닙니다.");
       }
+    }
+
+    // 불러온 JSON 텍스트를 파일 종류(정비 세트 공유 / 전체 백업)에 따라 분기 적용
+    function applyImportedJsonText(jsonText) {
+      const kind = pendingJsonImportKind;
+      pendingJsonImportKind = "backup";
+      let parsed;
+      try {
+        parsed = JSON.parse(String(jsonText || ""));
+      } catch (err) {
+        showToast(kind === "set" ? "올바른 정비 세트 공유 파일이 아닙니다." : "올바른 백업 JSON 파일이 아닙니다.");
+        return;
+      }
+      if (isMaintSetShareObject(parsed)) {
+        importSharedMaintSets(parsed);
+        return;
+      }
+      if (kind === "set") {
+        showToast(isValidBackupSnapshotObject(parsed)
+          ? "전체 백업 파일이에요. 설정의 '백업 불러오기'에서 복원해 주세요."
+          : "파츠노트 정비 세트 공유 파일이 아닙니다.");
+        return;
+      }
+      if (!isValidBackupSnapshotObject(parsed)) {
+        showToast("파츠노트 백업 JSON 파일이 아닙니다.");
+        return;
+      }
+      mergeSnapshotData(parsed);
+      showToast("백업 JSON 데이터가 성공적으로 병합 복원되었어요");
     }
 
     export function handleImportAppDataJson(event) {
       const file = event?.target?.files?.[0];
       if (!file) return;
       if (file.size > 5 * 1024 * 1024) {
-        showToast("백업 파일은 최대 5MB 이하만 불러올 수 있어요.");
+        pendingJsonImportKind = "backup";
+        showToast("파일은 최대 5MB 이하만 불러올 수 있어요.");
         if (event?.target) event.target.value = "";
         return;
       }
@@ -463,17 +515,159 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
         showToast("백업 파일을 읽는 중 오류가 발생했어요.");
       };
       reader.onload = (ev) => {
-        try {
-          const parsed = JSON.parse(String(ev.target.result || "{}"));
-          if (!isValidBackupSnapshotObject(parsed)) {
-            showToast("파츠노트 백업 JSON 파일이 아닙니다.");
-            return;
-          }
-          mergeSnapshotData(parsed);
-          showToast("백업 JSON 데이터가 성공적으로 병합 복원되었어요");
-        } catch (err) {
-          showToast("올바른 백업 JSON 파일이 아닙니다.");
-        }
+        applyImportedJsonText(ev.target.result);
       };
       reader.readAsText(file);
+    }
+
+    /* ─────────────────────────────────────────────────────────────
+     * 내 정비 세트 공유 (JSON 내보내기 · 불러오기)
+     * - 개인 식별 정보(차량 ID · 내부 부품 ID)는 제외하고 세트 이름/메모/품번 목록만 담습니다.
+     * - 불러온 세트는 새 ID를 발급해 현재 선택된 차량에 추가하며, 기존 세트를 덮어쓰지 않습니다.
+     * ───────────────────────────────────────────────────────────── */
+    export const MAINT_SET_SHARE_TYPE = "PartsNoteMaintSetShare";
+    export const MAINT_SET_SHARE_FORMAT = 1;
+    const MAX_SHARED_SETS_PER_FILE = 20;
+
+    export function isMaintSetShareObject(parsed) {
+      return Boolean(
+        isPlainBackupObject(parsed) &&
+        parsed.type === MAINT_SET_SHARE_TYPE &&
+        Array.isArray(parsed.sets)
+      );
+    }
+
+    export function buildMaintSetSharePayload(sets) {
+      return {
+        app: "PartsNote",
+        type: MAINT_SET_SHARE_TYPE,
+        format: MAINT_SET_SHARE_FORMAT,
+        version: APP_VERSION_SHORT,
+        exportedAt: new Date().toISOString(),
+        sets: sets.map(s => ({
+          title: s.title || "",
+          category: s.category || "",
+          memo: s.memo || "",
+          items: (Array.isArray(s.items) ? s.items : []).map(it => ({
+            partNo: it.partNo || "",
+            origPartNo: it.origPartNo || "",
+            name: it.name || "",
+            qty: Number(it.qty) || 1,
+            price: Number(it.price) || 0,
+            memo: it.memo || "",
+            source: it.source || "",
+            targetCar: it.targetCar || ""
+          }))
+        }))
+      };
+    }
+
+    export function exportMaintSetShareJson(setId) {
+      const setObj = store.myMaintSets.find(s => s.id === setId);
+      if (!setObj) {
+        showToast("공유할 정비 세트를 찾을 수 없어요");
+        return;
+      }
+      if (!Array.isArray(setObj.items) || setObj.items.length === 0) {
+        showToast("품번이 없는 세트는 공유할 수 없어요. 먼저 품번을 추가해 주세요");
+        return;
+      }
+      const jsonStr = JSON.stringify(buildMaintSetSharePayload([setObj]), null, 2);
+      const fileName = `partsnote_set_${getLocalTodayIso()}.json`;
+
+      if (window.AndroidBridge && typeof window.AndroidBridge.exportJsonFile === "function") {
+        try {
+          pendingJsonExportKind = "set";
+          window.AndroidBridge.exportJsonFile(fileName, jsonStr);
+          return;
+        } catch (e) {
+          pendingJsonExportKind = "backup";
+        }
+      }
+
+      try {
+        const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("정비 세트 공유 파일을 다운로드 폴더에 저장했어요");
+      } catch (e) {
+        copyTextReliable(jsonStr).then(ok => {
+          showToast(ok ? "파일 저장 대신 공유 JSON을 클립보드에 복사했어요" : "공유 파일 저장에 실패했어요");
+        });
+      }
+    }
+
+    export function triggerImportMaintSetShareJson() {
+      openJsonImportPicker("set");
+    }
+
+    function resolveUniqueSetTitle(baseTitle, carId) {
+      const taken = new Set(store.myMaintSets
+        .filter(s => (s.carId || "ALL") === carId)
+        .map(s => s.title));
+      if (!taken.has(baseTitle)) return baseTitle;
+      for (let n = 2; n < 100; n++) {
+        const candidate = `${baseTitle} (${n})`;
+        if (!taken.has(candidate)) return candidate;
+      }
+      return `${baseTitle} (${Date.now() % 1000})`;
+    }
+
+    export function importSharedMaintSets(parsed) {
+      if (!isMaintSetShareObject(parsed)) {
+        showToast("파츠노트 정비 세트 공유 파일이 아닙니다.");
+        return 0;
+      }
+      const activeCarId = (store.activeCarId && store.myCars.some(c => c.id === store.activeCarId)) ? store.activeCarId : "ALL";
+      const imported = [];
+      parsed.sets.slice(0, MAX_SHARED_SETS_PER_FILE).forEach(raw => {
+        if (!isPlainBackupObject(raw)) return;
+        const items = sanitizeMaintSetItems(raw.items)
+          .map(it => {
+            const clean = normalizePn(it.partNo);
+            if (clean.length < 5) return null;
+            const cleanOrig = normalizePn(it.origPartNo);
+            return {
+              ...it,
+              partId: "part-" + clean,
+              partNo: formatPartNoDisplay(clean),
+              origPartNo: cleanOrig ? formatPartNoDisplay(cleanOrig) : "",
+              name: it.name || "순정부품",
+              userVerified: false
+            };
+          })
+          .filter(Boolean);
+        if (items.length === 0) return;
+        const baseTitle = sanitizeStrField(raw.title, 60) || "공유받은 세트";
+        imported.push({
+          id: createUniqueId("set"),
+          carId: activeCarId,
+          title: resolveUniqueSetTitle(baseTitle, activeCarId),
+          category: sanitizeStrField(raw.category, 40),
+          memo: sanitizeStrField(raw.memo, 120),
+          items
+        });
+      });
+
+      if (imported.length === 0) {
+        showToast("불러올 수 있는 품번이 담긴 세트가 없어요");
+        return 0;
+      }
+
+      imported.forEach(setObj => {
+        setObj.items.forEach(it => upsertPartDataCatalogRecord(it));
+      });
+      store.myMaintSets = [...imported, ...store.myMaintSets];
+      persistAllStateToStorage();
+      updateAllViews({ forceAll: true });
+      showToast(imported.length === 1
+        ? `'${imported[0].title}' 세트를 불러왔어요`
+        : `정비 세트 ${imported.length}개를 불러왔어요`);
+      return imported.length;
     }

@@ -53,12 +53,13 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
       if (headerBar) {
         const allOpen = filteredSets.length > 0 && filteredSets.every(s => Boolean(expandedMaintSetMap[s.id]));
         headerBar.innerHTML = `
-          <div style="display:flex; align-items:center; gap:6px;">
-            <span style="font-size:0.94rem; font-weight:900; color:var(--mp-grey-900);">내 정비 세트</span>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <span style="font-size:0.94rem; font-weight:900; color:var(--mp-grey-900); white-space:nowrap;">내 정비 세트</span>
             <span class="bento-chip">${filteredSets.length}개</span>
           </div>
-          <div style="display:flex; align-items:center; gap:6px;">
+          <div style="display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px; min-width:0;">
             ${filteredSets.length >= 2 ? `<button type="button" class="btn-mp-light" style="padding:5px 10px; font-size:0.73rem; font-weight:800; border-radius:var(--radius-pill);" data-action="toggleAllMaintSetsAccordion">${allOpen ? "모두 접기" : "모두 펼치기"}</button>` : ""}
+            <button type="button" class="btn-mp-light" style="min-height:34px; padding:6px 12px; font-size:0.76rem; font-weight:800; border-radius:var(--radius-pill);" data-action="triggerImportMaintSetShareJson" aria-label="공유받은 정비 세트 파일 불러오기">불러오기</button>
             <button type="button" class="btn-mp-soft-blue" style="min-height:34px; padding:6px 12px; font-size:0.76rem; font-weight:800; border-radius:var(--radius-pill);" data-action="openCreateMaintSetModal">+ 새 세트</button>
           </div>
         `;
@@ -76,7 +77,8 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
             <div style="font-size:0.96rem; font-weight:800; color:var(--mp-grey-900);">저장된 내 정비 세트가 없습니다</div>
             <p style="font-size:0.78rem; color:var(--mp-grey-600); margin:6px 0 14px; line-height:1.55; word-break:keep-all;">
               <strong style="white-space:nowrap;">[+ 새 세트]</strong>로 정비 세트를 만들거나,<br/>
-              <strong style="white-space:nowrap;">[클립보드 인식 · 품번 등록]</strong>으로 품번을 저장해 두세요.
+              <strong style="white-space:nowrap;">[클립보드 인식 · 품번 등록]</strong>으로 품번을 저장해 두세요.<br/>
+              다른 분이 공유한 세트 파일(JSON)도 불러올 수 있어요.
             </p>
             <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
               <button type="button" class="btn-mp-light" style="padding:10px 14px; font-size:0.82rem; font-weight:800;" data-action="openCreateMaintSetModal">
@@ -85,6 +87,9 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
               <button type="button" class="btn-mp-blue" style="padding:10px 16px; font-size:0.82rem; display:inline-flex; align-items:center; gap:5px;" data-action="openPartCaptureOcrModal">
                 ${mpcIcon("clipboard", 14)}
                 <span>품번 등록하기</span>
+              </button>
+              <button type="button" class="btn-mp-light" style="padding:10px 14px; font-size:0.82rem; font-weight:800;" data-action="triggerImportMaintSetShareJson">
+                공유 세트 불러오기
               </button>
             </div>
           </div>
@@ -150,6 +155,9 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
                   <div style="display:flex; gap:8px; margin-top:11px;">
                     <button type="button" class="btn-mp-light" style="flex:1; padding:9px; min-height:40px; font-size:0.76rem; font-weight:600;" data-action="openPartCaptureOcrModal" data-set-id="${escapeHtmlSafe(setObj.id)}">
                       + 이 세트에 품번 추가
+                    </button>
+                    <button type="button" class="btn-mp-light" style="padding:9px 12px; min-height:40px; font-size:0.76rem; font-weight:600;" data-action="exportMaintSetShareJson" data-set-id="${escapeHtmlSafe(setObj.id)}" aria-label="'${escapeHtmlSafe(setObj.title)}' 세트를 JSON 파일로 공유">
+                      공유
                     </button>
                     <button type="button" class="btn-mp-light" style="padding:9px 12px; min-height:40px; font-size:0.76rem; font-weight:600; color:var(--mp-red);" data-action="deleteMaintSetGroup" data-set-id="${escapeHtmlSafe(setObj.id)}">
                       세트 삭제

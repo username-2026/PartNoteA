@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; script-src 'self' https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://appassets.androidplatform.net; media-src 'self' blob: mediastream:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>파츠노트 v3.1.13</title>
+  <title>파츠노트 v3.1.14</title>
   <link id="pretendardFontCss" rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" />
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base_layout.css" />
@@ -841,14 +841,13 @@
       <div id="fpScreenNotice" style="display:none;">
         <div class="mp-part-card" style="margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span class="mp-badge-blue">v3.1.13 · 최신 정식판</span>
+            <span class="mp-badge-blue">v3.1.14 · 최신 정식판</span>
             <span style="font-size:0.76rem; color:var(--mp-grey-500);">2026.12.18</span>
           </div>
-          <h3 style="font-size:0.96rem; font-weight:700; margin-bottom:6px;">장바구니 드롭다운 애니메이션 · 2초 롱프레스 다중 삭제 · 다크 드로어 통일</h3>
+          <h3 style="font-size:0.96rem; font-weight:700; margin-bottom:6px;">내 정비 세트 공유 · JSON 파일로 주고받기</h3>
           <p style="font-size:0.84rem; color:var(--mp-grey-700); line-height:1.55;">
-            • <strong>장바구니 드롭다운 인터랙션 개선</strong>: 펼침·접힘 시 부드러운 높이/투명도 전환 애니메이션을 적용하고, 단가와 수량을 한 줄에 나란히 배치했으며 하단 닫기 버튼 대신 상세 버튼을 배치했어요.<br/>
-            • <strong>부품 상세 즉시 노출 · 롱프레스 다중 선택 삭제</strong>: 상세 모달이 추가 드롭다운 없이 바로 펼쳐지고 드래그 제스처를 제거했으며, 장바구니 항목을 2초 이상 길게 눌러 여러 품목을 체크해 한 번에 선택 삭제할 수 있어요.<br/>
-            • <strong>다크모드 슬라이딩 메뉴 통일</strong>: 다크모드에서 슬라이딩 메뉴 상단과 본체 배경색을 동일한 톤으로 통일했어요.
+            • <strong>정비 세트 공유 파일 내보내기</strong>: 세트를 펼친 뒤 [공유]를 누르면 세트 이름·메모·품번·수량·단가가 담긴 JSON 파일로 저장돼요. 차량 정보 등 개인 정보는 담기지 않아요.<br/>
+            • <strong>공유받은 세트 불러오기</strong>: 내 정비 세트 상단 [불러오기]로 전달받은 JSON 파일을 선택하면 현재 선택된 차량에 새 세트로 추가돼요. 기존 세트는 덮어쓰지 않아요.
           </p>
         </div>
         <div id="noticeArchiveContainer"></div>
@@ -1059,7 +1058,7 @@
               <div style="font-size:0.88rem; font-weight:600; color:var(--mp-grey-700);">앱 버전 정보</div>
               <div style="font-size:0.8rem; font-weight:400; color:var(--mp-grey-500);">파츠노트 정식판 · Bento Pulse</div>
             </div>
-            <span id="settingsVersionLabel" class="mpc-code-num" style="font-size:0.78rem; font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">v3.1.13 (Build 3113)</span>
+            <span id="settingsVersionLabel" class="mpc-code-num" style="font-size:0.78rem; font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">v3.1.14 (Build 3114)</span>
           </div>
         </div>
       </div>

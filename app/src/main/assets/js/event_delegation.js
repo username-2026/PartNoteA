@@ -1,6 +1,6 @@
 /* 파츠노트 - 전역 이벤트 위임 라우터 (CSP script-src 'unsafe-inline' 완전 제거 대응) */
 import { updateAllViews } from "./view_sync.js";
-import { exportAppDataJson, handleImportAppDataJson, triggerImportAppDataJson } from "./backup_manager.js";
+import { exportAppDataJson, exportMaintSetShareJson, handleImportAppDataJson, triggerImportAppDataJson, triggerImportMaintSetShareJson } from "./backup_manager.js";
 import { clearPartKeywordInput, clearVinInput, ensureInputVisibleOnKeyboard, isKeyboardTextInput, onPartKeywordInput, onVinInputChange, showToast } from "./core_store.js";
 import { addFromWpcBridge, closeFactoryResetDoneModal, closeFactoryResetModal, confirmFactoryResetNow, copyOfficialSupportEmail, handleCarCustomPhotoChange, openExternalUrl, openExternalWpcWithVin, openSettingsForHeroStyle, openSettingsForPlate, resetCarCustomPhoto, resetFactoryDefaults, saveActiveCarPlateNumber, setAppFontScale, setAppThemeMode, setHomeHeroStyle, submitUserInquiry, toggleSetting, triggerCarPhotoUpload, triggerTestNotification } from "./drawer_settings.js";
 import { changeHistoryNav, clearHistoryDateFilter, closeLedgerAddModal, closeLedgerEntryDetailModal, deleteFromLedgerEntryDetailModal, deletePurchaseHistoryRecord, openHistoryCalendarForDate, openHistoryMonthJumpPicker, openLedgerAddModal, openLedgerEntryDetailModal, openMaintDetailFromCalendar, openMonthFromYearGrid, reloadHistoryRecordToCounter, saveCurrentCartToHistory, saveLedgerAddModal, saveLedgerEntryDetailModal, selectLedgerAddType, selectLedgerDetailType, selectLedgerDetailWashType, setHistoryCalendarViewMode, setHistoryLedgerFilter, toggleHistoryCalendarDay, toggleHistoryCarScope } from "./ledger_calendar.js";
@@ -81,6 +81,8 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       addSingleSetItemToCounter: (el) => addSingleSetItemToCounter(el.dataset.setId, Number(el.dataset.idx)),
       deleteItemFromMaintSet: (el) => deleteItemFromMaintSet(el.dataset.setId, Number(el.dataset.idx)),
       deleteMaintSetGroup: (el) => deleteMaintSetGroup(el.dataset.setId),
+      exportMaintSetShareJson: (el) => exportMaintSetShareJson(el.dataset.setId),
+      triggerImportMaintSetShareJson: () => triggerImportMaintSetShareJson(),
       closeConfirmDeleteSetModal: () => closeConfirmDeleteSetModal(),
       confirmExecuteDeleteMaintSet: () => confirmExecuteDeleteMaintSet(),
       readClipboardForPartRegistration: () => readClipboardForPartRegistration(false),
