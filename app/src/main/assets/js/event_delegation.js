@@ -407,6 +407,7 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       let cartLongPressCard = null;
       let cartLongPressScrollEl = null;
       let cartLongPressScrollTop = 0;
+      let cartLongPressTouchCancelled = false;
       const CART_LONG_PRESS_MOVE_TOLERANCE = 12;
 
       const clearCartLongPress = () => {
@@ -419,6 +420,7 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
           cartLongPressCard = null;
         }
         cartLongPressScrollEl = null;
+        cartLongPressTouchCancelled = false;
       };
 
       const startCartLongPress = (target, x, y) => {
@@ -440,6 +442,9 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
           cartLongPressCard = null;
           cartLongPressScrollEl = null;
           markCartLongPressFired();
+          // 시스템 touchcancel 이후에는 touchend가 오지 않으므로 클릭 차단을 손 뗌 대기 없이 짧게 마무리합니다.
+          if (cartLongPressTouchCancelled) releaseCartLongPressClickGuard();
+          cartLongPressTouchCancelled = false;
           if (activePressEl) {
             activePressEl.classList.remove("mpc-pressed");
             activePressEl = null;
@@ -487,7 +492,17 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       }, { passive: true });
 
       document.addEventListener("touchend", endPointerPress, { passive: true });
-      document.addEventListener("touchcancel", endPointerPress, { passive: true });
+      // Android WebView는 길게 누르기 제스처(약 0.5초)를 인식하면 손가락을 떼지 않았어도 touchcancel을 보냅니다.
+      // 이때 롱프레스 타이머를 끊으면 2초 선택이 절대 발동하지 않으므로, 손가락이 거의 움직이지 않은 상태라면 타이머를 유지합니다.
+      // (실제 이동은 touchmove, 스크롤은 scroll 리스너, 다음 터치는 touchstart에서 각각 취소됩니다)
+      document.addEventListener("touchcancel", () => {
+        if (!cartLongPressTimer) {
+          endPointerPress();
+        } else {
+          cartLongPressTouchCancelled = true;
+          releaseActivePress();
+        }
+      }, { passive: true });
 
       document.addEventListener("pointerdown", (ev) => {
         if (ev.pointerType === "mouse" && ev.button !== 0) return;

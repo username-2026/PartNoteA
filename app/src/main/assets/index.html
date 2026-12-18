@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; script-src 'self' https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://appassets.androidplatform.net; media-src 'self' blob: mediastream:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>파츠노트 v3.1.15</title>
+  <title>파츠노트 v3.1.16</title>
   <link id="pretendardFontCss" rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" />
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base_layout.css" />
@@ -841,13 +841,13 @@
       <div id="fpScreenNotice" style="display:none;">
         <div class="mp-part-card" style="margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span class="mp-badge-blue">v3.1.15 · 최신 정식판</span>
+            <span class="mp-badge-blue">v3.1.16 · 최신 정식판</span>
             <span style="font-size:0.76rem; color:var(--mp-grey-500);">2026.12.18</span>
           </div>
-          <h3 style="font-size:0.96rem; font-weight:700; margin-bottom:6px;">장바구니 길게 눌러 선택 삭제 오류 수정</h3>
+          <h3 style="font-size:0.96rem; font-weight:700; margin-bottom:6px;">안드로이드 폰에서 장바구니 길게 눌러 선택 삭제 동작 수정</h3>
           <p style="font-size:0.84rem; color:var(--mp-grey-700); line-height:1.55;">
-            • <strong>선택 모드가 바로 꺼지던 문제 수정</strong>: 대리점 장바구니 품목을 2초간 길게 누른 뒤 손을 떼면, 위에 나타난 선택 바의 [취소]·[선택 삭제] 버튼이 함께 눌려 선택이 풀리거나 품목이 바로 삭제되던 문제를 고쳤어요.<br/>
-            • <strong>길게 누르기 인식 안정화</strong>: 일부 안드로이드 기기에서 누르고 있는 도중 인식이 끊기던 문제를 보완했고, 누르는 동안 카드가 파란색으로 서서히 차올라 진행 상황을 알 수 있어요.
+            • <strong>길게 누르기가 반응하지 않던 문제 수정</strong>: 안드로이드 폰에서 장바구니 품목을 2초간 길게 눌러도 선택 모드가 켜지지 않던 문제를 고쳤어요. 이제 길게 누르면 카드가 파란색으로 차오르고 선택 모드가 켜져요.<br/>
+            • <strong>입력창 붙여넣기는 그대로</strong>: 품번 입력창 등을 길게 눌러 붙여넣는 기능은 기존처럼 사용할 수 있어요.
           </p>
         </div>
         <div id="noticeArchiveContainer"></div>
@@ -1058,7 +1058,7 @@
               <div style="font-size:0.88rem; font-weight:600; color:var(--mp-grey-700);">앱 버전 정보</div>
               <div style="font-size:0.8rem; font-weight:400; color:var(--mp-grey-500);">파츠노트 정식판 · Bento Pulse</div>
             </div>
-            <span id="settingsVersionLabel" class="mpc-code-num" style="font-size:0.78rem; font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">v3.1.15 (Build 3115)</span>
+            <span id="settingsVersionLabel" class="mpc-code-num" style="font-size:0.78rem; font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">v3.1.16 (Build 3116)</span>
           </div>
         </div>
       </div>

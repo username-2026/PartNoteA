@@ -10,7 +10,7 @@
 | 항목 | 값 |
 |---|---|
 | **앱 이름** | 파츠노트 (PartsNote · 패키지 `com.cosmo.partsnote`) |
-| **현재 버전** | `v3.1.15` (`versionCode = 3115`, `versionName = "3.1.15"`) |
+| **현재 버전** | `v3.1.16` (`versionCode = 3116`, `versionName = "3.1.16"`) |
 | **패키지명 (`applicationId`)** | `com.cosmo.partsnote` |
 | **아키텍처** | Android Native Kotlin (`WebView` + `WebViewAssetLoader` + `WorkManager`) + 모듈형 HTML/CSS/JS |
 | **Android SDK** | `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35` |
@@ -127,6 +127,10 @@
 
 ## 4. 완료된 작업 이력 (Release History)
 
+- **`v3.1.16` (Build 3116)**
+  - **실기기(Android WebView) 장바구니 2초 롱프레스 미동작 수정**:
+    - `WebViewConfigurator.kt`: `webView.setOnLongClickListener`로 입력창(`HitTestResult.EDIT_TEXT_TYPE`)을 제외한 영역의 WebView 기본 롱프레스(선택·컨텍스트 메뉴·햅틱)를 소비해, 약 0.5초 시점에 웹 터치가 취소되던 경로를 차단(입력창 길게 눌러 붙여넣기는 유지).
+    - `event_delegation.js`: 롱프레스 진행 중 시스템 `touchcancel`이 와도 손가락 이동이 없으면 2초 타이머를 유지하고(`cartLongPressTouchCancelled`), 이 경우 `touchend`가 오지 않으므로 클릭 차단 가드를 즉시 짧게 마무리해 다음 탭(추가 선택)이 막히지 않도록 처리.
 - **`v3.1.15` (Build 3115)**
   - **대리점 장바구니 2초 롱프레스 다중 선택 삭제 버그 수정**:
     - `event_delegation.js`: 롱프레스 발동 시 카드 위에 `#cartSelectionActionBar`가 삽입되며 레이아웃이 밀려, 손을 뗄 때의 click이 선택 바의 `[취소]`(선택 모드 즉시 해제)·`[선택 삭제]`(즉시 삭제)에 떨어지던 문제를 수정. 기존 "같은 카드 클릭만 차단" 방식을 손 뗌 직후 대상 무관 1회 click 차단(`markCartLongPressFired` / `releaseCartLongPressClickGuard`)으로 교체.

@@ -184,6 +184,13 @@ object WebViewConfigurator {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
 
+        // 길게 누르기: 입력창(붙여넣기 메뉴)이 아닌 곳에서는 WebView 기본 롱프레스(선택·컨텍스트 메뉴·진동)를 소비합니다.
+        // 기본 처리가 동작하면 웹 페이지 터치가 중간에 취소되어 장바구니 2초 롱프레스 선택이 끊깁니다.
+        webView.setOnLongClickListener { v ->
+            val hitType = (v as? WebView)?.hitTestResult?.type ?: WebView.HitTestResult.UNKNOWN_TYPE
+            hitType != WebView.HitTestResult.EDIT_TEXT_TYPE
+        }
+
         webView.addJavascriptInterface(bridge, "AndroidBridge")
 
         webView.webViewClient = object : WebViewClient() {

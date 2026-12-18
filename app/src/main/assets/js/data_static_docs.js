@@ -29,6 +29,16 @@ export function getNoticeArchiveHtml() {
   return `
 <div class="mp-part-card" style="margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="mp-badge-blue">v3.1.15</span>
+            <span style="font-size:0.76rem; color:var(--mp-grey-500);">2026.12.18</span>
+          </div>
+          <h3 style="font-size:0.95rem; font-weight:700; margin-bottom:6px;">장바구니 길게 눌러 선택 삭제 오류 수정</h3>
+          <p style="font-size:0.84rem; color:var(--mp-grey-700); line-height:1.55;">
+            • <strong>선택 모드가 바로 꺼지던 문제 수정</strong>: 길게 누른 뒤 손을 뗄 때 선택 바의 [취소]·[선택 삭제]가 함께 눌리던 문제를 고쳤어요.
+          </p>
+        </div>
+<div class="mp-part-card" style="margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <span class="mp-badge-blue">v3.1.14</span>
             <span style="font-size:0.76rem; color:var(--mp-grey-500);">2026.12.18</span>
           </div>
