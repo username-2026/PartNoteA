@@ -1370,11 +1370,11 @@ runSuite("12. 중앙 스토어(AppStore) · Dirty-Tab 부분 렌더링 · 모달
   const tabsCss = read("app/src/main/assets/css/tabs.css");
   const darkCss = read("app/src/main/assets/css/theme_dark.css");
   assert(
-    tabsCss.includes(".mpc-vin-summary-bar") && tabsCss.includes("background: transparent;") && tabsCss.includes("font-size: 0.88rem;"),
+    tabsCss.includes(".mpc-vin-summary-bar") && tabsCss.includes("background: transparent;") && tabsCss.includes("font-size: var(--text-md);"),
     "tabs.css VIN 해석 바 무테두리·폰트 확대 규칙 누락"
   );
   assert(
-    tabsCss.includes("min-width: 126px;") && tabsCss.includes("font-size: 0.96rem;"),
+    tabsCss.includes("min-width: 126px;") && tabsCss.includes("font-size: var(--text-base);"),
     "tabs.css 확대된 번호판 크기/폰트 규칙 누락"
   );
   assert(
@@ -1493,8 +1493,10 @@ runSuite("12. 중앙 스토어(AppStore) · Dirty-Tab 부분 렌더링 · 모달
   const darkImpCount = (darkCss.match(/!important/g) || []).length;
   assert(darkImpCount <= 180, `theme_dark.css !important 축소 기준 초과 (${darkImpCount}건)`);
   assert(
-    darkCss.includes("--surface-canvas: #0B0D12;") &&
-    darkCss.includes("--surface-card: #16181F;") &&
+    darkCss.includes("--surface-canvas: #090B10;") &&
+    darkCss.includes("--surface-card: #181B24;") &&
+    darkCss.includes("--surface-elevated: #212531;") &&
+    darkCss.includes("--accent-primary: #2E6BFF;") &&
     darkCss.includes("var(--surface-card)"),
     "theme_dark.css Layer 2 Bento Pulse 다크 시맨틱 토큰 매핑 누락"
   );
@@ -1671,6 +1673,221 @@ runSuite("13. v3.1.12 정비 알림 90%·딥링크·전화 브리핑·정비사 
   const modalsSrc = read("app/src/main/assets/js/modals_shell.js");
   assert(!modalsSrc.includes("scanner-laser"), "바코드 스캔 레이저 애니메이션 잔존");
   assert(!modalsSrc.includes("mpc-counter-pill-green"), "라벨 사진 스캔 뿌연 버튼 클래스 잔존");
+});
+
+runSuite("14. v3.1.17~v3.1.23 글꼴 토큰 · 500ms/[선택] 모드 · 실시간 세트 검색 · 1회성 애니메이션 · 정비탭 3행 헤더 · 90% 문구 검증", () => {
+  // 1) 4단계 글꼴 토큰 정의 & tokens.css 외 sub-1rem 하드코딩 font-size 0건 검증
+  const tokensCss = read("app/src/main/assets/css/tokens.css");
+  ["--text-xs:", "--text-sm:", "--text-md:", "--text-base:"].forEach(tok => {
+    assert(tokensCss.includes(tok), `tokens.css 글꼴 토큰 누락: ${tok}`);
+  });
+  const assetDirs = ["app/src/main/assets/css", "app/src/main/assets/js"];
+  const scanFiles = ["app/src/main/assets/index.html"];
+  assetDirs.forEach(d => {
+    fs.readdirSync(P(d)).filter(f => (f.endsWith(".css") || f.endsWith(".js")) && f !== "tokens.css").forEach(f => {
+      scanFiles.push(`${d}/${f}`);
+    });
+  });
+  scanFiles.forEach(rel => {
+    const src = read(rel);
+    const badSubRem = src.match(/font-size\s*:\s*0\.\d+rem/g) || [];
+    assert.strictEqual(badSubRem.length, 0, `${rel}에 토큰 미적용 sub-1rem font-size 잔존: ${badSubRem.join(", ")}`);
+  });
+
+  // 2) v3.1.17~v3.1.18 장바구니 500ms & [선택] 툴바 버튼 검증
+  const tabCounterSrc = read("app/src/main/assets/js/tab_counter.js");
+  assert(tabCounterSrc.includes("CART_LONG_PRESS_MS = 500"), "tab_counter.js 500ms 롱프레스 상수 불일치");
+  const selectModeCheck = vm.runInContext(`(() => {
+    store.cart = [
+      { partId: "part-1", partNo: "26300-35505", customName: "필터1", qty: 1, manualPrice: 5000, barcodeVerified: false, purchasedChecked: false },
+      { partId: "part-2", partNo: "97133-L1000", customName: "필터2", qty: 1, manualPrice: 8000, barcodeVerified: false, purchasedChecked: false }
+    ];
+    updateAllViews({ forceAll: true });
+    const toolbarBefore = document.getElementById("counterItemsContainer").innerHTML.includes("enterCartSelectionMode");
+    enterCartSelectionMode();
+    const htmlInSelect = document.getElementById("counterItemsContainer").innerHTML;
+    cancelCartSelectionMode();
+    store.cart = [];
+    return { toolbarBefore, hasBar: htmlInSelect.includes("cartSelectionActionBar"), hasDisabledDel: htmlInSelect.includes("선택 삭제</button>") && htmlInSelect.includes("disabled") };
+  })()`, sandbox);
+  assert.strictEqual(selectModeCheck.toolbarBefore, true, "장바구니 툴바 [선택] 버튼 누락");
+  assert.strictEqual(selectModeCheck.hasBar, true, "[선택] 버튼 진입 후 액션바 미표시");
+  assert.strictEqual(selectModeCheck.hasDisabledDel, true, "0개 선택 시 [선택 삭제] 버튼 disabled 누락");
+
+  // 3) v3.1.20~v3.1.22 정비세트 실시간 검색 · [모두 펼치기] 숨김 · 필터 범위 일치 검증
+  const setsCheck = vm.runInContext(`(() => {
+    store.myCars = [];
+    store.activeCarId = "";
+    store.currentPresetKey = "ALL";
+    store.myMaintSets = [
+      { id: "set-a", title: "엔진오일 교환", memo: "오일필터", carId: "ALL", items: [{ id: "i1", partNo: "26300-35505", name: "오일필터", qty: 1, memo: "" }] },
+      { id: "set-b", title: "와이퍼 세트", memo: "발수", carId: "ALL", items: [{ id: "i2", partNo: "98350-L1000", name: "와이퍼", qty: 1, memo: "" }] }
+    ];
+    const kwInput = document.getElementById("partKeyword");
+    kwInput.value = "";
+    renderMyMaintSetsView();
+    const headerAll = document.getElementById("maintSetsHeaderBar").innerHTML;
+    toggleAllMaintSetsAccordion();
+    const containerAll = document.getElementById("myMaintSetsContainer").innerHTML;
+
+    kwInput.value = "2630035505";
+    renderMyMaintSetsView();
+    const headerFiltered = document.getElementById("maintSetsHeaderBar").innerHTML;
+    const containerFiltered = document.getElementById("myMaintSetsContainer").innerHTML;
+
+    kwInput.value = "";
+    store.myMaintSets = [];
+    return {
+      hasImportAll: headerAll.includes("triggerImportMaintSetShareJson"),
+      hasNewAll: headerAll.includes("openCreateMaintSetModal"),
+      hasToggleAll: headerAll.includes("toggleAllMaintSetsAccordion"),
+      showsBoth: containerAll.includes("엔진오일 교환") && containerAll.includes("와이퍼 세트"),
+      hidesToggleOnSearch: !headerFiltered.includes("toggleAllMaintSetsAccordion"),
+      filtersCorrectly: containerFiltered.includes("엔진오일 교환") && !containerFiltered.includes("와이퍼 세트")
+    };
+  })()`, sandbox);
+  assert.strictEqual(setsCheck.hasImportAll && setsCheck.hasNewAll && setsCheck.hasToggleAll, true, "정비세트 헤더 3개 버튼 구성 누락");
+  assert.strictEqual(setsCheck.showsBoth, true, "정비세트 전체 표시 실패");
+  assert.strictEqual(setsCheck.hidesToggleOnSearch, true, "검색 중 [모두 펼치기] 숨김 실패");
+  assert.strictEqual(setsCheck.filtersCorrectly, true, "정비세트 하이픈 무시 실시간 검색 필터링 실패");
+
+  // 4) v3.1.21 애니메이션 · 사운드 프로필 · ARIA · 12px 상단 패딩 검증
+  const compCss = read("app/src/main/assets/css/components.css");
+  const tabsCss = read("app/src/main/assets/css/tabs.css");
+  const coreSrc = read("app/src/main/assets/js/core_store.js");
+  const scannerSrc = read("app/src/main/assets/js/scanner.js");
+  const modalsSrc2 = read("app/src/main/assets/js/modals_shell.js");
+  const drawerSrc = read("app/src/main/assets/js/drawer_settings.js");
+  assert(
+    tokensCss.includes("@keyframes scanAlertPop") &&
+    tokensCss.includes("@keyframes scanAlertShake") &&
+    tokensCss.includes("@keyframes wizStepInNext") &&
+    tokensCss.includes("@keyframes wizStepInPrev") &&
+    tokensCss.includes("::view-transition-new(root)"),
+    "tokens.css 1회성 120Hz 전환 애니메이션 키프레임 누락"
+  );
+  assert(compCss.includes(".mpc-alert-ok.is-anim") && tabsCss.includes(".wiz-anim-next"), "알림/위저드 애니메이션 클래스 누락");
+  assert(tabsCss.includes(".maint-subitems-wrap") && tabsCss.includes("padding: 12px 9px 9px !important;"), ".maint-subitems-wrap 상단 패딩 12px 복원 누락");
+  assert(coreSrc.includes("SCAN_SOUND_PROFILES") && scannerSrc.includes('playBeepSound("err")'), "바코드 결과별(ok/warn/err) 사운드/진동 분기 누락");
+  assert(modalsSrc2.includes('id="barcodeMismatchAlertBox" role="status" aria-live="polite"'), "#barcodeMismatchAlertBox live region ARIA 누락");
+  assert(drawerSrc.includes("startViewTransition"), "drawer_settings.js 테마 View Transition 미적용");
+
+  // 5) v3.1.22~v3.1.23 정비탭 3행 헤더 · 말줄임 제거 · 90% 문구 일치 검증
+  const maintCheck = vm.runInContext(`(() => {
+    const car = { id: "car-m3", name: "아반떼 CN7", vin: "", presetKey: "AVANTE_CN7", fuelType: "가솔린", currentKm: 15000, maintRecords: {}, nonPeriodicLogs: {} };
+    store.myCars = [car];
+    store.activeCarId = car.id;
+    renderHomeMaintAlertsAndTab();
+    const html = document.getElementById("maintItemsContainer").innerHTML;
+    store.myCars = [];
+    store.activeCarId = "";
+    return {
+      hasRow1: html.includes("maint-acc-head-row1"),
+      hasRow2: html.includes("maint-acc-head-row2"),
+      hasRow3: html.includes("maint-acc-head-row3"),
+      hasFlexItem: html.includes("maint-subitem-flex")
+    };
+  })()`, sandbox);
+  assert.strictEqual(maintCheck.hasRow1 && maintCheck.hasRow2 && maintCheck.hasRow3, true, "정비탭 3행 아코디언 헤더 구조 누락");
+  assert.strictEqual(maintCheck.hasFlexItem, true, "정비탭 소모품 줄바꿈 플렉스 레이아웃(.maint-subitem-flex) 누락");
+  assert(
+    !/\.maint-item-name\s*\{[^}]*text-overflow:\s*ellipsis/.test(tabsCss) &&
+    tabsCss.includes(".mpc-exp-tile-lbl") &&
+    tabsCss.includes("word-break: keep-all"),
+    "tabs.css .maint-item-name 말줄임 제거 또는 .mpc-exp-tile-lbl keep-all 규칙 누락"
+  );
+  const tipsHtml = vm.runInContext("getAppTipsHtml()", sandbox);
+  assert(!indexHtml.includes("80%") && !modalsSrc2.includes("80%") && !tipsHtml.includes("80%"), "구 알림 기준 80% 문구 잔존");
+  assert(indexHtml.includes("90%") && modalsSrc2.includes("90%") && tipsHtml.includes("90%"), "신규 알림 기준 90% 문구 누락");
+
+  // 6) v3.1.24 Apple HIG 여백·글자 크기·색상 대비 보완 검증
+  const baseCssHig = read("app/src/main/assets/css/base_layout.css");
+  assert(tokensCss.includes("--text-xs: 0.765rem;"), "tokens.css Footnote 13px(--text-xs: 0.765rem) 상향 누락");
+  assert(
+    compCss.includes("width: 51px;") &&
+    compCss.includes("height: 31px;") &&
+    compCss.includes("background: #8B95A5;"),
+    "components.css .mp-switch iOS 51x31 규격 및 OFF 3:1 대비(#8B95A5) 보강 누락"
+  );
+  assert(
+    tabsCss.includes(".hero-car-tag::after") &&
+    tabsCss.includes("inset: -10px -4px;") &&
+    tabsCss.includes(".ledger-filter-row") &&
+    tabsCss.includes("gap: 10px;"),
+    "tabs.css 홈 내차관리 44pt+ 히트 영역 또는 차계부 필터 gap: 10px 누락"
+  );
+  assert(
+    baseCssHig.includes("clamp(11px, var(--text-xs), 16px) !important;"),
+    "base_layout.css 하단 탭바 Dynamic Type 상한 16px 확대 누락"
+  );
+  assert(
+    coreSrc.includes('font-size="12" font-weight="700" letter-spacing="1.6">HYUNDAI') &&
+    coreSrc.includes('font-size="12" font-weight="700" letter-spacing="1.6">GENESIS'),
+    "core_store.js 브랜드 워드마크 SVG 12px 하한 준수 누락"
+  );
+});
+
+runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록 안내·배너 일치)", () => {
+  const webCfg = read("app/src/main/java/com/cosmo/partsnote/WebViewConfigurator.kt");
+  const mainKt = read("app/src/main/java/com/cosmo/partsnote/MainActivity.kt");
+  const modalsCss = read("app/src/main/assets/css/modals_overlays.css");
+  const tabsCss = read("app/src/main/assets/css/tabs.css");
+  const modalsSrc = read("app/src/main/assets/js/modals_shell.js");
+
+  assert(webCfg.includes("onRenderProcessGone("), "WebViewConfigurator onRenderProcessGone 복구 누락");
+  assert(mainKt.includes("recreateWebViewAfterRenderCrash("), "MainActivity 렌더러 크래시 복구 누락");
+  assert(modalsCss.includes("min-height: 0;") && modalsCss.includes(".mpc-center-popup-actions"), "modals_overlays.css 풀페이지/팝업 스크롤 규칙 누락");
+  assert(tabsCss.includes("overflow: visible;") && tabsCss.includes("contain: none;"), "tabs.css 차량등록 4단계 중첩 스크롤 해제 누락");
+  assert(
+    modalsSrc.includes("mpc-center-popup-scroll") &&
+    modalsSrc.includes("mpc-center-popup-actions") &&
+    modalsSrc.includes('id="postAddCarKmInput" data-kb-scroll="1"'),
+    "modals_shell.js 초기 설정 팝업 스크롤/고정 버튼 분리 누락"
+  );
+
+  const p0Check = vm.runInContext(`(() => {
+    store.myCars = [];
+    store.activeCarId = "";
+    const kmInput = document.getElementById("homeCurrentKmInput");
+    kmInput.value = "45200";
+    const kmRes = saveHomeKmValue();
+    const kmToast = document.getElementById("toastMsg").textContent;
+    document.getElementById("toastMsg").textContent = "";
+
+    const quickRes = addQuickKm(500);
+    const quickToast = document.getElementById("toastMsg").textContent;
+    document.getElementById("toastMsg").textContent = "";
+
+    document.getElementById("homeTireSizeInput").value = "215/55R17";
+    const tireRes = saveHomeTireSpec();
+    const tireToast = document.getElementById("toastMsg").textContent;
+
+    kmInput.value = "";
+    document.getElementById("homeTireSizeInput").value = "";
+
+    const newCar = { id: "car-p0-unrec", name: "소나타 (2025년형)", vin: "", presetKey: "SONATA_DN8", fuelType: "가솔린", currentKm: 1000, maintRecords: {}, nonPeriodicLogs: {} };
+    store.myCars = [newCar];
+    store.activeCarId = newCar.id;
+    renderHomeMaintAlertsAndTab();
+    const bannerHtml = document.getElementById("homeMaintAlertContainer").innerHTML;
+
+    store.myCars = [];
+    store.activeCarId = "";
+    return { kmRes, kmToast, quickRes, quickToast, tireRes, tireToast, bannerHtml };
+  })()`, sandbox);
+
+  assert.strictEqual(p0Check.kmRes, false, "차량 미등록 시 saveHomeKmValue 차단 실패");
+  assert.strictEqual(p0Check.kmToast, "먼저 차량을 등록해 주세요", "차량 미등록 시 주행거리 안내 토스트 불일치");
+  assert.strictEqual(p0Check.quickRes, false, "차량 미등록 시 addQuickKm 차단 실패");
+  assert.strictEqual(p0Check.quickToast, "먼저 차량을 등록해 주세요", "차량 미등록 시 단축 주행거리 안내 토스트 불일치");
+  assert.strictEqual(p0Check.tireRes, false, "차량 미등록 시 saveHomeTireSpec 차단 실패");
+  assert.strictEqual(p0Check.tireToast, "먼저 차량을 등록해 주세요", "차량 미등록 시 타이어 안내 토스트 불일치");
+  assert(
+    p0Check.bannerHtml.includes("정비 기록을 등록해 주세요") &&
+    p0Check.bannerHtml.includes("기록 필요") &&
+    !p0Check.bannerHtml.includes("모든 정비 주기 항목 양호"),
+    `관리 중 0건 홈 배너 문구 모순 미해결: ${p0Check.bannerHtml}`
+  );
 });
 
 console.log("--------------------------------------------------------------");

@@ -47,8 +47,9 @@
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
-  --text-xs: 0.76rem;
-  --text-sm: 0.88rem;
+  --text-xs: 0.765rem;
+  --text-sm: 0.825rem;
+  --text-md: 0.885rem;
   --text-base: 1rem;
   --text-lg: 1.12rem;
   --text-xl: 1.29rem;
@@ -72,7 +73,7 @@
   --text-muted: var(--p-slate-500);
 
   --border-subtle: #DCE1E9;
-  --border-card: #DCE1E9;
+  --border-card: #CFD6E1;
   --border-default: #DCE1E9;
   --border-strong: #CBD2DC;
   --border-input: #7E8A9C;
@@ -288,6 +289,41 @@
 @keyframes mpcPopupScaleIn {
   from { transform: scale(0.94) translateY(12px); opacity: 0; }
       to   { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes scanAlertPop {
+  0% { opacity: 0; transform: scale(0.94) translate3d(0, 4px, 0); }
+  100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+}
+
+@keyframes scanAlertShake {
+  0% { opacity: 0; transform: translate3d(-6px, 0, 0); }
+  30% { opacity: 1; transform: translate3d(5px, 0, 0); }
+  65% { transform: translate3d(-3px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes wizStepInNext {
+  0% { opacity: 0; transform: translate3d(20px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes wizStepInPrev {
+  0% { opacity: 0; transform: translate3d(-20px, 0, 0); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.36s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01ms !important;
+  }
 }
 
 /* Apple HIG Increase Contrast (OS 고대비 모드 대응) */

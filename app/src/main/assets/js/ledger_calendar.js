@@ -522,10 +522,10 @@ import { selectMyCar } from "./vin_and_garage.js";
       if (store.myCars.length >= 2 && activeCarForScope) {
         const isAct = historyCarScope === "ACTIVE";
         const label = isAct ? `선택 차량만 · ${escapeHtmlSafe(activeCarForScope.name)}` : `전체 차량 합산 (${store.myCars.length}대)`;
-        return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:7px; padding-bottom:7px; border-bottom:1px dashed var(--mpc-border);"><span style="font-size:0.71rem; font-weight:700; color:var(--mp-grey-500);">집계 기준: <strong style="color:var(--mp-grey-800);">${label}</strong></span><button type="button" class="mp-badge-blue" style="border:none; cursor:pointer; padding:3px 9px; font-size:0.69rem;" data-action="toggleHistoryCarScope">${isAct ? "전체 차량 보기" : "선택 차량만 보기"}</button></div>`;
+        return `<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:7px; padding-bottom:7px; border-bottom:1px dashed var(--mpc-border);"><span style="font-size:var(--text-sm); font-weight:700; color:var(--mp-grey-500);">집계 기준: <strong style="color:var(--mp-grey-800);">${label}</strong></span><button type="button" class="mp-badge-blue" style="border:none; cursor:pointer; padding:3px 9px; font-size:var(--text-sm);" data-action="toggleHistoryCarScope">${isAct ? "전체 차량 보기" : "선택 차량만 보기"}</button></div>`;
       }
       if (activeCarForScope) {
-        return `<div style="font-size:0.71rem; font-weight:700; color:var(--mp-grey-500); margin-bottom:6px;">집계 기준 · <strong style="color:var(--mp-grey-800);">${escapeHtmlSafe(activeCarForScope.name)}</strong></div>`;
+        return `<div style="font-size:var(--text-xs); font-weight:700; color:var(--mp-grey-500); margin-bottom:6px;">집계 기준 · <strong style="color:var(--mp-grey-800);">${escapeHtmlSafe(activeCarForScope.name)}</strong></div>`;
       }
       return "";
     }
@@ -539,7 +539,7 @@ import { selectMyCar } from "./vin_and_garage.js";
         <div class="mpc-ledger-sum-card">
           ${buildHistoryScopeControlHtml(activeCarForScope)}
           <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:8px;">
-            <span style="font-size:0.84rem; font-weight:900; color:var(--mp-grey-800); display:inline-flex; align-items:center;">${titleHtml}</span>
+            <span style="font-size:var(--text-md); font-weight:900; color:var(--mp-grey-800); display:inline-flex; align-items:center;">${titleHtml}</span>
             <span style="${amtStyle}">${formatPrice(totalCost)}</span>
           </div>
           <div class="mpc-exp-stack-bar" style="margin-bottom:0;">
@@ -632,34 +632,34 @@ import { selectMyCar } from "./vin_and_garage.js";
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
             <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
               <span class="ledger-type-badge ${badgeCls}" style="display:inline-flex; align-items:center;">${getHistoryLedgerCatIconSvg(e.cat)}${escapeHtmlSafe(e.catLabel)}</span>
-              <span style="font-size:0.76rem; font-weight:600; color:var(--mp-grey-500); font-variant-numeric:tabular-nums;">${escapeHtmlSafe(e.date)}</span>
+              <span style="font-size:var(--text-xs); font-weight:600; color:var(--mp-grey-500); font-variant-numeric:tabular-nums;">${escapeHtmlSafe(e.date)}</span>
             </div>
-            <span style="font-size:0.86rem; font-weight:700; color:var(--mp-grey-900); font-variant-numeric:tabular-nums;">${e.cost > 0 ? formatPrice(e.cost) : "금액 미입력"}</span>
+            <span style="font-size:var(--text-md); font-weight:700; color:var(--mp-grey-900); font-variant-numeric:tabular-nums;">${e.cost > 0 ? formatPrice(e.cost) : "금액 미입력"}</span>
           </div>
-          <div style="font-size:0.9rem; font-weight:700; color:var(--mp-grey-900); margin-bottom:3px;">${escapeHtmlSafe(e.title)}</div>
-          <div style="font-size:0.76rem; color:var(--mp-grey-500); margin-bottom:6px;">
+          <div style="font-size:var(--text-md); font-weight:700; color:var(--mp-grey-900); margin-bottom:3px;">${escapeHtmlSafe(e.title)}</div>
+          <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-bottom:6px;">
             ${escapeHtmlSafe(e.carName)}${e.place ? ` · <strong style="color:var(--mp-grey-700);">${escapeHtmlSafe(e.place)}</strong>` : ""}${e.km > 0 ? ` · ${e.km.toLocaleString()}km` : ""}
           </div>
           ${e.isPartsSet ? `
             <div style="display:flex; flex-direction:column; gap:3px; margin-bottom:8px; padding:7px 9px; background:var(--mpc-tile-bg); border-radius:10px;">
               ${e.items.map(it => `
-                <div style="font-size:0.76rem; color:var(--mp-grey-700); display:flex; justify-content:space-between; gap:8px;">
+                <div style="font-size:var(--text-xs); color:var(--mp-grey-700); display:flex; justify-content:space-between; gap:8px;">
                   <span style="min-width:0;">• ${escapeHtmlSafe(it.name)} (<span style="font-family:monospace; color:var(--mp-blue-dark); font-weight:800;">${escapeHtmlSafe(it.partNo)}</span>)</span>
                   <span style="font-weight:800; flex-shrink:0;">×${it.qty || 1}</span>
                 </div>
               `).join("")}
             </div>
           ` : ""}
-          ${e.memo ? `<div style="font-size:0.76rem; color:var(--mp-grey-600); background:var(--mpc-tile-bg); padding:6px 9px; border-radius:9px; margin-bottom:8px; display:flex; align-items:flex-start; gap:5px;">${mpcIcon("note", 13, "color:var(--mp-grey-500); margin-top:1px;")}<span>${escapeHtmlSafe(e.memo)}</span></div>` : ""}
+          ${e.memo ? `<div style="font-size:var(--text-xs); color:var(--mp-grey-600); background:var(--mpc-tile-bg); padding:6px 9px; border-radius:9px; margin-bottom:8px; display:flex; align-items:flex-start; gap:5px;">${mpcIcon("note", 13, "color:var(--mp-grey-500); margin-top:1px;")}<span>${escapeHtmlSafe(e.memo)}</span></div>` : ""}
           <div style="display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:8px; padding-top:10px; border-top:1px dashed var(--mp-grey-200);">
             ${isFromMaint ? `
-              <button type="button" class="btn-mp-soft-blue" style="padding:7px 12px; min-height:40px; font-size:0.76rem; font-weight:600;" data-action="openLedgerEntryDetailModal" ${detailDataAttrs}>상세보기</button>
-              <button type="button" class="btn-mp-light" style="padding:7px 12px; min-height:40px; font-size:0.76rem; font-weight:600; color:var(--accent-primary-dark);" data-action="openMaintDetailFromCalendar" data-car-id="${escapeHtmlSafe(e.carId)}" data-key="${escapeHtmlSafe(e.itemKey)}" data-np="${e.source === 'MAINT_NP' ? '1' : '0'}">정비 상세 보기 ›</button>
-              <button type="button" class="btn-mp-light" style="padding:7px 12px; min-height:40px; font-size:0.76rem; font-weight:600; color:var(--mp-red);" data-action="requestDeleteMaintDetailLog" data-key="${escapeHtmlSafe(e.itemKey)}" data-np="${e.source === 'MAINT_NP' ? '1' : '0'}" data-idx="${e.logIdx}" data-log-id="${escapeHtmlSafe(e.logId || '')}" data-source="MAINT_LOG" data-raw-id="" data-car-id="${escapeHtmlSafe(e.carId)}">삭제</button>
+              <button type="button" class="btn-mp-soft-blue" style="padding:7px 12px; min-height:40px; font-size:var(--text-sm); font-weight:600;" data-action="openLedgerEntryDetailModal" ${detailDataAttrs}>상세보기</button>
+              <button type="button" class="btn-mp-light" style="padding:7px 12px; min-height:40px; font-size:var(--text-sm); font-weight:600; color:var(--accent-primary-dark);" data-action="openMaintDetailFromCalendar" data-car-id="${escapeHtmlSafe(e.carId)}" data-key="${escapeHtmlSafe(e.itemKey)}" data-np="${e.source === 'MAINT_NP' ? '1' : '0'}">정비 상세 보기 ›</button>
+              <button type="button" class="btn-mp-light" style="padding:7px 12px; min-height:40px; font-size:var(--text-sm); font-weight:600; color:var(--mp-red);" data-action="requestDeleteMaintDetailLog" data-key="${escapeHtmlSafe(e.itemKey)}" data-np="${e.source === 'MAINT_NP' ? '1' : '0'}" data-idx="${e.logIdx}" data-log-id="${escapeHtmlSafe(e.logId || '')}" data-source="MAINT_LOG" data-raw-id="" data-car-id="${escapeHtmlSafe(e.carId)}">삭제</button>
             ` : `
-              <button type="button" class="btn-mp-soft-blue" style="padding:7px 12px; min-height:40px; font-size:0.76rem; font-weight:600;" data-action="openLedgerEntryDetailModal" ${detailDataAttrs}>상세보기</button>
-              ${e.isPartsSet ? `<button type="button" class="btn-mp-light" style="padding:7px 12px; min-height:40px; font-size:0.76rem; font-weight:600; color:var(--accent-primary-dark); display:inline-flex; align-items:center; gap:4px;" data-action="reloadHistoryRecordToCounter" data-raw-id="${escapeHtmlSafe(e.rawId)}">${mpcIcon("cart", 13)}<span>다시 담기</span></button>` : ""}
-              <button type="button" class="btn-mp-light" style="padding:7px 12px; min-height:40px; font-size:0.76rem; font-weight:600; color:var(--mp-red);" data-action="deletePurchaseHistoryRecord" data-raw-id="${escapeHtmlSafe(e.rawId)}">삭제</button>
+              <button type="button" class="btn-mp-soft-blue" style="padding:7px 12px; min-height:40px; font-size:var(--text-sm); font-weight:600;" data-action="openLedgerEntryDetailModal" ${detailDataAttrs}>상세보기</button>
+              ${e.isPartsSet ? `<button type="button" class="btn-mp-light" style="padding:7px 12px; min-height:40px; font-size:var(--text-sm); font-weight:600; color:var(--accent-primary-dark); display:inline-flex; align-items:center; gap:4px;" data-action="reloadHistoryRecordToCounter" data-raw-id="${escapeHtmlSafe(e.rawId)}">${mpcIcon("cart", 13)}<span>다시 담기</span></button>` : ""}
+              <button type="button" class="btn-mp-light" style="padding:7px 12px; min-height:40px; font-size:var(--text-sm); font-weight:600; color:var(--mp-red);" data-action="deletePurchaseHistoryRecord" data-raw-id="${escapeHtmlSafe(e.rawId)}">삭제</button>
             `}
           </div>
         </div>
@@ -828,10 +828,10 @@ import { selectMyCar } from "./vin_and_garage.js";
           if (target.isPartsSet && items.length > 0) {
             partsBox.style.display = "block";
             partsBox.innerHTML = `
-              <div style="font-size:0.78rem; font-weight:700; color:var(--mp-grey-700); margin-bottom:6px;">포함 부품 내역 (${items.length}종)</div>
+              <div style="font-size:var(--text-sm); font-weight:700; color:var(--mp-grey-700); margin-bottom:6px;">포함 부품 내역 (${items.length}종)</div>
               <div style="display:flex; flex-direction:column; gap:5px; padding:10px 12px; background:var(--mpc-tile-bg); border-radius:var(--radius-md);">
                 ${items.map(it => `
-                  <div style="font-size:0.78rem; color:var(--mp-grey-800); display:flex; justify-content:space-between; gap:8px;">
+                  <div style="font-size:var(--text-sm); color:var(--mp-grey-800); display:flex; justify-content:space-between; gap:8px;">
                     <span style="min-width:0;">• ${escapeHtmlSafe(it.name)} (<span class="mpc-code-num" style="color:var(--mp-blue-dark); font-weight:700;">${escapeHtmlSafe(it.partNo || "-")}</span>)</span>
                     <span style="font-weight:700; flex-shrink:0; font-variant-numeric:tabular-nums;">×${Number(it.qty) || 1}${Number(it.price) > 0 ? ` · ${formatPrice(Number(it.price))}` : ""}</span>
                   </div>
@@ -1070,7 +1070,7 @@ import { selectMyCar } from "./vin_and_garage.js";
         displayRecs = yearFiltered;
         if (secTitleEl) secTitleEl.textContent = `${store.historyYear}년 전체 차계부 내역 (${yearFiltered.length}건)`;
         if (displayRecs.length === 0) {
-          listEl.innerHTML = `<div class="mp-part-card" style="text-align:center; padding:22px 14px; color:var(--mp-grey-500); font-size:0.8rem;">${store.historyYear}년에는 등록된 차계부·정비 내역이 없어요.</div>`;
+          listEl.innerHTML = `<div class="mp-part-card" style="text-align:center; padding:22px 14px; color:var(--mp-grey-500); font-size:var(--text-sm);">${store.historyYear}년에는 등록된 차계부·정비 내역이 없어요.</div>`;
           return;
         }
       } else {
@@ -1105,7 +1105,7 @@ import { selectMyCar } from "./vin_and_garage.js";
           const emptyMsg = (historyDateFilterActive && store.selectedHistoryDate)
             ? `${store.selectedHistoryDate}에는 등록된 차계부·정비 내역이 없어요.`
             : `${store.historyYear}년 ${store.historyMonth}월에는 등록된 차계부·정비 내역이 없어요.`;
-          listEl.innerHTML = `<div class="mp-part-card" style="text-align:center; padding:22px 14px; color:var(--mp-grey-500); font-size:0.8rem;">${escapeHtmlSafe(emptyMsg)}</div>`;
+          listEl.innerHTML = `<div class="mp-part-card" style="text-align:center; padding:22px 14px; color:var(--mp-grey-500); font-size:var(--text-sm);">${escapeHtmlSafe(emptyMsg)}</div>`;
           return;
         }
       }

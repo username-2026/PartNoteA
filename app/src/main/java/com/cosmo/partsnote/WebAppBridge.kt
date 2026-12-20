@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.Intent
 import android.util.Base64
+import android.util.Log
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -170,14 +171,18 @@ class WebAppBridge(
         topPct: Int,
         enabled: Boolean
     ) {
-        val appCtx = activity.applicationContext
-        val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit {
-            putString("carName", carName.take(60))
-            putInt("alertCount", alertCount.coerceAtLeast(0))
-            putString("topItemName", topItemName.take(60))
-            putInt("topPct", topPct.coerceIn(0, 999))
-            putBoolean("enabled", enabled)
+        try {
+            val appCtx = activity.applicationContext
+            val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.edit {
+                putString("carName", carName.take(60))
+                putInt("alertCount", alertCount.coerceAtLeast(0))
+                putString("topItemName", topItemName.take(60))
+                putInt("topPct", topPct.coerceIn(0, 999))
+                putBoolean("enabled", enabled)
+            }
+        } catch (e: Exception) {
+            Log.e("PartsNoteBridge", "syncMaintAlertSummary failed", e)
         }
     }
 
@@ -191,25 +196,29 @@ class WebAppBridge(
         alertCount: Int,
         enabled: Boolean
     ) {
-        val appCtx = activity.applicationContext
-        val safeKey = itemKey.trim().take(60)
-        val safeName = itemName.trim().take(60)
-        val safePct = currentPct.coerceIn(0, 999)
-        val safeRemain = remainPct.coerceIn(0, 100)
-        val safeMetric = metricText.trim().take(60)
-        val safeCount = alertCount.coerceAtLeast(0)
-        val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit {
-            putString("topItemKey", safeKey)
-            putString("topItemName", safeName)
-            putInt("topPct", safePct)
-            putInt("remainPct", safeRemain)
-            putString("metricText", safeMetric)
-            putInt("alertCount", safeCount)
-            putBoolean("enabled", enabled)
-        }
-        if (AppNotificationHelper.shouldTriggerMaintThreshold(enabled, safeCount, safePct)) {
-            AppNotificationHelper.evaluateAndDeliverOrScheduleMaintAlert(appCtx)
+        try {
+            val appCtx = activity.applicationContext
+            val safeKey = itemKey.trim().take(60)
+            val safeName = itemName.trim().take(60)
+            val safePct = currentPct.coerceIn(0, 999)
+            val safeRemain = remainPct.coerceIn(0, 100)
+            val safeMetric = metricText.trim().take(60)
+            val safeCount = alertCount.coerceAtLeast(0)
+            val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.edit {
+                putString("topItemKey", safeKey)
+                putString("topItemName", safeName)
+                putInt("topPct", safePct)
+                putInt("remainPct", safeRemain)
+                putString("metricText", safeMetric)
+                putInt("alertCount", safeCount)
+                putBoolean("enabled", enabled)
+            }
+            if (AppNotificationHelper.shouldTriggerMaintThreshold(enabled, safeCount, safePct)) {
+                AppNotificationHelper.evaluateAndDeliverOrScheduleMaintAlert(appCtx)
+            }
+        } catch (e: Exception) {
+            Log.e("PartsNoteBridge", "syncMaintAlertDetail failed", e)
         }
     }
 
@@ -229,14 +238,23 @@ class WebAppBridge(
 
     @JavascriptInterface
     fun setMaintAlertEnabled(enabled: Boolean) {
-        val appCtx = activity.applicationContext
-        val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
-        prefs.edit { putBoolean("enabled", enabled) }
+        try {
+            val appCtx = activity.applicationContext
+            val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.edit { putBoolean("enabled", enabled) }
+        } catch (e: Exception) {
+            Log.e("PartsNoteBridge", "setMaintAlertEnabled failed", e)
+        }
     }
 
     @JavascriptInterface
     fun isNotificationPermissionGranted(): Boolean {
-        return (activity as? MainActivity)?.isNotificationPermissionGranted() ?: true
+        return try {
+            (activity as? MainActivity)?.isNotificationPermissionGranted() ?: true
+        } catch (e: Exception) {
+            Log.e("PartsNoteBridge", "isNotificationPermissionGranted failed", e)
+            true
+        }
     }
 
     @JavascriptInterface
@@ -250,16 +268,20 @@ class WebAppBridge(
     @JavascriptInterface
     fun triggerTestNotification(kind: String) {
         runOnUiSafe {
-            val mainAct = activity as? MainActivity
-            if (mainAct != null && !mainAct.isNotificationPermissionGranted()) {
-                mainAct.requestNotificationPermissionIfNeeded()
-                Toast.makeText(activity, "알림 권한을 허용한 뒤 다시 눌러 주세요", Toast.LENGTH_SHORT).show()
-                return@runOnUiSafe
+            try {
+                val mainAct = activity as? MainActivity
+                if (mainAct != null && !mainAct.isNotificationPermissionGranted()) {
+                    mainAct.requestNotificationPermissionIfNeeded()
+                    Toast.makeText(activity, "알림 권한을 허용한 뒤 다시 눌러 주세요", Toast.LENGTH_SHORT).show()
+                    return@runOnUiSafe
+                }
+                AppNotificationHelper.showTestNotification(
+                    activity.applicationContext,
+                    kind.trim().take(20),
+                )
+            } catch (e: Exception) {
+                Log.e("PartsNoteBridge", "triggerTestNotification failed", e)
             }
-            AppNotificationHelper.showTestNotification(
-                activity.applicationContext,
-                kind.trim().take(20),
-            )
         }
     }
 
