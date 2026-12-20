@@ -1827,15 +1827,33 @@ runSuite("14. v3.1.17~v3.1.23 글꼴 토큰 · 500ms/[선택] 모드 · 실시�
   );
 });
 
-runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록 안내·배너 일치)", () => {
+runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록 안내·배너 일치·2차 보강)", () => {
   const webCfg = read("app/src/main/java/com/cosmo/partsnote/WebViewConfigurator.kt");
   const mainKt = read("app/src/main/java/com/cosmo/partsnote/MainActivity.kt");
+  const bridgeKt = read("app/src/main/java/com/cosmo/partsnote/WebAppBridge.kt");
   const modalsCss = read("app/src/main/assets/css/modals_overlays.css");
+  const compCss = read("app/src/main/assets/css/components.css");
+  const baseCss = read("app/src/main/assets/css/base_layout.css");
   const tabsCss = read("app/src/main/assets/css/tabs.css");
   const modalsSrc = read("app/src/main/assets/js/modals_shell.js");
+  const navSrc = read("app/src/main/assets/js/navigation.js");
+  const appInitSrc = read("app/src/main/assets/js/app_init.js");
 
-  assert(webCfg.includes("onRenderProcessGone("), "WebViewConfigurator onRenderProcessGone 복구 누락");
-  assert(mainKt.includes("recreateWebViewAfterRenderCrash("), "MainActivity 렌더러 크래시 복구 누락");
+  assert(webCfg.includes("onRenderProcessGone(") && webCfg.includes("onConsoleMessage("), "WebViewConfigurator 복구/콘솔 로그 누락");
+  assert(
+    mainKt.includes("recreateWebViewAfterRenderCrash(") &&
+    mainKt.includes("setDefaultUncaughtExceptionHandler") &&
+    mainKt.includes("OnGlobalLayoutListener") &&
+    mainKt.includes("hideSoftKeyboard(") &&
+    !mainKt.includes("imeCloseDebounceRunnable"),
+    "MainActivity P0 2차 크래시 로그·IME 감시·디바운스 제거 누락"
+  );
+  assert(bridgeKt.includes("logWebError(") && bridgeKt.includes("hideSoftKeyboard("), "WebAppBridge logWebError/hideSoftKeyboard 누락");
+  assert(appInitSrc.includes("unhandledrejection"), "app_init.js 전역 JS 오류 로거 누락");
+  assert(navSrc.includes('closest(".mp-bottom-bar, .mp-navbar")'), "navigation.js 하단 탭/메뉴 스와이프 간섭 차단 누락");
+  assert(!/inset\s*:\s*0\s*;/.test(modalsCss), "modals_overlays.css 구형 Android 10/11 미지원 inset: 0 잔존");
+  assert(!compCss.includes("100dvh") && !tabsCss.includes("100dvh"), "components.css/tabs.css 구형 WebView 미지원 100dvh 잔존");
+  assert(!baseCss.includes(".is-car-required"), "base_layout.css 버튼 흐림 .is-car-required 잔존");
   assert(modalsCss.includes("min-height: 0;") && modalsCss.includes(".mpc-center-popup-actions"), "modals_overlays.css 풀페이지/팝업 스크롤 규칙 누락");
   assert(tabsCss.includes("overflow: visible;") && tabsCss.includes("contain: none;"), "tabs.css 차량등록 4단계 중첩 스크롤 해제 누락");
   assert(
@@ -1852,6 +1870,7 @@ runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록
     kmInput.value = "45200";
     const kmRes = saveHomeKmValue();
     const kmToast = document.getElementById("toastMsg").textContent;
+    const kmInlineHtml = document.getElementById("homeKmDeltaBadgeWrap").innerHTML;
     document.getElementById("toastMsg").textContent = "";
 
     const quickRes = addQuickKm(500);
@@ -1861,6 +1880,7 @@ runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록
     document.getElementById("homeTireSizeInput").value = "215/55R17";
     const tireRes = saveHomeTireSpec();
     const tireToast = document.getElementById("toastMsg").textContent;
+    const tireInlineHtml = document.getElementById("homeTireNoticeWrap").innerHTML;
 
     kmInput.value = "";
     document.getElementById("homeTireSizeInput").value = "";
@@ -1871,23 +1891,46 @@ runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록
     renderHomeMaintAlertsAndTab();
     const bannerHtml = document.getElementById("homeMaintAlertContainer").innerHTML;
 
+    kmInput.value = "55000";
+    const savedOk = saveHomeKmValue();
+    const maintAfterSave = document.getElementById("maintCurrentKmLabel").textContent;
+    const quickOk = addQuickKm(500);
+    const maintAfterQuick = document.getElementById("maintCurrentKmLabel").textContent;
+
+    let blurredOnClose = false;
+    document.activeElement = { tagName: "INPUT", type: "number", readOnly: false, dataset: {}, blur: () => { blurredOnClose = true; } };
+    window.onNativeKeyboardInset(true, 280);
+    window.onNativeKeyboardInset(false, 0);
+    delete document.activeElement;
+
+    kmInput.value = "";
     store.myCars = [];
     store.activeCarId = "";
-    return { kmRes, kmToast, quickRes, quickToast, tireRes, tireToast, bannerHtml };
+    return {
+      kmRes, kmToast, kmInlineHtml, quickRes, quickToast, tireRes, tireToast, tireInlineHtml,
+      bannerHtml, savedOk, maintAfterSave, quickOk, maintAfterQuick, blurredOnClose
+    };
   })()`, sandbox);
 
   assert.strictEqual(p0Check.kmRes, false, "차량 미등록 시 saveHomeKmValue 차단 실패");
   assert.strictEqual(p0Check.kmToast, "먼저 차량을 등록해 주세요", "차량 미등록 시 주행거리 안내 토스트 불일치");
+  assert(p0Check.kmInlineHtml.includes("먼저 차량을 등록해 주세요"), "차량 미등록 시 주행거리 인라인 안내 누락");
   assert.strictEqual(p0Check.quickRes, false, "차량 미등록 시 addQuickKm 차단 실패");
   assert.strictEqual(p0Check.quickToast, "먼저 차량을 등록해 주세요", "차량 미등록 시 단축 주행거리 안내 토스트 불일치");
   assert.strictEqual(p0Check.tireRes, false, "차량 미등록 시 saveHomeTireSpec 차단 실패");
   assert.strictEqual(p0Check.tireToast, "먼저 차량을 등록해 주세요", "차량 미등록 시 타이어 안내 토스트 불일치");
+  assert(p0Check.tireInlineHtml.includes("먼저 차량을 등록해 주세요"), "차량 미등록 시 타이어 인라인 안내 누락");
   assert(
     p0Check.bannerHtml.includes("정비 기록을 등록해 주세요") &&
     p0Check.bannerHtml.includes("기록 필요") &&
     !p0Check.bannerHtml.includes("모든 정비 주기 항목 양호"),
     `관리 중 0건 홈 배너 문구 모순 미해결: ${p0Check.bannerHtml}`
   );
+  assert.strictEqual(p0Check.savedOk, true, "차량 등록 후 주행거리 저장 실패");
+  assert.strictEqual(p0Check.maintAfterSave, "55,000 km", "주행거리 저장 후 정비 탭 즉시 동기화 실패");
+  assert.strictEqual(p0Check.quickOk, true, "차량 등록 후 단축 주행거리 가산 실패");
+  assert.strictEqual(p0Check.maintAfterQuick, "55,500 km", "단축 주행거리 가산 후 정비 탭 즉시 동기화 실패");
+  assert.strictEqual(p0Check.blurredOnClose, true, "키보드 닫힘 시 잔존 입력 포커스 자동 해제 실패");
 });
 
 console.log("--------------------------------------------------------------");

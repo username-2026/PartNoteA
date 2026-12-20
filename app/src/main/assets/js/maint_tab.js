@@ -208,33 +208,71 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       `;
     }
 
-    function syncHomeCarActionStates(hasCar) {
-      if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
-      document.querySelectorAll(
-        '#tab-home [data-action="saveHomeKmValue"], #tab-home [data-action="addQuickKm"], #tab-home [data-action="saveHomeTireSpec"]'
-      ).forEach(btn => {
-        btn.classList.toggle("is-car-required", !hasCar);
-        if (!hasCar) btn.setAttribute("aria-disabled", "true");
-        else btn.removeAttribute("aria-disabled");
-      });
-    }
-
     function syncMaintKmLabelImmediately(kmVal) {
       const maintKmLabel = document.getElementById("maintCurrentKmLabel");
       if (maintKmLabel) maintKmLabel.textContent = Number(kmVal || 0).toLocaleString() + " km";
     }
 
     function blurActiveHomeInput(ids) {
-      if (typeof document === "undefined") return;
-      const active = document.activeElement;
-      if (active && ids.includes(active.id) && typeof active.blur === "function") {
-        active.blur();
+      if (typeof document !== "undefined") {
+        const active = document.activeElement;
+        if (active && (!ids || ids.includes(active.id)) && typeof active.blur === "function") {
+          active.blur();
+        }
       }
+      try {
+        if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.hideSoftKeyboard === "function") {
+          window.AndroidBridge.hideSoftKeyboard();
+        }
+      } catch (_e) {}
+    }
+
+    function ensureBannerVisibleInTab(wrap) {
+      try {
+        if (!wrap || typeof wrap.closest !== "function" || typeof wrap.getBoundingClientRect !== "function") return;
+        const tabEl = wrap.closest(".tab-view");
+        if (!tabEl || typeof tabEl.getBoundingClientRect !== "function") return;
+        const tabRect = tabEl.getBoundingClientRect();
+        const wrapRect = wrap.getBoundingClientRect();
+        const imeRaw = document.documentElement && document.documentElement.style ? document.documentElement.style.getPropertyValue("--ime-inset") : "0";
+        const imePx = parseInt(imeRaw || "0", 10) || 0;
+        const winH = (typeof window !== "undefined" && window.innerHeight) ? window.innerHeight : tabRect.bottom;
+        const safeBottom = Math.min(tabRect.bottom, winH - imePx) - 16;
+        if (wrapRect.height > 0 && wrapRect.bottom > safeBottom) {
+          const nextTop = Math.max(0, (tabEl.scrollTop || 0) + (wrapRect.bottom - safeBottom));
+          if (typeof tabEl.scrollTo === "function") tabEl.scrollTo({ top: nextTop, behavior: "auto" });
+          else tabEl.scrollTop = nextTop;
+        }
+      } catch (_e) {}
+    }
+
+    function renderHomeCarRequiredNotice(wrapId) {
+      const wrap = document.getElementById(wrapId);
+      if (!wrap) return;
+      wrap.innerHTML = `
+        <div class="home-car-required-banner" role="alert">
+          <span>먼저 차량을 등록해 주세요</span>
+          <button type="button" class="btn-mp-soft-blue" style="padding:6px 10px; min-height:32px; font-size:var(--text-xs); font-weight:800; flex-shrink:0;" data-action="openFullPage" data-screen="addcar">차량 등록 ›</button>
+        </div>
+      `;
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => ensureBannerVisibleInTab(wrap));
+      }
+      if (typeof setTimeout === "function") {
+        setTimeout(() => ensureBannerVisibleInTab(wrap), 180);
+      }
+    }
+
+    function clearHomeTireNotice() {
+      const wrap = document.getElementById("homeTireNoticeWrap");
+      if (wrap) wrap.innerHTML = "";
     }
 
     export function saveHomeKmValue() {
       const car = getActiveCarObj();
       if (!car) {
+        blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
+        renderHomeCarRequiredNotice("homeKmDeltaBadgeWrap");
         showToast("먼저 차량을 등록해 주세요");
         return false;
       }
@@ -264,6 +302,8 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
     export function addQuickKm(deltaKm) {
       const car = getActiveCarObj();
       if (!car) {
+        blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
+        renderHomeCarRequiredNotice("homeKmDeltaBadgeWrap");
         showToast("먼저 차량을 등록해 주세요");
         return false;
       }
@@ -277,6 +317,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       persistAllStateToStorage();
       updateAllViews();
       syncMaintKmLabelImmediately(car.currentKm);
+      blurActiveHomeInput(["homeCurrentKmInput"]);
       const deltaSuffix = (deltaBeforeSave && deltaBeforeSave.delta !== 0)
         ? ` · ${deltaBeforeSave.label} ${deltaBeforeSave.delta > 0 ? "+" : ""}${deltaBeforeSave.delta.toLocaleString()} km`
         : "";
@@ -287,6 +328,8 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
     export function saveHomeTireSpec() {
       const car = getActiveCarObj();
       if (!car) {
+        blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
+        renderHomeCarRequiredNotice("homeTireNoticeWrap");
         showToast("먼저 차량을 등록해 주세요");
         return false;
       }
@@ -294,6 +337,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       const psiInp = document.getElementById("homeTirePsiInput");
       if (sizeInp) car.tireSize = sizeInp.value.trim();
       if (psiInp) car.tirePsi = psiInp.value.trim();
+      clearHomeTireNotice();
       persistAllStateToStorage();
       updateAllViews();
       blurActiveHomeInput(["homeTireSizeInput", "homeTirePsiInput"]);
@@ -304,7 +348,6 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
 
     export function renderHomeSpecsAndKm() {
       const car = getActiveCarObj();
-      syncHomeCarActionStates(Boolean(car));
       if (!car) {
         const kmInp = document.getElementById("homeCurrentKmInput");
         const tireInp = document.getElementById("homeTireSizeInput");
@@ -324,6 +367,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
         return;
       }
       ensureCarMaintAndSpecs(car);
+      clearHomeTireNotice();
 
       const kmInp = document.getElementById("homeCurrentKmInput");
       if (kmInp) kmInp.value = car.currentKm;

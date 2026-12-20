@@ -266,7 +266,8 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       "selectWizardBrand",
       "quickPickWizardModel",
       "selectWizardModel",
-      "selectWizardYear"
+      "selectWizardYear",
+      "registerNewVehicle"
     ]);
     const KB_PRESERVE_ACTIONS = new Set([
       "saveHomeKmValue",
@@ -309,7 +310,11 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       if (action && WIZARD_STEP_ACTIONS.has(action)) {
         const now = Date.now();
         if (now < _wizardTapLockUntil) return;
-        _wizardTapLockUntil = now + 220;
+        _wizardTapLockUntil = now + 300;
+        if (el.tagName === "BUTTON" && !el.disabled) {
+          el.disabled = true;
+          setTimeout(() => { el.disabled = false; }, 300);
+        }
       }
       const handler = action ? MPC_DELEGATED_ACTIONS[action] : null;
       if (typeof handler === "function") {

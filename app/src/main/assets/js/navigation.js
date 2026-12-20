@@ -538,7 +538,8 @@ import { renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
           }
         }
 
-        // 4순위: 5개 메인 탭 ViewPager (#tabPagerTrack) 실시간 피킹 & 중도 잡기
+        // 4순위: 5개 메인 탭 ViewPager (#tabPagerTrack) 실시간 피킹 & 중도 잡기 (하단 탭바·상단 내비 제외)
+        if (target && target.closest && target.closest(".mp-bottom-bar, .mp-navbar")) return;
         if (target && target.closest && target.closest(H_SCROLL_SEL)) return;
         const track = document.getElementById("tabPagerTrack");
         if (!track) return;

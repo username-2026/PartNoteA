@@ -427,6 +427,7 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
     }
 
     export function applyKeyboardInsetState(isOpen, imeInsetPx = 0) {
+      const wasOpen = _currentImeOpen;
       const open = Boolean(isOpen);
       const safePx = open ? Math.max(0, Math.round(Number(imeInsetPx) || 0)) : 0;
       _currentImeOpen = open;
@@ -451,6 +452,14 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
           clearTimeout(_kbScrollFollowTimer);
           _kbScrollFollowTimer = null;
         }
+        if (
+          wasOpen &&
+          typeof document !== "undefined" &&
+          isKeyboardTextInput(document.activeElement) &&
+          typeof document.activeElement.blur === "function"
+        ) {
+          document.activeElement.blur();
+        }
         return;
       }
 
@@ -463,6 +472,16 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
       _nativeImeManaged = true;
       _nativeImeReportedOpen = Boolean(isOpen) && Number(imeCssPx) > 0;
       applyKeyboardInsetState(Boolean(isOpen), Number(imeCssPx) || 0);
+    }
+
+    function applyScrollPosition(scrollParent, targetTop) {
+      if (typeof scrollParent.scrollTo === "function") {
+        try {
+          scrollParent.scrollTo({ top: targetTop, behavior: "smooth" });
+          return;
+        } catch (_e) {}
+      }
+      scrollParent.scrollTop = targetTop;
     }
 
     export function ensureInputVisibleOnKeyboard(el, immediate = false) {
@@ -491,20 +510,28 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
             : (Math.min(parentRect.bottom, winH - _currentImeInsetPx) - 20);
 
           if (visibleBottom <= visibleTop) return;
-          if (elRect.top >= visibleTop && elRect.bottom <= visibleBottom) return;
 
-          if (elRect.bottom > visibleBottom) {
-            const delta = elRect.bottom - visibleBottom;
-            const targetTop = Math.max(0, (scrollParent.scrollTop || 0) + delta);
-            if (typeof scrollParent.scrollTo === "function") {
-              scrollParent.scrollTo({ top: targetTop, behavior: "smooth" });
+          let targetBottom = elRect.bottom;
+          if (!immediate && el.id === "homeCurrentKmInput") {
+            const card = typeof el.closest === "function" ? el.closest(".home-section-card") : null;
+            const chips = card && typeof card.querySelector === "function" ? card.querySelector(".km-quick-chips") : null;
+            if (chips && typeof chips.getBoundingClientRect === "function") {
+              const chipsRect = chips.getBoundingClientRect();
+              const maxSafeBottom = elRect.top + Math.max(0, visibleBottom - visibleTop);
+              targetBottom = Math.min(Math.max(elRect.bottom, chipsRect.bottom), maxSafeBottom);
             }
+          }
+
+          if (elRect.top >= visibleTop && targetBottom <= visibleBottom) return;
+
+          if (targetBottom > visibleBottom) {
+            const delta = targetBottom - visibleBottom;
+            const targetTop = Math.max(0, (scrollParent.scrollTop || 0) + delta);
+            applyScrollPosition(scrollParent, targetTop);
           } else if (elRect.top < visibleTop) {
             const delta = visibleTop - elRect.top;
             const targetTop = Math.max(0, (scrollParent.scrollTop || 0) - delta);
-            if (typeof scrollParent.scrollTo === "function") {
-              scrollParent.scrollTo({ top: targetTop, behavior: "smooth" });
-            }
+            applyScrollPosition(scrollParent, targetTop);
           }
         } catch (e) {}
       };

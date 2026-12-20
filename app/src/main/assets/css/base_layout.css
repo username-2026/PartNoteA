@@ -518,8 +518,19 @@ html.ime-open .tab-view {
   padding-bottom: calc(56px + var(--ime-inset, 0px)) !important;
 }
 
-.is-car-required {
-  opacity: 0.62;
+.home-car-required-banner {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: var(--accent-warning-soft);
+  border: 1px solid rgba(217, 119, 6, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--text-primary);
 }
 
 html.ime-open .mp-toast {

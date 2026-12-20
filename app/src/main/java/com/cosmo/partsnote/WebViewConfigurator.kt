@@ -10,6 +10,7 @@ import android.net.Uri
 import android.provider.Settings
 import android.util.Log
 import android.view.View
+import android.webkit.ConsoleMessage
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
@@ -251,6 +252,16 @@ object WebViewConfigurator {
 
             override fun onPermissionRequest(request: PermissionRequest) {
                 cameraPermissionCoordinator.handleWebPermissionRequest(request)
+            }
+
+            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
+                if (consoleMessage?.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    Log.e(
+                        "PartsNoteWebConsole",
+                        "${consoleMessage.sourceId()}:${consoleMessage.lineNumber()} ${consoleMessage.message()}"
+                    )
+                }
+                return super.onConsoleMessage(consoleMessage)
             }
         }
     }

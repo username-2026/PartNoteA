@@ -2,7 +2,12 @@
 
 .side-drawer-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   background: rgba(0, 19, 43, 0.48);
   z-index: 90;
   display: flex;
@@ -62,8 +67,12 @@
 
 .fullpage-window-overlay {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
+  height: 100%;
   max-width: 480px;
   margin: 0 auto;
   z-index: 95;
@@ -108,12 +117,17 @@
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  padding: 16px 16px 32px;
+  padding: 16px 16px calc(48px + env(safe-area-inset-bottom, 0px));
 }
 
 .modal-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   background: rgba(15, 23, 42, 0.48);
   z-index: 100;
   display: flex;
@@ -198,7 +212,10 @@
 
 .scanner-video {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -208,7 +225,10 @@
 
 .scanner-stop-prompt {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 6;
   background: rgba(15, 23, 42, 0.72);
   display: flex;
@@ -251,7 +271,10 @@
 
 .splash-door-container {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 9999;
   background: var(--surface-tile);
   display: flex;
@@ -286,7 +309,10 @@
 
 .fullpage-backdrop-blur {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: rgba(15, 23, 42, 0.36);
   z-index: 94;
   opacity: 0;
@@ -461,7 +487,10 @@
 
 .mpc-center-dialog-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: rgba(15, 23, 42, 0.48);
   z-index: 10050;
   display: flex;
@@ -752,7 +781,7 @@
 
 /* 소프트 키보드 활성 시 풀페이지·바텀시트·중앙 팝업 동적 IME 대응 (이중 여백 방지) */
 html.ime-open .fullpage-window-body {
-  padding-bottom: calc(56px + var(--ime-inset, 0px)) !important;
+  padding-bottom: calc(72px + var(--ime-inset, 0px)) !important;
 }
 
 html.ime-open .modal-backdrop.open {
@@ -771,6 +800,7 @@ html.ime-open .modal-backdrop.open .mp-sheet {
 }
 
 html.ime-open .modal-backdrop.open .mpc-center-popup-card {
+  max-height: calc(100% - 8px);
   max-height: min(calc(100% - 8px), calc(100vh - var(--ime-inset, 0px) - 24px));
   overflow-y: auto;
 }

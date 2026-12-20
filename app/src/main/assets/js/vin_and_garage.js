@@ -999,7 +999,10 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       showToast("차량을 삭제했어요");
     }
 
+    let _isRegisteringVehicle = false;
+
     export function registerNewVehicle() {
+      if (_isRegisteringVehicle) return;
       const nameVal = (document.getElementById("newCarNameInput")?.value || "").trim();
       const vinVal = (document.getElementById("newCarVinInput")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 
@@ -1016,47 +1019,62 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         return;
       }
 
-      const wizModel = addCarWizardState && addCarWizardState.model;
-      const wizYear = addCarWizardState && addCarWizardState.year;
-      const resolvedObj = resolvePresetKeyByModelAndYear(
-        (addCarWizardState && addCarWizardState.resolvedKey) || (wizModel && wizModel.key) || "",
-        wizModel ? wizModel.name : "",
-        wizYear,
-        nameVal
-      );
-      const preset = resolvedObj.key || inferPresetKeyFromVin(vinVal, nameVal);
-      const yearStr = addCarWizardState && addCarWizardState.year ? `${addCarWizardState.year}년형` : "내 차량";
+      _isRegisteringVehicle = true;
+      const submitBtn = (typeof document !== "undefined" && typeof document.querySelector === "function")
+        ? document.querySelector('#addCarStep4 [data-action="registerNewVehicle"]')
+        : null;
+      if (submitBtn) submitBtn.disabled = true;
 
-      const newCar = {
-        id: createUniqueId("car"),
-        presetKey: preset,
-        name: nameVal,
-        vin: vinVal,
-        carImageUrl: inferCarPhotoByPreset(preset, nameVal),
-        plateNumber: "",
-        customPhotoDataUrl: "",
-        isSuv: (wizModel && wizModel.body === "suv") || nameVal.includes("싼타페") || nameVal.includes("투싼") || nameVal.includes("쏘렌토") || nameVal.includes("스포티지") || nameVal.includes("카니발") || nameVal.includes("GV"),
-        fuelType: (addCarWizardState && addCarWizardState.fuelType) || "가솔린",
-        currentKm: 0,
-        tireSize: "",
-        tirePsi: "",
-        detailSpecs: {
-          engine: "",
-          oil: "",
-          trans: "",
-          coolant: "",
-          brake: "",
-          battery: ""
-        },
-        specs: `${yearStr} · ${vinVal ? "차대번호 등록됨" : "차대번호 미입력 (홈에서 입력 가능)"}`
-      };
+      try {
+        const wizModel = addCarWizardState && addCarWizardState.model;
+        const wizYear = addCarWizardState && addCarWizardState.year;
+        const resolvedObj = resolvePresetKeyByModelAndYear(
+          (addCarWizardState && addCarWizardState.resolvedKey) || (wizModel && wizModel.key) || "",
+          wizModel ? wizModel.name : "",
+          wizYear,
+          nameVal
+        );
+        const preset = resolvedObj.key || inferPresetKeyFromVin(vinVal, nameVal);
+        const yearStr = addCarWizardState && addCarWizardState.year ? `${addCarWizardState.year}년형` : "내 차량";
 
-      store.myCars.unshift(newCar);
-      persistAllStateToStorage();
-      resetAddCarWizard();
-      selectMyCar(newCar.id);
-      closeFullPageWindow();
-      openPostAddCarSetupModal(newCar);
+        const newCar = {
+          id: createUniqueId("car"),
+          presetKey: preset,
+          name: nameVal,
+          vin: vinVal,
+          carImageUrl: inferCarPhotoByPreset(preset, nameVal),
+          plateNumber: "",
+          customPhotoDataUrl: "",
+          isSuv: (wizModel && wizModel.body === "suv") || nameVal.includes("싼타페") || nameVal.includes("투싼") || nameVal.includes("쏘렌토") || nameVal.includes("스포티지") || nameVal.includes("카니발") || nameVal.includes("GV"),
+          fuelType: (addCarWizardState && addCarWizardState.fuelType) || "가솔린",
+          currentKm: 0,
+          tireSize: "",
+          tirePsi: "",
+          detailSpecs: {
+            engine: "",
+            oil: "",
+            trans: "",
+            coolant: "",
+            brake: "",
+            battery: ""
+          },
+          specs: `${yearStr} · ${vinVal ? "차대번호 등록됨" : "차대번호 미입력 (홈에서 입력 가능)"}`
+        };
+
+        store.myCars.unshift(newCar);
+        persistAllStateToStorage(true);
+        resetAddCarWizard();
+        selectMyCar(newCar.id);
+        closeFullPageWindow();
+        if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(() => openPostAddCarSetupModal(newCar));
+        } else {
+          openPostAddCarSetupModal(newCar);
+        }
+      } finally {
+        _isRegisteringVehicle = false;
+        if (submitBtn) submitBtn.disabled = false;
+      }
     }
 
 

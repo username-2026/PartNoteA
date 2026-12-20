@@ -318,4 +318,28 @@ class WebAppBridge(
             }
         }
     }
+
+    @JavascriptInterface
+    fun hideSoftKeyboard() {
+        runOnUiSafe {
+            (activity as? MainActivity)?.hideSoftKeyboard()
+        }
+    }
+
+    @JavascriptInterface
+    fun logWebError(source: String, message: String) {
+        try {
+            val safeSrc = source.trim().take(60)
+            val safeMsg = message.trim().take(400)
+            Log.e("PartsNoteJsError", "[$safeSrc] $safeMsg")
+            activity.applicationContext
+                .getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE)
+                .edit {
+                    putLong("lastJsErrorAt", System.currentTimeMillis())
+                    putString("lastJsErrorSource", safeSrc)
+                    putString("lastJsErrorMsg", safeMsg)
+                }
+        } catch (_: Exception) {
+        }
+    }
 }
