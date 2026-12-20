@@ -146,8 +146,19 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
     }
 
     let _lastAppliedNativeDarkMode = null;
+    let _themeNativeSyncTimer = null;
 
-    export function applyAppThemeMode() {
+    function syncNativeSystemBarsTheme(isDark) {
+      if (_lastAppliedNativeDarkMode === isDark) return;
+      _lastAppliedNativeDarkMode = isDark;
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.setSystemBarsDarkMode === "function") {
+          window.AndroidBridge.setSystemBarsDarkMode(isDark);
+        }
+      } catch (e) {}
+    }
+
+    export function applyAppThemeMode(nativeSyncDelayMs = 0) {
       const mode = (store.appSettings && store.appSettings.themeMode) || "system";
       const isDark = resolveEffectiveDarkTheme(mode);
       document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
@@ -156,14 +167,17 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
         btn.classList.toggle("active", btn.getAttribute("data-theme-mode") === mode);
       });
 
-      // 상태가 실제로 바뀐 경우에만 네이티브 시스템바(enableEdgeToEdge) 브리지 호출
-      if (_lastAppliedNativeDarkMode !== isDark) {
-        _lastAppliedNativeDarkMode = isDark;
-        try {
-          if (window.AndroidBridge && typeof window.AndroidBridge.setSystemBarsDarkMode === "function") {
-            window.AndroidBridge.setSystemBarsDarkMode(isDark);
-          }
-        } catch (e) {}
+      if (_themeNativeSyncTimer) {
+        clearTimeout(_themeNativeSyncTimer);
+        _themeNativeSyncTimer = null;
+      }
+      if (nativeSyncDelayMs > 0) {
+        _themeNativeSyncTimer = setTimeout(() => {
+          _themeNativeSyncTimer = null;
+          syncNativeSystemBarsTheme(isDark);
+        }, nativeSyncDelayMs);
+      } else {
+        syncNativeSystemBarsTheme(isDark);
       }
     }
 
@@ -171,7 +185,14 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
       if (!["system", "light", "dark"].includes(mode)) return;
       store.appSettings.themeMode = mode;
       persistAllStateToStorage(true);
-      applyAppThemeMode();
+      const reducedMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (typeof document.startViewTransition === "function" && !reducedMotion) {
+        document.startViewTransition(() => {
+          applyAppThemeMode(180);
+        });
+      } else {
+        applyAppThemeMode(0);
+      }
       const labels = { system: "시스템 자동 테마", light: "라이트 모드", dark: "다크 모드" };
       showToast(`${labels[mode]}로 전환했어요`);
     }
@@ -656,16 +677,16 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
         <div class="oss-item-card">
           <div class="oss-item-title">
             <span>${escapeHtmlSafe(item.name)}</span>
-            <span class="mp-badge-blue" style="font-size:0.74rem;">${escapeHtmlSafe(item.license)}</span>
+            <span class="mp-badge-blue" style="font-size:var(--text-xs);">${escapeHtmlSafe(item.license)}</span>
           </div>
           <div class="oss-item-artifact">${escapeHtmlSafe(item.artifact)}</div>
           <div class="oss-item-desc">${escapeHtmlSafe(item.desc)}</div>
-          <div style="font-size:0.74rem; color:var(--mp-grey-500); margin-top:4px;">${escapeHtmlSafe(item.copyright)}</div>
+          <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:4px;">${escapeHtmlSafe(item.copyright)}</div>
         </div>
       `).join("") + `
         <div class="mp-part-card" style="margin-top:10px; background:var(--mpc-tile-bg);">
-          <div style="font-size:0.78rem; font-weight:700; color:var(--mp-grey-800); margin-bottom:4px;">Apache License Version 2.0</div>
-          <div style="font-size:0.76rem; color:var(--mp-grey-600); font-family:monospace; line-height:1.45; word-break:break-word;">
+          <div style="font-size:var(--text-sm); font-weight:700; color:var(--mp-grey-800); margin-bottom:4px;">Apache License Version 2.0</div>
+          <div style="font-size:var(--text-xs); color:var(--mp-grey-600); font-family:monospace; line-height:1.45; word-break:break-word;">
             Licensed under the Apache License, Version 2.0 (the "License"); you may not use these files except in compliance with the License. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0.
           </div>
           <details class="oss-license-details">
@@ -674,8 +695,8 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
           </details>
         </div>
         <div class="mp-part-card" style="margin-top:8px; background:var(--mpc-tile-bg);">
-          <div style="font-size:0.78rem; font-weight:700; color:var(--mp-grey-800); margin-bottom:4px;">SIL Open Font License 1.1</div>
-          <div style="font-size:0.76rem; color:var(--mp-grey-600); font-family:monospace; line-height:1.45; word-break:break-word;">
+          <div style="font-size:var(--text-sm); font-weight:700; color:var(--mp-grey-800); margin-bottom:4px;">SIL Open Font License 1.1</div>
+          <div style="font-size:var(--text-xs); color:var(--mp-grey-600); font-family:monospace; line-height:1.45; word-break:break-word;">
             Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
           </div>
           <details class="oss-license-details">

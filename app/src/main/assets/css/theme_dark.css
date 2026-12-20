@@ -2,23 +2,23 @@
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --surface-canvas: #0B0D12;
-  --surface-card: #16181F;
+  --surface-canvas: #090B10;
+  --surface-card: #181B24;
   --surface-subtle: #12141B;
-  --surface-tile: #1E212A;
-  --surface-chrome: #0B0D12;
-  --surface-bottom-bar: #16181F;
-  --surface-input: #1E212A;
-  --surface-elevated: rgba(22, 24, 31, 0.96);
+  --surface-tile: #232734;
+  --surface-chrome: #090B10;
+  --surface-bottom-bar: #181B24;
+  --surface-input: #232734;
+  --surface-elevated: #212531;
   --text-primary: #F8FAFC;
   --text-secondary: #D1D5DB;
   --text-muted: #9CA3AF;
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-card: rgba(255, 255, 255, 0.1);
-  --border-default: rgba(255, 255, 255, 0.12);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-card: rgba(255, 255, 255, 0.14);
+  --border-default: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.22);
   --border-input: rgba(203, 213, 225, 0.44);
-  --accent-primary: #1E5EFF;
+  --accent-primary: #2E6BFF;
   --accent-primary-dark: #8AB0FF;
   --accent-primary-soft: rgba(30, 94, 255, 0.2);
   --accent-success: #34D399;
@@ -75,6 +75,19 @@ html[data-theme="dark"] .app-shell,
 html[data-theme="dark"] .app-content-viewport {
   background: var(--surface-canvas) !important;
   color: var(--text-primary);
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #9CA3AF;
+}
+
+html[data-theme="dark"] .mp-switch {
+  background: #5B6B82;
+}
+
+html[data-theme="dark"] .mp-switch.on {
+  background: var(--accent-primary);
 }
 
 html[data-theme="dark"] .mp-navbar {
@@ -201,17 +214,17 @@ html[data-theme="dark"] .km-chip-btn,
 html[data-theme="dark"] .fuel-chip-btn,
 html[data-theme="dark"] .maint-filter-pill,
 html[data-theme="dark"] .maint-need-record-btn {
-  background: var(--surface-tile) !important;
-  border-color: var(--border-default) !important;
-  color: #E2E8F0 !important;
+  background: var(--surface-tile);
+  border-color: var(--border-default);
+  color: #E2E8F0;
 }
 
 html[data-theme="dark"] .preset-pill.active,
 html[data-theme="dark"] .fuel-chip-btn.active,
 html[data-theme="dark"] .maint-filter-pill.active {
-  background: rgba(30, 94, 255, 0.22);
+  background: rgba(30, 94, 255, 0.22) !important;
   border-color: #8AB0FF !important;
-  color: #DCE8FF;
+  color: #DCE8FF !important;
 }
 
 html[data-theme="dark"] .maint-count-pill,
@@ -364,8 +377,8 @@ html[data-theme="dark"] .sheet-fixed-top,
 html[data-theme="dark"] .confirm-dialog-card,
 html[data-theme="dark"] .mpc-center-dialog-card,
 html[data-theme="dark"] .mpc-center-popup-card {
-  background: var(--surface-card) !important;
-  border-color: rgba(148, 163, 184, 0.16) !important;
+  background: var(--surface-elevated) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
   color: var(--text-primary);
 }
 
@@ -536,9 +549,9 @@ html[data-theme="dark"] .brand-wm-genesis {
 
 html[data-theme="dark"] .cal-month-nav-btn,
 html[data-theme="dark"] .ledger-cat-chip {
-  background: var(--surface-tile) !important;
-  border-color: var(--border-default) !important;
-  color: #E2E8F0 !important;
+  background: var(--surface-tile);
+  border-color: var(--border-default);
+  color: #E2E8F0;
 }
 
 html[data-theme="dark"] .ledger-cat-chip.active {
@@ -860,13 +873,9 @@ html[data-theme="dark"] .mpc-cart-detail-box {
   border-color: var(--border-subtle);
 }
 
-html[data-theme="dark"] .mpc-cart-dropdown-card.is-long-pressing {
-  background: rgba(30, 94, 255, 0.18);
-  border-color: #8AB0FF;
-}
-
-html[data-theme="dark"] .mpc-cart-dropdown-card.is-selected {
-  background: rgba(30, 94, 255, 0.18);
+html[data-theme="dark"] .mp-part-card.mpc-cart-dropdown-card.is-long-pressing,
+html[data-theme="dark"] .mp-part-card.mpc-cart-dropdown-card.is-selected {
+  background: rgba(30, 94, 255, 0.22) !important;
   border-color: #8AB0FF !important;
 }
 
@@ -1072,7 +1081,7 @@ html[data-theme="dark"] .mp-vin-btn,
 html[data-theme="dark"] .mp-add-btn,
 html[data-theme="dark"] .mpc-cta-btn,
 html[data-theme="dark"] .mpc-dialog-btn-confirm {
-  background: #1E5EFF !important;
+  background: var(--accent-primary) !important;
   color: #FFFFFF !important;
 }
 
@@ -1083,7 +1092,7 @@ html[data-theme="dark"] .mp-pill-scan {
 }
 
 html[data-theme="dark"] .mp-pill-scan.scanner-photo-btn {
-  background: #1E5EFF !important;
+  background: var(--accent-primary) !important;
   color: #FFFFFF !important;
 }
 

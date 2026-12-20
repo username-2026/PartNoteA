@@ -3,12 +3,15 @@ package com.cosmo.partsnote
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
+import android.util.Log
 import android.view.View
 import android.webkit.PermissionRequest
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -20,6 +23,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.webkit.WebViewAssetLoader
 import com.google.android.material.snackbar.Snackbar
@@ -168,7 +172,8 @@ object WebViewConfigurator {
         bridge: WebAppBridge,
         documentCoordinator: NativeDocumentCoordinator,
         cameraPermissionCoordinator: CameraPermissionCoordinator,
-        onFirstPageFinished: () -> Unit
+        onFirstPageFinished: () -> Unit,
+        onRenderProcessGoneCallback: ((Boolean, Int) -> Boolean)? = null
     ) {
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(activity))
@@ -216,6 +221,24 @@ object WebViewConfigurator {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 onFirstPageFinished()
+            }
+
+            override fun onRenderProcessGone(
+                view: WebView?,
+                detail: RenderProcessGoneDetail?
+            ): Boolean {
+                val didCrash = detail?.didCrash() ?: false
+                val priority = detail?.rendererPriorityAtExit() ?: -1
+                Log.e("PartsNoteWebView", "onRenderProcessGone didCrash=$didCrash priority=$priority")
+                try {
+                    activity.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit {
+                        putLong("lastRenderCrashAt", System.currentTimeMillis())
+                        putBoolean("lastRenderDidCrash", didCrash)
+                        putInt("lastRenderPriority", priority)
+                    }
+                } catch (_: Exception) {
+                }
+                return onRenderProcessGoneCallback?.invoke(didCrash, priority) ?: false
             }
         }
 

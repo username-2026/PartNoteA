@@ -8,8 +8,8 @@ import { closeDeleteConfirmModal, closeMaintLogAddModal, closeMpcDatePicker, exe
 import { addQuickKm, closeMaintEditModal, closeSpecEditModal, fillMaintEditWithToday, openMaintEditModal, openSpecEditModal, quickMarkMaintDoneToday, renderHomeKmDeltaBadge, saveHomeKmValue, saveHomeTireSpec, saveMaintEditModal, saveSpecEditModal, setActiveCarFuelType, setMaintExpensePeriod, setMaintFilterMode, toggleHideMaintItem, toggleMaintGroupAccordion, toggleMaintSortOrder } from "./maint_tab.js";
 import { closeFullPageWindow, closeModalOnBg, closeSideMenuDrawer, closeSideMenuOnBg, handleFullPageBack, openFullPageWindow, openSideMenuDrawer, switchTab } from "./navigation.js";
 import { closeBarcodeScannerModal, confirmStopCameraScan, dismissStopCameraPrompt, handleBarcodePhotoUploadScan, handleScannerViewfinderClick, openBarcodeScannerModal, processScannedBarcode, resetAllVerifiedStates, scanOneCountForItem, startRealCameraScan } from "./scanner.js";
-import { addOrUpdateCounterCartItem, addQuickPartFromCounterTab, cancelCartSelectionMode, CART_LONG_PRESS_MS, changeCartQty, clearAllCartItems, closeMechanicSummaryModal, closePhoneBriefModal, deleteSelectedCartItems, enterCartSelectionWithItem, openDetailModal, openMechanicSummaryModal, openPhoneBriefModal, removeFromCart, shareCartListNative, swapCartEntryToImproved, toggleCartItemSelection, toggleCounterCardExpand, toggleCounterPurchased, togglePhoneBriefCalled, toggleSelectAllCartItems, updateCartItemManualPrice } from "./tab_counter.js";
-import { addSingleSetItemToCounter, addWholeMaintSetToCounter, applySupersessionInRegModal, closeConfirmDeleteSetModal, closeCreateMaintSetModal, closePartCaptureOcrModal, confirmCreateMaintSet, confirmExecuteDeleteMaintSet, createInlineSetFromPartModal, deleteItemFromMaintSet, deleteMaintSetGroup, extractCandidatePartNumbersFromText, onRegPartNoLiveCheck, openCreateMaintSetModal, openPartCaptureOcrModal, readClipboardForPartRegistration, saveVerifiedPartToSet, selectClipboardCandidatePn, selectRegPartSourceOption, selectRegTargetSetOption, toggleAllMaintSetsAccordion, toggleInlineQuickSetCreator, toggleMaintSetAccordion, toggleRegPartSourceAccordion, toggleRegTargetSetAccordion } from "./tab_sets.js";
+import { addOrUpdateCounterCartItem, addQuickPartFromCounterTab, cancelCartSelectionMode, CART_LONG_PRESS_MS, changeCartQty, clearAllCartItems, closeMechanicSummaryModal, closePhoneBriefModal, deleteSelectedCartItems, enterCartSelectionMode, enterCartSelectionWithItem, openDetailModal, openMechanicSummaryModal, openPhoneBriefModal, removeFromCart, shareCartListNative, swapCartEntryToImproved, toggleCartItemSelection, toggleCounterCardExpand, toggleCounterPurchased, togglePhoneBriefCalled, toggleSelectAllCartItems, updateCartItemManualPrice } from "./tab_counter.js";
+import { addSingleSetItemToCounter, addWholeMaintSetToCounter, applySupersessionInRegModal, closeConfirmDeleteSetModal, closeCreateMaintSetModal, closePartCaptureOcrModal, confirmCreateMaintSet, confirmExecuteDeleteMaintSet, createInlineSetFromPartModal, deleteItemFromMaintSet, deleteMaintSetGroup, extractCandidatePartNumbersFromText, onRegPartNoLiveCheck, openCreateMaintSetModal, openPartCaptureOcrModal, readClipboardForPartRegistration, saveVerifiedPartToSet, selectClipboardCandidatePn, selectRegPartSourceOption, selectRegTargetSetOption, toggleAllMaintSetsAccordion, renderMyMaintSetsView, toggleInlineQuickSetCreator, toggleMaintSetAccordion, toggleRegPartSourceAccordion, toggleRegTargetSetAccordion } from "./tab_sets.js";
 import { copySinglePartNo, copyVinToClipboard, formatCommaInputElement } from "./utils_common.js";
 import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, goAddCarWizardStep, handleVinSearch, onWizardVinInput, quickPickWizardModel, registerNewVehicle, requestDeleteMyCar, selectAllVehiclesMode, selectMyCar, selectWizardBrand, selectWizardFuelType, selectWizardModel, selectWizardSegment, selectWizardYear, toggleVinDecodeAccordion } from "./vin_and_garage.js";
 
@@ -69,7 +69,10 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       requestDeleteMyCar: (el) => requestDeleteMyCar(el.dataset.carId),
 
       // 내 정비 세트 탭 · 클립보드 품번 등록
-      clearPartKeywordInput: () => clearPartKeywordInput(),
+      clearPartKeywordInput: () => {
+    clearPartKeywordInput();
+    renderMyMaintSetsView();
+  },
       openPartCaptureOcrModal: (el) => openPartCaptureOcrModal(el.dataset.setId || undefined),
       closePartCaptureOcrModal: () => closePartCaptureOcrModal(),
       openCreateMaintSetModal: () => openCreateMaintSetModal(),
@@ -118,6 +121,7 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       copyCurrentVin: () => copyVinToClipboard(document.getElementById("vinInput")?.value || ""),
       copySinglePartNo: (el) => copySinglePartNo(el.dataset.pn || ""),
       addQuickPartFromCounterTab: () => addQuickPartFromCounterTab(),
+      enterCartSelectionMode: () => enterCartSelectionMode(),
       toggleCounterCardExpand: (el) => toggleCounterCardExpand(el.dataset.partId || ""),
       toggleCartItemSelection: (el) => toggleCartItemSelection(el.dataset.partId || ""),
       toggleSelectAllCartItems: () => toggleSelectAllCartItems(),
@@ -239,30 +243,59 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       submitUserInquiry: () => submitUserInquiry()
     };
 
-    // 장바구니 롱프레스로 선택 모드가 켜진 직후, 손가락을 뗄 때 발생하는 클릭을 대상과 무관하게 1회 차단합니다.
-    // (선택 바가 카드 위에 삽입되며 레이아웃이 밀려, 뗀 위치의 '취소'·'선택 삭제' 버튼이 눌리던 문제 방지)
     let _cartLongPressFired = false;
     let _suppressCartClickUntil = 0;
+    let _lastLongPressX = 0;
+    let _lastLongPressY = 0;
 
-    export function markCartLongPressFired() {
+    export function markCartLongPressFired(x = 0, y = 0) {
       _cartLongPressFired = true;
+      _lastLongPressX = x;
+      _lastLongPressY = y;
       _suppressCartClickUntil = Date.now() + 10000;
     }
 
     export function releaseCartLongPressClickGuard() {
       if (!_cartLongPressFired) return;
       _cartLongPressFired = false;
-      // 손을 뗀 직후 이어지는 click 이벤트까지만 차단
-      _suppressCartClickUntil = Date.now() + 450;
+      _suppressCartClickUntil = Date.now() + 320;
     }
+
+    let _wizardTapLockUntil = 0;
+    const WIZARD_STEP_ACTIONS = new Set([
+      "selectWizardBrand",
+      "quickPickWizardModel",
+      "selectWizardModel",
+      "selectWizardYear"
+    ]);
+    const KB_PRESERVE_ACTIONS = new Set([
+      "saveHomeKmValue",
+      "addQuickKm",
+      "saveHomeTireSpec",
+      "handleVinSearch",
+      "registerNewVehicle",
+      "finishPostAddCarSetup",
+      "saveMaintEditModal",
+      "saveSpecEditModal",
+      "saveNewMaintLogEntry",
+      "saveLedgerAddModal",
+      "saveLedgerEntryDetailModal",
+      "addQuickPartFromCounterTab"
+    ]);
 
     export function dispatchDelegatedClick(ev) {
       if (_suppressCartClickUntil > Date.now()) {
+        const cx = ev && typeof ev.clientX === "number" ? ev.clientX : 0;
+        const cy = ev && typeof ev.clientY === "number" ? ev.clientY : 0;
+        const isOriginClick = cx === 0 && cy === 0;
+        const nearLongPress = Math.hypot(cx - _lastLongPressX, cy - _lastLongPressY) <= 36;
         _suppressCartClickUntil = 0;
         _cartLongPressFired = false;
-        if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
-        if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
-        return;
+        if (isOriginClick || nearLongPress) {
+          if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+          if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+          return;
+        }
       }
       const el = closestElementWithAttr(ev.target, "[data-action], [data-stop-click]");
       if (!el) return;
@@ -273,6 +306,11 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
         return;
       }
       const action = el.dataset.action;
+      if (action && WIZARD_STEP_ACTIONS.has(action)) {
+        const now = Date.now();
+        if (now < _wizardTapLockUntil) return;
+        _wizardTapLockUntil = now + 220;
+      }
       const handler = action ? MPC_DELEGATED_ACTIONS[action] : null;
       if (typeof handler === "function") {
         handler(el, ev);
@@ -296,7 +334,14 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
         }
       }
 
-      // 1) 클릭 이벤트 단일 위임
+      // 1) 클릭 이벤트 단일 위임 · 키보드 활성 시 저장 버튼 첫 탭 유실 방지
+      document.addEventListener("mousedown", (ev) => {
+        const actEl = closestElementWithAttr(ev.target, "[data-action]");
+        const act = actEl && actEl.dataset ? actEl.dataset.action : "";
+        if (act && KB_PRESERVE_ACTIONS.has(act) && isKeyboardTextInput(document.activeElement)) {
+          ev.preventDefault();
+        }
+      });
       document.addEventListener("click", dispatchDelegatedClick);
 
       document.addEventListener("input", (ev) => {
@@ -308,7 +353,10 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
         if (!t.id) return;
         if (t.id === "vinInput") onVinInputChange(t.value);
         else if (t.id === "homeCurrentKmInput") renderHomeKmDeltaBadge();
-        else if (t.id === "partKeyword") onPartKeywordInput(t);
+        else if (t.id === "partKeyword") {
+    onPartKeywordInput(t);
+    renderMyMaintSetsView();
+  }
         else if (t.id === "ocrPasteTextInput") extractCandidatePartNumbersFromText(t.value);
         else if (t.id === "regPartNoInput") onRegPartNoLiveCheck(t.value);
         else if (t.id === "wizardGlobalSearchInput") filterWizardGlobalModels(t.value);
@@ -323,8 +371,9 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
         if (t.id === "homeTireQuickSelect") {
           if (t.value) {
             const inp = document.getElementById("homeTireSizeInput");
+            const prev = inp ? inp.value : "";
             if (inp) inp.value = t.value;
-            saveHomeTireSpec();
+            if (!saveHomeTireSpec() && inp) inp.value = prev;
             t.value = "";
           }
         } else if (t.id === "importBackupJsonFileInput") {
@@ -441,8 +490,7 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
           if (cartLongPressCard) cartLongPressCard.classList.remove("is-long-pressing");
           cartLongPressCard = null;
           cartLongPressScrollEl = null;
-          markCartLongPressFired();
-          // 시스템 touchcancel 이후에는 touchend가 오지 않으므로 클릭 차단을 손 뗌 대기 없이 짧게 마무리합니다.
+          markCartLongPressFired(cartLongPressStartX, cartLongPressStartY);
           if (cartLongPressTouchCancelled) releaseCartLongPressClickGuard();
           cartLongPressTouchCancelled = false;
           if (activePressEl) {

@@ -76,15 +76,15 @@ export function mountAppModalsShell() {
       titleStyle: "font-size:1.08rem; font-weight:800; margin-top:3px;",
       titleHtml: "부품 박스·포장지 바코드 스캔",
       closeAction: "closeBarcodeScannerModal",
-      extraRightHtml: `<button class="btn-mp-light" style="padding:5px 10px; font-size:0.74rem; line-height:1.22; text-align:center; color:var(--mp-blue-dark); background:var(--mp-blue-light); flex-shrink:0;" data-action="resetAllVerifiedStates">검수<br/>초기화</button>`,
+      extraRightHtml: `<button class="btn-mp-light" style="padding:5px 10px; font-size:var(--text-sm); line-height:1.22; text-align:center; color:var(--mp-blue-dark); background:var(--mp-blue-light); flex-shrink:0;" data-action="resetAllVerifiedStates">검수<br/>초기화</button>`,
       bodyHtml: `
         <div class="scanner-viewfinder" data-action="handleScannerViewfinderClick">
           <video id="scannerVideo" class="scanner-video" playsinline muted autoplay disablepictureinpicture></video>
           <div id="scannerOverlayGuide" style="position:relative; z-index:4; text-align:center; display:flex; gap:8px; flex-wrap:wrap; justify-content:center; padding:0 12px;">
-            <button type="button" class="mp-pill-scan" style="padding:10px 16px; font-size:0.82rem;" data-action="startRealCameraScan">
+            <button type="button" class="mp-pill-scan" style="padding:10px 16px; font-size:var(--text-sm);" data-action="startRealCameraScan">
               ${mpcIcon("camera", 15)}<span>실시간 카메라 켜기</span>
             </button>
-            <label class="mp-pill-scan scanner-photo-btn" style="padding:10px 16px; font-size:0.82rem; cursor:pointer;" data-stop-click="1">
+            <label class="mp-pill-scan scanner-photo-btn" style="padding:10px 16px; font-size:var(--text-sm); cursor:pointer;" data-stop-click="1">
               ${mpcIcon("image", 15)}<span>라벨 사진 스캔</span>
               <input type="file" id="barcodePhotoFallbackFile" accept="image/*" style="display:none;" />
             </label>
@@ -103,9 +103,9 @@ export function mountAppModalsShell() {
           <input id="barcodeManualInput" data-kb-scroll="1" class="mp-search-input" style="background:var(--mp-grey-100); font-family:monospace; text-transform:uppercase;" placeholder="바코드 품번 입력 (하이픈 없이 입력)" />
           <button class="btn-mp-blue" data-action="scanManualBarcodeInput">스캔 인식</button>
         </div>
-        <div id="barcodeMismatchAlertBox" style="display:none; margin-bottom:12px;"></div>
+        <div id="barcodeMismatchAlertBox" role="status" aria-live="polite" style="display:none; margin-bottom:12px;"></div>
         <div style="background:var(--mp-grey-50); border-radius:16px; padding:13px;">
-          <div style="font-size:0.76rem; font-weight:800; color:var(--mp-grey-700); margin-bottom:8px;">수량별 바코드 스캔 테스트 (설정한 구매 수량만큼 모두 스캔해야 완료됩니다)</div>
+          <div style="font-size:var(--text-xs); font-weight:800; color:var(--mp-grey-700); margin-bottom:8px;">수량별 바코드 스캔 테스트 (설정한 구매 수량만큼 모두 스캔해야 완료됩니다)</div>
           <div id="barcodeQuickTestList" style="display:flex; flex-direction:column; gap:7px;"></div>
         </div>`
     }),
@@ -258,14 +258,14 @@ export function mountAppModalsShell() {
       bodyHtml: `
         <div style="background:var(--mpc-tile-bg); border:1.5px solid var(--mpc-border); border-radius:16px; padding:13px; margin-bottom:14px; max-width:100%; overflow:hidden; box-sizing:border-box;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-            <span style="font-size:0.78rem; font-weight:800; color:var(--mp-blue-dark); display:inline-flex; align-items:center; gap:5px;">
+            <span style="font-size:var(--text-sm); font-weight:800; color:var(--mp-blue-dark); display:inline-flex; align-items:center; gap:5px;">
               ${mpcIcon("clipboard", 14)}<span>클립보드 복사 텍스트에서 품번 자동 인식</span>
             </span>
-            <button type="button" class="mp-pill-action" style="padding:6px 11px; font-size:0.74rem; cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:4px;" data-action="readClipboardForPartRegistration">
+            <button type="button" class="mp-pill-action" style="padding:6px 11px; font-size:var(--text-sm); cursor:pointer; white-space:nowrap; display:inline-flex; align-items:center; gap:4px;" data-action="readClipboardForPartRegistration">
               ${mpcIcon("copy", 13)}<span>클립보드 붙여넣기·인식</span>
             </button>
           </div>
-          <textarea id="ocrPasteTextInput" class="form-field-input" rows="2" style="padding:9px 11px; font-size:0.78rem; background:var(--mp-surface); width:100%; max-width:100%; min-width:0; box-sizing:border-box; resize:vertical; overflow-x:hidden;" placeholder="외부 브라우저나 카탈로그에서 복사한 품번·텍스트를 붙여넣거나 위 [클립보드 붙여넣기·인식] 버튼을 누르면 10~11자리 순정 품번을 자동 추출합니다"></textarea>
+          <textarea id="ocrPasteTextInput" class="form-field-input" rows="2" style="padding:9px 11px; font-size:var(--text-sm); background:var(--mp-surface); width:100%; max-width:100%; min-width:0; box-sizing:border-box; resize:vertical; overflow-x:hidden;" placeholder="외부 브라우저나 카탈로그에서 복사한 품번·텍스트를 붙여넣거나 위 [클립보드 붙여넣기·인식] 버튼을 누르면 10~11자리 순정 품번을 자동 추출합니다"></textarea>
           <div id="ocrExtractedCandidatesBox" style="margin-top:8px; display:none; max-width:100%; overflow:hidden;"></div>
         </div>
         <div class="legal-notice-box mpc-warn-surface" style="margin-top:0; margin-bottom:12px;">
@@ -274,48 +274,48 @@ export function mountAppModalsShell() {
         <div class="form-field-group">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
             <label class="form-field-label" for="regTargetSetSelect" style="margin-bottom:0;">저장할 내 정비 세트 선택 (세트 탭과 자동 연동)</label>
-            <button type="button" class="mall-link-chip" style="padding:6px 10px; min-height:38px; font-size:0.76rem; font-weight:600; background:var(--mp-blue-light); border-color:var(--mp-blue); color:var(--mp-blue-dark);" data-action="toggleInlineQuickSetCreator">+ 새 세트 바로 추가</button>
+            <button type="button" class="mall-link-chip" style="padding:6px 10px; min-height:38px; font-size:var(--text-sm); font-weight:600; background:var(--mp-blue-light); border-color:var(--mp-blue); color:var(--mp-blue-dark);" data-action="toggleInlineQuickSetCreator">+ 새 세트 바로 추가</button>
           </div>
           <input type="hidden" id="regTargetSetSelect" value="" />
           <div class="mpc-acc-select" id="regTargetSetAccordion">
             <button type="button" class="mpc-acc-select-head" data-action="toggleRegTargetSetAccordion">
               <div style="min-width:0; flex:1;">
-                <div id="regTargetSetAccTitle" style="font-size:0.86rem; font-weight:700; color:var(--mp-grey-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">세트를 선택해 주세요</div>
-                <div id="regTargetSetAccSub" style="font-size:0.76rem; font-weight:600; color:var(--mp-grey-500); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+                <div id="regTargetSetAccTitle" style="font-size:var(--text-md); font-weight:700; color:var(--mp-grey-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">세트를 선택해 주세요</div>
+                <div id="regTargetSetAccSub" style="font-size:var(--text-xs); font-weight:600; color:var(--mp-grey-500); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
               </div>
               <span class="mpc-acc-select-chevron" aria-hidden="true">${svgSpriteIcon("chev-down", 14)}</span>
             </button>
             <div class="mpc-acc-select-collapse"><div class="mpc-acc-select-inner"><div class="mpc-acc-select-list" id="regTargetSetAccList"></div></div></div>
           </div>
           <div id="inlineQuickSetCreatorBox" style="display:none; margin-top:8px; padding:10px; background:var(--mpc-tile-bg); border:1.5px solid var(--mpc-border); border-radius:12px;">
-            <div style="font-size:0.76rem; font-weight:700; color:var(--mp-grey-800); margin-bottom:6px;">새 정비 세트 이름 입력 후 바로 선택</div>
+            <div style="font-size:var(--text-xs); font-weight:700; color:var(--mp-grey-800); margin-bottom:6px;">새 정비 세트 이름 입력 후 바로 선택</div>
             <div style="display:flex; gap:6px;">
-              <input type="text" id="inlineNewSetNameInput" class="form-field-input" style="padding:8px 10px; font-size:0.82rem;" placeholder="예: 엔진오일 세트 / 하체 세트" data-kb-scroll="1" />
-              <button type="button" class="btn-mp-blue" style="padding:8px 12px; font-size:0.78rem; white-space:nowrap;" data-action="createInlineSetFromPartModal">추가</button>
+              <input type="text" id="inlineNewSetNameInput" class="form-field-input" style="padding:8px 10px; font-size:var(--text-sm);" placeholder="예: 엔진오일 세트 / 하체 세트" data-kb-scroll="1" />
+              <button type="button" class="btn-mp-blue" style="padding:8px 12px; font-size:var(--text-sm); white-space:nowrap;" data-action="createInlineSetFromPartModal">추가</button>
             </div>
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1.3fr 0.7fr; gap:8px;">
           <div class="form-field-group">
             <label class="form-field-label" for="regPartNoInput">확인한 품번 (필수 · 구매할 품번)</label>
-            <input type="text" id="regPartNoInput" class="form-field-input" style="padding:11px 13px; font-family:monospace; font-size:0.94rem; text-transform:uppercase;" placeholder="확인한 품번 입력" data-kb-scroll="1" />
+            <input type="text" id="regPartNoInput" class="form-field-input" style="padding:11px 13px; font-family:monospace; font-size:var(--text-base); text-transform:uppercase;" placeholder="확인한 품번 입력" data-kb-scroll="1" />
           </div>
           <div class="form-field-group">
             <label class="form-field-label" for="regPartQtyInput">수량</label>
-            <input type="number" id="regPartQtyInput" class="form-field-input" style="padding:11px 13px; font-size:0.92rem;" value="1" min="1" data-kb-scroll="1" />
+            <input type="number" id="regPartQtyInput" class="form-field-input" style="padding:11px 13px; font-size:var(--text-base);" value="1" min="1" data-kb-scroll="1" />
           </div>
         </div>
         <div class="form-field-group" style="margin-top:-4px;">
           <label class="form-field-label" for="regOrigPartNoInput" style="display:flex; justify-content:space-between; align-items:center;">
             <span>기존 구형 원품번 (개선품 등록 시 선택 입력)</span>
-            <span style="font-size:0.75rem; color:var(--accent-primary-dark); font-weight:600;">바코드 구형 오수령 감지에 활용</span>
+            <span style="font-size:var(--text-xs); color:var(--accent-primary-dark); font-weight:600;">바코드 구형 오수령 감지에 활용</span>
           </label>
-          <input type="text" id="regOrigPartNoInput" class="form-field-input" style="padding:9px 12px; font-family:monospace; font-size:0.84rem; text-transform:uppercase; background:var(--mpc-tile-bg);" placeholder="개선품인 경우 변경 전 구형 품번 입력 (선택)" data-kb-scroll="1" />
+          <input type="text" id="regOrigPartNoInput" class="form-field-input" style="padding:9px 12px; font-family:monospace; font-size:var(--text-md); text-transform:uppercase; background:var(--mpc-tile-bg);" placeholder="개선품인 경우 변경 전 구형 품번 입력 (선택)" data-kb-scroll="1" />
         </div>
         <div id="regPartSupersessionCheckBox" style="margin-bottom:12px;"></div>
         <div class="form-field-group">
           <label class="form-field-label" for="regPartNameInput">부품명 (직접 입력 또는 메모)</label>
-          <input type="text" id="regPartNameInput" class="form-field-input" style="padding:11px 13px; font-size:0.88rem;" placeholder="예: 엔진오일 필터 / 에어크리너" data-kb-scroll="1" />
+          <input type="text" id="regPartNameInput" class="form-field-input" style="padding:11px 13px; font-size:var(--text-md);" placeholder="예: 엔진오일 필터 / 에어크리너" data-kb-scroll="1" />
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="form-field-group">
@@ -323,7 +323,7 @@ export function mountAppModalsShell() {
             <input type="hidden" id="regPartSourceSelect" value="공식 WPC 직접 조회" />
             <div class="mpc-acc-select" id="regPartSourceAccordion">
               <button type="button" class="mpc-acc-select-head" style="padding:10px 11px;" data-action="toggleRegPartSourceAccordion">
-                <span id="regPartSourceAccTitle" style="font-size:0.78rem; font-weight:800; color:var(--mp-grey-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">공식 WPC 직접 조회</span>
+                <span id="regPartSourceAccTitle" style="font-size:var(--text-sm); font-weight:800; color:var(--mp-grey-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">공식 WPC 직접 조회</span>
                 <span class="mpc-acc-select-chevron" style="width:20px; height:20px;" aria-hidden="true">${svgSpriteIcon("chev-down", 12)}</span>
               </button>
               <div class="mpc-acc-select-collapse"><div class="mpc-acc-select-inner"><div class="mpc-acc-select-list" id="regPartSourceAccList"></div></div></div>
@@ -331,12 +331,12 @@ export function mountAppModalsShell() {
           </div>
           <div class="form-field-group">
             <label class="form-field-label" for="regPartPriceInput">참고 단가 (선택, 원)</label>
-            <input type="text" inputmode="numeric" id="regPartPriceInput" class="form-field-input" style="padding:11px 11px; font-size:0.84rem;" value="" placeholder="예: 12,500" data-comma-input="1" data-kb-scroll="1" />
+            <input type="text" inputmode="numeric" id="regPartPriceInput" class="form-field-input" style="padding:11px 11px; font-size:var(--text-md);" value="" placeholder="예: 12,500" data-comma-input="1" data-kb-scroll="1" />
           </div>
         </div>
         <div class="form-field-group">
           <label class="form-field-label" for="regPartMemoInput">사용자 정비 메모 (규정 토크 · 위치 · 주의사항)</label>
-          <input type="text" id="regPartMemoInput" class="form-field-input" style="padding:11px 13px; font-size:0.84rem;" placeholder="예: 오일교환 시 드레인 와셔 함께 준비" data-kb-scroll="1" />
+          <input type="text" id="regPartMemoInput" class="form-field-input" style="padding:11px 13px; font-size:var(--text-md);" placeholder="예: 오일교환 시 드레인 와셔 함께 준비" data-kb-scroll="1" />
         </div>
         <label class="mpc-verify-check-box">
           <input type="checkbox" id="regUserVerifiedCheckbox" checked style="margin-top:2px; width:17px; height:17px;" />
@@ -423,7 +423,7 @@ export function mountAppModalsShell() {
           <label class="form-field-label" for="maintLogMemoInput">상세 메모 (선택)</label>
           <input type="text" id="maintLogMemoInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 모비스 순정부품 지참 / 하부세차 포함" />
         </div>
-        <button type="button" class="btn-mp-primary-lg" style="width:100%; padding:14px; font-size:0.95rem;" data-action="saveNewMaintLogEntry">기록 저장하기</button>`
+        <button type="button" class="btn-mp-primary-lg" style="width:100%; padding:14px; font-size:var(--text-base);" data-action="saveNewMaintLogEntry">기록 저장하기</button>`
     }),
 
     // 10-2. 차계부 기록 상세보기 및 수정 모달
@@ -438,25 +438,25 @@ export function mountAppModalsShell() {
       titleHtml: "차계부 기록 상세",
       closeAction: "closeLedgerEntryDetailModal",
       bodyHtml: `
-        <div id="ledgerDetailSummaryBox" style="background:var(--mpc-tile-bg); border-radius:var(--radius-md); padding:10px 12px; margin-bottom:12px; font-size:0.78rem; color:var(--mp-grey-700); line-height:1.5;"></div>
+        <div id="ledgerDetailSummaryBox" style="background:var(--mpc-tile-bg); border-radius:var(--radius-md); padding:10px 12px; margin-bottom:12px; font-size:var(--text-sm); color:var(--mp-grey-700); line-height:1.5;"></div>
         <div class="form-field-group" id="ledgerDetailTypeGroup" style="display:none;">
           <label class="form-field-label">지출 분류 선택</label>
           <div class="ledger-type-grid" id="ledgerDetailTypeChipsRow">
-            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:0.78rem;" data-ltype="MAINT" data-action="selectLedgerDetailType">${mpcIcon("wrench", 13)} 정비·수리</button>
-            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:0.78rem;" data-ltype="WASH" data-action="selectLedgerDetailType">${mpcIcon("droplet", 13)} 세차·외장</button>
-            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:0.78rem;" data-ltype="FUEL" data-action="selectLedgerDetailType">${mpcIcon("fuel", 13)} 주유·충전</button>
-            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:0.78rem;" data-ltype="PARTS" data-action="selectLedgerDetailType">${mpcIcon("box", 13)} 부품 단품</button>
-            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:0.78rem;" data-ltype="ETC" data-action="selectLedgerDetailType">${mpcIcon("shield", 13)} 보험·세금</button>
-            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:0.78rem;" data-ltype="PARK" data-action="selectLedgerDetailType">${mpcIcon("parking", 13)} 주차·통행</button>
+            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:var(--text-sm);" data-ltype="MAINT" data-action="selectLedgerDetailType">${mpcIcon("wrench", 13)} 정비·수리</button>
+            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:var(--text-sm);" data-ltype="WASH" data-action="selectLedgerDetailType">${mpcIcon("droplet", 13)} 세차·외장</button>
+            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:var(--text-sm);" data-ltype="FUEL" data-action="selectLedgerDetailType">${mpcIcon("fuel", 13)} 주유·충전</button>
+            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:var(--text-sm);" data-ltype="PARTS" data-action="selectLedgerDetailType">${mpcIcon("box", 13)} 부품 단품</button>
+            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:var(--text-sm);" data-ltype="ETC" data-action="selectLedgerDetailType">${mpcIcon("shield", 13)} 보험·세금</button>
+            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:var(--text-sm);" data-ltype="PARK" data-action="selectLedgerDetailType">${mpcIcon("parking", 13)} 주차·통행</button>
           </div>
         </div>
         <div class="form-field-group" id="ledgerDetailWashTypeGroup" style="display:none;">
           <label class="form-field-label">세차 방식 선택</label>
           <div class="wash-type-grid" id="ledgerDetailWashTypeRow">
-            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:0.78rem;" data-wtype="셀프세차" data-action="selectLedgerDetailWashType">셀프세차</button>
-            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:0.78rem;" data-wtype="자동세차" data-action="selectLedgerDetailWashType">자동세차</button>
-            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:0.78rem;" data-wtype="손세차" data-action="selectLedgerDetailWashType">손세차</button>
-            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:0.78rem;" data-wtype="디테일링" data-action="selectLedgerDetailWashType">디테일링</button>
+            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:var(--text-sm);" data-wtype="셀프세차" data-action="selectLedgerDetailWashType">셀프세차</button>
+            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:var(--text-sm);" data-wtype="자동세차" data-action="selectLedgerDetailWashType">자동세차</button>
+            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:var(--text-sm);" data-wtype="손세차" data-action="selectLedgerDetailWashType">손세차</button>
+            <button type="button" class="fuel-chip-btn" style="min-height:38px; font-size:var(--text-sm);" data-wtype="디테일링" data-action="selectLedgerDetailWashType">디테일링</button>
           </div>
         </div>
         <div class="form-field-group" id="ledgerDetailTitleGroup" style="display:none;">
@@ -489,8 +489,8 @@ export function mountAppModalsShell() {
           <input type="text" id="ledgerDetailMemoInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 모비스 순정부품 지참 / 카드 결제" />
         </div>
         <div style="display:grid; grid-template-columns:1fr 2fr; gap:8px; margin-top:8px;">
-          <button type="button" class="btn-mp-light" style="min-height:44px; font-size:0.86rem; color:var(--mp-red);" data-action="deleteFromLedgerEntryDetailModal">삭제</button>
-          <button type="button" class="mpc-cta-btn" style="min-height:44px; font-size:0.9rem; margin-top:0;" data-action="saveLedgerEntryDetailModal">수정 내용 저장</button>
+          <button type="button" class="btn-mp-light" style="min-height:44px; font-size:var(--text-md); color:var(--mp-red);" data-action="deleteFromLedgerEntryDetailModal">삭제</button>
+          <button type="button" class="mpc-cta-btn" style="min-height:44px; font-size:var(--text-md); margin-top:0;" data-action="saveLedgerEntryDetailModal">수정 내용 저장</button>
         </div>`
     }),
 
@@ -501,10 +501,10 @@ export function mountAppModalsShell() {
           ${svgSpriteIcon("warn", 22)}
         </div>
         <h3 style="font-size:1.05rem; font-weight:900; color:var(--mp-grey-900); margin-bottom:6px;">정비 세트를 정말 삭제할까요?</h3>
-        <p id="confirmDeleteSetDesc" style="font-size:0.82rem; color:var(--mp-grey-600); line-height:1.48; margin-bottom:18px; word-break:keep-all;">삭제된 정비 세트와 안에 저장된 품번 목록은 되돌릴 수 없습니다.</p>
+        <p id="confirmDeleteSetDesc" style="font-size:var(--text-sm); color:var(--mp-grey-600); line-height:1.48; margin-bottom:18px; word-break:keep-all;">삭제된 정비 세트와 안에 저장된 품번 목록은 되돌릴 수 없습니다.</p>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button type="button" class="btn-mp-light" style="padding:12px; font-size:0.86rem; font-weight:800; border-radius:13px;" data-action="closeConfirmDeleteSetModal">취소</button>
-          <button type="button" class="btn-mp-light" style="padding:12px; font-size:0.86rem; font-weight:800; border-radius:13px; background:var(--mp-red) !important; color:#FFFFFF !important;" data-action="confirmExecuteDeleteMaintSet">삭제하기</button>
+          <button type="button" class="btn-mp-light" style="padding:12px; font-size:var(--text-md); font-weight:800; border-radius:13px;" data-action="closeConfirmDeleteSetModal">취소</button>
+          <button type="button" class="btn-mp-light" style="padding:12px; font-size:var(--text-md); font-weight:800; border-radius:13px; background:var(--mp-red) !important; color:#FFFFFF !important;" data-action="confirmExecuteDeleteMaintSet">삭제하기</button>
         </div>
       </div>
     </div>`,
@@ -539,9 +539,9 @@ export function mountAppModalsShell() {
         </div>
         <div id="mpcDpBody"></div>
         <div class="mpc-dp-footer">
-          <button type="button" class="btn-mp-light" style="padding:8px 12px; font-size:0.78rem; color:var(--mp-blue);" data-action="selectMpcDpToday">오늘</button>
+          <button type="button" class="btn-mp-light" style="padding:8px 12px; font-size:var(--text-sm); color:var(--mp-blue);" data-action="selectMpcDpToday">오늘</button>
           <div style="display:flex; gap:6px;">
-            <button type="button" class="btn-mp-light" style="padding:8px 14px; font-size:0.78rem;" data-action="closeMpcDatePicker">취소</button>
+            <button type="button" class="btn-mp-light" style="padding:8px 14px; font-size:var(--text-sm);" data-action="closeMpcDatePicker">취소</button>
           </div>
         </div>
       </div>
@@ -549,27 +549,29 @@ export function mountAppModalsShell() {
 
     // 15. 차량 등록 직후 주행거리·알림 초기 설정 모달
     `<div class="modal-backdrop mpc-center-popup-backdrop" id="postAddCarSetupModal" data-action="finishPostAddCarSetup" data-allow="0" data-self-only="1">
-      <div class="mpc-center-popup-card" role="dialog" aria-modal="true">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <span class="mp-badge-blue">차량 등록 완료 · 초기 설정</span>
-          <button type="button" class="btn-mp-light" style="padding:5px 9px; font-size:0.74rem;" data-action="finishPostAddCarSetup" data-allow="0">건너뛰기</button>
-        </div>
-        <h3 id="postAddCarModalTitle" style="font-size:1.05rem; font-weight:900; color:var(--mp-grey-900); margin-bottom:6px; line-height:1.35;">내 차량이 등록되었어요!</h3>
-        <p style="font-size:0.78rem; color:var(--mp-grey-500); line-height:1.5; margin-bottom:14px;">현재 주행거리와 정비 알림을 설정해 두시면 소모품 교체 시기를 자동으로 챙겨드려요.</p>
-        <div class="form-field-group" style="margin-bottom:14px;">
-          <label class="form-field-label" for="postAddCarKmInput">현재 주행거리 (km · 선택)</label>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <input type="number" id="postAddCarKmInput" class="form-field-input" inputmode="numeric" placeholder="예: 85000" style="font-size:1rem; font-weight:800; font-variant-numeric:tabular-nums;" />
-            <span style="font-size:0.86rem; font-weight:800; color:var(--mp-grey-600); flex-shrink:0;">km</span>
+      <div class="mpc-center-popup-card has-sticky-actions" role="dialog" aria-modal="true">
+        <div class="mpc-center-popup-scroll">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span class="mp-badge-blue">차량 등록 완료 · 초기 설정</span>
+            <button type="button" class="btn-mp-light" style="padding:5px 9px; font-size:var(--text-sm);" data-action="finishPostAddCarSetup" data-allow="0">건너뛰기</button>
+          </div>
+          <h3 id="postAddCarModalTitle" style="font-size:1.05rem; font-weight:900; color:var(--mp-grey-900); margin-bottom:6px; line-height:1.35;">내 차량이 등록되었어요!</h3>
+          <p style="font-size:var(--text-sm); color:var(--mp-grey-500); line-height:1.5; margin-bottom:14px;">현재 주행거리와 정비 알림을 설정해 두시면 소모품 교체 시기를 자동으로 챙겨드려요.</p>
+          <div class="form-field-group" style="margin-bottom:14px;">
+            <label class="form-field-label" for="postAddCarKmInput">현재 주행거리 (km · 선택)</label>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <input type="number" id="postAddCarKmInput" data-kb-scroll="1" class="form-field-input" inputmode="numeric" placeholder="예: 85000" style="font-size:1rem; font-weight:800; font-variant-numeric:tabular-nums;" />
+              <span style="font-size:var(--text-md); font-weight:800; color:var(--mp-grey-600); flex-shrink:0;">km</span>
+            </div>
+          </div>
+          <div style="padding:12px 13px; border-radius:14px; background:var(--mpc-tile-bg, #F4F7FB); border:1px solid var(--mpc-border, rgba(15,23,42,0.08)); margin-bottom:4px;">
+            <div style="font-size:var(--text-sm); font-weight:800; color:var(--mp-grey-900); margin-bottom:4px; display:flex; align-items:center; gap:5px;">${mpcIcon("bell", 14, "color:var(--mpc-cobalt-600);")}<span>정비 필요항목 · 주간 주행거리 알림</span></div>
+            <div style="font-size:var(--text-xs); color:var(--mp-grey-500); line-height:1.45;">알림을 허용하시면 소모품 교체 임박(90%↑) 시기와 주간 주행거리 입력 시점을 푸시 알림으로 알려드려요.</div>
           </div>
         </div>
-        <div style="padding:12px 13px; border-radius:14px; background:var(--mpc-tile-bg, #F4F7FB); border:1px solid var(--mpc-border, rgba(15,23,42,0.08)); margin-bottom:16px;">
-          <div style="font-size:0.82rem; font-weight:800; color:var(--mp-grey-900); margin-bottom:4px; display:flex; align-items:center; gap:5px;">${mpcIcon("bell", 14, "color:var(--mpc-cobalt-600);")}<span>정비 필요항목 · 주간 주행거리 알림</span></div>
-          <div style="font-size:0.74rem; color:var(--mp-grey-500); line-height:1.45;">알림을 허용하시면 소모품 교체 임박(80%↑) 시기와 주간 주행거리 입력 시점을 푸시 알림으로 알려드려요.</div>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:8px;">
+        <div class="mpc-center-popup-actions">
           <button type="button" class="mpc-cta-btn" style="margin-top:0;" data-action="finishPostAddCarSetup" data-allow="1">알림 허용하고 시작하기</button>
-          <button type="button" class="btn-mp-light" style="width:100%; padding:12px; font-size:0.84rem; font-weight:800;" data-action="finishPostAddCarSetup" data-allow="0">알림 없이 주행거리만 저장</button>
+          <button type="button" class="btn-mp-light" style="width:100%; padding:12px; font-size:var(--text-md); font-weight:800;" data-action="finishPostAddCarSetup" data-allow="0">알림 없이 주행거리만 저장</button>
         </div>
       </div>
     </div>`,
@@ -583,9 +585,9 @@ export function mountAppModalsShell() {
           </span>
           <div id="mpcDeleteConfirmTitle" style="font-size:1rem; font-weight:900; color:var(--mp-grey-900);">내역을 삭제할까요?</div>
         </div>
-        <div id="mpcDeleteConfirmBody" style="font-size:0.82rem; color:var(--mp-grey-600); line-height:1.55; margin-bottom:16px; word-break:keep-all;">삭제한 내역은 복구할 수 없어요.</div>
+        <div id="mpcDeleteConfirmBody" style="font-size:var(--text-sm); color:var(--mp-grey-600); line-height:1.55; margin-bottom:16px; word-break:keep-all;">삭제한 내역은 복구할 수 없어요.</div>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-mp-light" style="flex:1; padding:12px; font-size:0.86rem; font-weight:800; border-radius:12px;" data-action="closeDeleteConfirmModal">취소</button>
+          <button type="button" class="btn-mp-light" style="flex:1; padding:12px; font-size:var(--text-md); font-weight:800; border-radius:12px;" data-action="closeDeleteConfirmModal">취소</button>
           <button type="button" id="mpcDeleteConfirmOkBtn" class="mpc-danger-solid-btn" data-action="executePendingDeleteAction">삭제하기</button>
         </div>
       </div>
