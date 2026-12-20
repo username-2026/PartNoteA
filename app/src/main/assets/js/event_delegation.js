@@ -105,7 +105,10 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
 
       // 대리점 제시 · 장바구니 · 부품 상세 · 통화 브리핑 · 정비사 요약
       openDetailModal: (el) => openDetailModal(el.dataset.partId),
-      closeDetailModal: () => document.getElementById("detailModal")?.classList.remove("open"),
+      closeDetailModal: () => {
+        const m = document.getElementById("detailModal");
+        if (m) m.classList.remove("open");
+      },
       addDetailPartToCounter: (el) => {
         addOrUpdateCounterCartItem({
           partId: el.dataset.partId || "",
@@ -114,11 +117,15 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
           qty: 1,
           price: Math.max(0, Number(el.dataset.price) || 0)
         });
-        document.getElementById("detailModal")?.classList.remove("open");
+        const m = document.getElementById("detailModal");
+        if (m) m.classList.remove("open");
         updateAllViews();
         showToast("대리점 제시 목록에 담았어요");
       },
-      copyCurrentVin: () => copyVinToClipboard(document.getElementById("vinInput")?.value || ""),
+      copyCurrentVin: () => {
+        const vinEl = document.getElementById("vinInput");
+        copyVinToClipboard(vinEl ? vinEl.value : "");
+      },
       copySinglePartNo: (el) => copySinglePartNo(el.dataset.pn || ""),
       addQuickPartFromCounterTab: () => addQuickPartFromCounterTab(),
       enterCartSelectionMode: () => enterCartSelectionMode(),
@@ -147,7 +154,10 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       handleScannerViewfinderClick: () => handleScannerViewfinderClick(),
       dismissStopCameraPrompt: () => dismissStopCameraPrompt(),
       confirmStopCameraScan: () => confirmStopCameraScan(),
-      scanManualBarcodeInput: () => processScannedBarcode(document.getElementById("barcodeManualInput")?.value || ""),
+      scanManualBarcodeInput: () => {
+        const inp = document.getElementById("barcodeManualInput");
+        processScannedBarcode(inp ? inp.value : "");
+      },
       scanOneCountForItem: (el) => scanOneCountForItem(Number(el.dataset.idx)),
 
       // 정비 탭 · 정비 상세 · 타임라인 · 주기/기록 모달 · 삭제 확인 모달 · 커스텀 날짜선택기
@@ -318,7 +328,16 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       }
       const handler = action ? MPC_DELEGATED_ACTIONS[action] : null;
       if (typeof handler === "function") {
-        handler(el, ev);
+        try {
+          handler(el, ev);
+        } catch (err) {
+          try {
+            if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.logWebError === "function") {
+              const msg = err && err.stack ? err.stack : (err && err.message ? err.message : String(err));
+              window.AndroidBridge.logWebError("click:" + action, msg);
+            }
+          } catch (_ignored) {}
+        }
       }
     }
 
@@ -352,6 +371,10 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       document.addEventListener("input", (ev) => {
         const t = ev.target;
         if (!t) return;
+        if (t.dataset && t.dataset.numericOnly === "1") {
+          const cleaned = String(t.value || "").replace(/[^0-9]/g, "");
+          if (t.value !== cleaned) t.value = cleaned;
+        }
         if (t.dataset && t.dataset.commaInput === "1") {
           formatCommaInputElement(t);
         }

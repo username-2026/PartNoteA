@@ -185,20 +185,22 @@ function getFilteredMaintSets() {
       if (inp && !inp.value.trim()) {
         inp.value = `${car ? car.name.split(" ")[1] || car.name : "내 차"} 정비 세트`;
       }
-      document.getElementById("createMaintSetModal")?.classList.add("open");
+      const setModalOpen = document.getElementById("createMaintSetModal");
+      if (setModalOpen) setModalOpen.classList.add("open");
     }
 
     export function closeCreateMaintSetModal() {
-      document.getElementById("createMaintSetModal")?.classList.remove("open");
+      const setModalClose = document.getElementById("createMaintSetModal");
+      if (setModalClose) setModalClose.classList.remove("open");
     }
 
     export function confirmCreateMaintSet() {
       const titleEl = document.getElementById("newSetTitleInput");
       const catEl = document.getElementById("newSetCategorySelect");
       const memoEl = document.getElementById("newSetMemoInput");
-      const title = (titleEl?.value || "").trim();
-      const cat = (catEl?.value || "").trim() || "내 정비 세트";
-      const memo = (memoEl?.value || "").trim();
+      const title = (titleEl ? titleEl.value : "").trim();
+      const cat = (catEl ? catEl.value : "").trim() || "내 정비 세트";
+      const memo = (memoEl ? memoEl.value : "").trim();
       if (!title) {
         showToast("세트 이름을 입력해 주세요");
         return;
@@ -407,7 +409,7 @@ function getFilteredMaintSets() {
       const car = getActiveCarObj();
       const carLabel = car ? car.name : "공통";
       const carSets = store.myMaintSets.filter(s => store.currentPresetKey === "ALL" || !s.carId || s.carId === "ALL" || (car && s.carId === car.id));
-      const targetId = preferredSetId || (inp.value && carSets.some(s => s.id === inp.value) ? inp.value : (store.selectedSetFilterId !== "ALL" && carSets.some(s => s.id === store.selectedSetFilterId) ? store.selectedSetFilterId : (carSets[0]?.id || "")));
+      const targetId = preferredSetId || (inp.value && carSets.some(s => s.id === inp.value) ? inp.value : (store.selectedSetFilterId !== "ALL" && carSets.some(s => s.id === store.selectedSetFilterId) ? store.selectedSetFilterId : (carSets[0] ? carSets[0].id : "")));
 
       inp.value = targetId;
       const activeSet = carSets.find(s => s.id === targetId) || carSets[0];
@@ -449,13 +451,14 @@ function getFilteredMaintSets() {
       if (!box) return;
       box.style.display = (box.style.display === "none") ? "block" : "none";
       if (box.style.display === "block") {
-        document.getElementById("inlineNewSetNameInput")?.focus();
+        const inlineInp = document.getElementById("inlineNewSetNameInput");
+        if (inlineInp && typeof inlineInp.focus === "function") inlineInp.focus();
       }
     }
 
     export function createInlineSetFromPartModal() {
       const inp = document.getElementById("inlineNewSetNameInput");
-      const name = (inp?.value || "").trim();
+      const name = (inp ? inp.value : "").trim();
       if (!name) {
         showToast("새 세트 이름을 입력해 주세요");
         return;
@@ -483,7 +486,8 @@ function getFilteredMaintSets() {
       populateTargetSetSelectDropdown(preferredSetId);
       const srcSel = document.getElementById("regPartSourceSelect");
       if (srcSel && !srcSel.value) srcSel.value = "공식 WPC 직접 조회";
-      document.getElementById("partCaptureOcrModal")?.classList.add("open");
+      const ocrOpen = document.getElementById("partCaptureOcrModal");
+      if (ocrOpen) ocrOpen.classList.add("open");
       // 설정에서 '클립보드 복사 품번 자동 인식'이 켜져 있으면 모달 오픈 시 자동 스캔
       if (store.appSettings.autoClipboard !== false) {
         setTimeout(() => {
@@ -495,7 +499,8 @@ function getFilteredMaintSets() {
     // Android 12+ 클립보드 토스트 UX 보호: 포커스 복귀 시 자동 폴링/읽기 제거 (사용자가 모달 열기/읽기 버튼을 누를 때만 단발성 호출)
 
     export function closePartCaptureOcrModal() {
-      document.getElementById("partCaptureOcrModal")?.classList.remove("open");
+      const ocrClose = document.getElementById("partCaptureOcrModal");
+      if (ocrClose) ocrClose.classList.remove("open");
     }
 
     let _pendingClipboardAsyncSilent = true;
@@ -670,15 +675,24 @@ function getFilteredMaintSets() {
     }
 
     export function saveVerifiedPartToSet(alsoAddToCounter) {
-      const setId = document.getElementById("regTargetSetSelect")?.value;
-      const rawPn = (document.getElementById("regPartNoInput")?.value || "").trim();
-      const rawOrigPn = (document.getElementById("regOrigPartNoInput")?.value || "").trim();
-      const qty = Math.min(99, Math.max(1, parseInt(document.getElementById("regPartQtyInput")?.value || "1", 10) || 1));
-      const name = (document.getElementById("regPartNameInput")?.value || "").trim() || "사용자 등록 부품";
-      const sourceVal = document.getElementById("regPartSourceSelect")?.value || "공식 WPC 직접 조회";
-      const price = clampCostValue(document.getElementById("regPartPriceInput")?.value || "0");
-      const memo = (document.getElementById("regPartMemoInput")?.value || "").trim();
-      const userVerified = Boolean(document.getElementById("regUserVerifiedCheckbox")?.checked);
+      const setSelEl = document.getElementById("regTargetSetSelect");
+      const rawPnEl = document.getElementById("regPartNoInput");
+      const rawOrigEl = document.getElementById("regOrigPartNoInput");
+      const qtyEl = document.getElementById("regPartQtyInput");
+      const nameEl = document.getElementById("regPartNameInput");
+      const sourceEl = document.getElementById("regPartSourceSelect");
+      const priceEl = document.getElementById("regPartPriceInput");
+      const memoEl = document.getElementById("regPartMemoInput");
+      const verifiedEl = document.getElementById("regUserVerifiedCheckbox");
+      const setId = setSelEl ? setSelEl.value : "";
+      const rawPn = (rawPnEl ? rawPnEl.value : "").trim();
+      const rawOrigPn = (rawOrigEl ? rawOrigEl.value : "").trim();
+      const qty = Math.min(99, Math.max(1, parseInt((qtyEl && qtyEl.value) || "1", 10) || 1));
+      const name = (nameEl ? nameEl.value : "").trim() || "사용자 등록 부품";
+      const sourceVal = (sourceEl && sourceEl.value) || "공식 WPC 직접 조회";
+      const price = clampCostValue(priceEl ? priceEl.value : "0");
+      const memo = (memoEl ? memoEl.value : "").trim();
+      const userVerified = Boolean(verifiedEl && verifiedEl.checked);
       const activeCar = getActiveCarObj();
       const targetCarText = formatTargetCarLabel(activeCar);
 
@@ -736,14 +750,9 @@ function getFilteredMaintSets() {
       }
 
       const pasteEl = document.getElementById("ocrPasteTextInput");
-      const pnEl = document.getElementById("regPartNoInput");
-      const origEl = document.getElementById("regOrigPartNoInput");
-      const nameEl = document.getElementById("regPartNameInput");
-      const priceEl = document.getElementById("regPartPriceInput");
-      const memoEl = document.getElementById("regPartMemoInput");
       if (pasteEl) pasteEl.value = "";
-      if (pnEl) pnEl.value = "";
-      if (origEl) origEl.value = "";
+      if (rawPnEl) rawPnEl.value = "";
+      if (rawOrigEl) rawOrigEl.value = "";
       if (nameEl) nameEl.value = "";
       if (priceEl) priceEl.value = "";
       if (memoEl) memoEl.value = "";

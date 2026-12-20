@@ -651,7 +651,8 @@ import { deleteMyCar } from "./vin_and_garage.js";
       mpcDpSlideDir = "";
       bindMpcDatePickerSwipe();
       renderMpcDatePicker();
-      document.getElementById("mpcDatePickerModal")?.classList.add("open");
+      const dpModal1 = document.getElementById("mpcDatePickerModal");
+      if (dpModal1) dpModal1.classList.add("open");
     }
 
     export function openMpcYearMonthJump(curYear, curMonth, onPicked) {
@@ -664,12 +665,14 @@ import { deleteMyCar } from "./vin_and_garage.js";
       mpcDpSlideDir = "";
       bindMpcDatePickerSwipe();
       renderMpcDatePicker();
-      document.getElementById("mpcDatePickerModal")?.classList.add("open");
+      const dpModal2 = document.getElementById("mpcDatePickerModal");
+      if (dpModal2) dpModal2.classList.add("open");
     }
 
     export function closeMpcDatePicker() {
       mpcDpMonthJumpCallback = null;
-      document.getElementById("mpcDatePickerModal")?.classList.remove("open");
+      const dpModal3 = document.getElementById("mpcDatePickerModal");
+      if (dpModal3) dpModal3.classList.remove("open");
     }
 
     export function toggleMpcDpView(targetMode) {
@@ -948,8 +951,8 @@ import { deleteMyCar } from "./vin_and_garage.js";
         const latest = logs[0];
         car.maintRecords[key] = {
           recorded: true,
-          lastKm: Number.isFinite(Number(latest?.km)) ? Number(latest.km) : kmVal,
-          lastDate: latest.date || dateVal,
+          lastKm: (latest && Number.isFinite(Number(latest.km))) ? Number(latest.km) : kmVal,
+          lastDate: (latest && latest.date) ? latest.date : dateVal,
           intervalKm: Number(prev.intervalKm) || (def ? def.defaultKm : 10000),
           intervalMonths: Number(prev.intervalMonths) || (def ? def.defaultMonths : 12),
           logs

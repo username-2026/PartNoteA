@@ -511,16 +511,7 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
 
           if (visibleBottom <= visibleTop) return;
 
-          let targetBottom = elRect.bottom;
-          if (!immediate && el.id === "homeCurrentKmInput") {
-            const card = typeof el.closest === "function" ? el.closest(".home-section-card") : null;
-            const chips = card && typeof card.querySelector === "function" ? card.querySelector(".km-quick-chips") : null;
-            if (chips && typeof chips.getBoundingClientRect === "function") {
-              const chipsRect = chips.getBoundingClientRect();
-              const maxSafeBottom = elRect.top + Math.max(0, visibleBottom - visibleTop);
-              targetBottom = Math.min(Math.max(elRect.bottom, chipsRect.bottom), maxSafeBottom);
-            }
-          }
+          const targetBottom = elRect.bottom;
 
           if (elRect.top >= visibleTop && targetBottom <= visibleBottom) return;
 

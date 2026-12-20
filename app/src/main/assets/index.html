@@ -177,7 +177,7 @@
             </div>
 
             <div class="mpc-km-input-row">
-              <input type="number" id="homeCurrentKmInput" class="form-field-input bento-km-input" placeholder="예: 124500" data-kb-scroll="1"/>
+              <input type="text" id="homeCurrentKmInput" class="form-field-input bento-km-input" inputmode="numeric" pattern="[0-9]*" maxlength="7" placeholder="예: 124500" data-numeric-only="1" data-kb-scroll="1"/>
               <span style="font-size:var(--text-md); font-weight:800; color:var(--mp-grey-700);">km</span>
               <button type="button" class="mp-vin-btn" style="padding:12px 16px; min-height:44px;" data-action="saveHomeKmValue">저장</button>
             </div>

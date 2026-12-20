@@ -1827,7 +1827,7 @@ runSuite("14. v3.1.17~v3.1.23 글꼴 토큰 · 500ms/[선택] 모드 · 실시�
   );
 });
 
-runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록 안내·배너 일치·2차 보강)", () => {
+runSuite("15. P0 QA 수정 회귀 검증 (1~3차: 통합 스크롤·0px 안내·Android 10 호환·전환/메모리 보강)", () => {
   const webCfg = read("app/src/main/java/com/cosmo/partsnote/WebViewConfigurator.kt");
   const mainKt = read("app/src/main/java/com/cosmo/partsnote/MainActivity.kt");
   const bridgeKt = read("app/src/main/java/com/cosmo/partsnote/WebAppBridge.kt");
@@ -1836,8 +1836,26 @@ runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록
   const baseCss = read("app/src/main/assets/css/base_layout.css");
   const tabsCss = read("app/src/main/assets/css/tabs.css");
   const modalsSrc = read("app/src/main/assets/js/modals_shell.js");
+  const maintTabSrc = read("app/src/main/assets/js/maint_tab.js");
+  const eventSrc = read("app/src/main/assets/js/event_delegation.js");
   const navSrc = read("app/src/main/assets/js/navigation.js");
+  const vinSrc = read("app/src/main/assets/js/vin_and_garage.js");
   const appInitSrc = read("app/src/main/assets/js/app_init.js");
+
+  // Android 10 (Chromium 74) ES2020 비호환 문법 0건 정적 감시
+  const jsDir = P("app/src/main/assets/js");
+  const jsFiles = fs.readdirSync(jsDir).filter(f => f.endsWith(".js"));
+  const es2020Hits = [];
+  jsFiles.forEach(file => {
+    const src = fs.readFileSync(path.join(jsDir, file), "utf8");
+    const lines = src.split(/\r?\n/);
+    lines.forEach((line, idx) => {
+      if (/\?\.|\?\?|\.replaceAll\s*\(|\.at\s*\(/.test(line)) {
+        es2020Hits.push(`${file}:${idx + 1}`);
+      }
+    });
+  });
+  assert.strictEqual(es2020Hits.length, 0, `Android 10(Chromium 74) 비호환 ES2020 문법 잔존: ${es2020Hits.join(", ")}`);
 
   assert(webCfg.includes("onRenderProcessGone(") && webCfg.includes("onConsoleMessage("), "WebViewConfigurator 복구/콘솔 로그 누락");
   assert(
@@ -1845,32 +1863,67 @@ runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록
     mainKt.includes("setDefaultUncaughtExceptionHandler") &&
     mainKt.includes("OnGlobalLayoutListener") &&
     mainKt.includes("hideSoftKeyboard(") &&
+    mainKt.includes("override fun onTrimMemory(") &&
+    mainKt.includes("lastTrimMemoryLevel") &&
     !mainKt.includes("imeCloseDebounceRunnable"),
-    "MainActivity P0 2차 크래시 로그·IME 감시·디바운스 제거 누락"
+    "MainActivity P0 2~3차 크래시/메모리 로그·IME 감시·디바운스 제거 누락"
   );
   assert(bridgeKt.includes("logWebError(") && bridgeKt.includes("hideSoftKeyboard("), "WebAppBridge logWebError/hideSoftKeyboard 누락");
   assert(appInitSrc.includes("unhandledrejection"), "app_init.js 전역 JS 오류 로거 누락");
-  assert(navSrc.includes('closest(".mp-bottom-bar, .mp-navbar")'), "navigation.js 하단 탭/메뉴 스와이프 간섭 차단 누락");
+  assert(navSrc.includes('closest(".mp-bottom-bar, .mp-navbar")') && navSrc.includes('logWebError("switchTab:'), "navigation.js 하단 스와이프 차단 또는 switchTab 예외 격리 누락");
   assert(!/inset\s*:\s*0\s*;/.test(modalsCss), "modals_overlays.css 구형 Android 10/11 미지원 inset: 0 잔존");
   assert(!compCss.includes("100dvh") && !tabsCss.includes("100dvh"), "components.css/tabs.css 구형 WebView 미지원 100dvh 잔존");
   assert(!baseCss.includes(".is-car-required"), "base_layout.css 버튼 흐림 .is-car-required 잔존");
-  assert(modalsCss.includes("min-height: 0;") && modalsCss.includes(".mpc-center-popup-actions"), "modals_overlays.css 풀페이지/팝업 스크롤 규칙 누락");
+  assert(
+    baseCss.includes("top: 64px;") &&
+    baseCss.includes("pointer-events: none;"),
+    "base_layout.css .mp-toast 상단 배치 및 pointer-events: none 누락"
+  );
+  assert(modalsCss.includes("min-height: 0;") && modalsCss.includes(".mpc-center-popup-actions") && !modalsCss.includes("mpc-center-popup-scroll"), "modals_overlays.css 단일 통합 스크롤 규칙 누락");
+  assert(!compCss.includes("has-sticky-actions"), "components.css 분할 고정 모달 .has-sticky-actions 잔존");
   assert(tabsCss.includes("overflow: visible;") && tabsCss.includes("contain: none;"), "tabs.css 차량등록 4단계 중첩 스크롤 해제 누락");
   assert(
-    modalsSrc.includes("mpc-center-popup-scroll") &&
+    !modalsSrc.includes("has-sticky-actions") &&
+    !modalsSrc.includes("mpc-center-popup-scroll") &&
     modalsSrc.includes("mpc-center-popup-actions") &&
-    modalsSrc.includes('id="postAddCarKmInput" data-kb-scroll="1"'),
-    "modals_shell.js 초기 설정 팝업 스크롤/고정 버튼 분리 누락"
+    modalsSrc.includes("word-break:keep-all") &&
+    modalsSrc.includes('id="postAddCarKmInput" data-kb-scroll="1" data-numeric-only="1" class="form-field-input" inputmode="numeric" pattern="[0-9]*"'),
+    "modals_shell.js P0-A 단일 스크롤/줄바꿈 방지/숫자 전용 입력 규칙 누락"
+  );
+  assert(
+    !maintTabSrc.includes("ensureBannerVisibleInTab") &&
+    maintTabSrc.includes("buildHomeCarRequiredBannerHtml"),
+    "maint_tab.js P0-B 정적 안내 배너/지연 스크롤 제거 누락"
+  );
+  assert(
+    indexHtml.includes('id="homeCurrentKmInput"') &&
+    indexHtml.includes('inputmode="numeric"') &&
+    indexHtml.includes('pattern="[0-9]*"') &&
+    indexHtml.includes('data-numeric-only="1"'),
+    "index.html 홈 주행거리 숫자 전용 입력 속성 누락"
+  );
+  assert(
+    eventSrc.includes("numericOnly") &&
+    eventSrc.includes('logWebError("click:"'),
+    "event_delegation.js 숫자 필터 또는 클릭 핸들러 예외 격리 누락"
+  );
+  assert(
+    vinSrc.includes("_isWizardTransitioning") &&
+    vinSrc.includes("cancelAnimationFrame"),
+    "vin_and_garage.js P0-D 연식 전환 경합 가드 누락"
   );
 
   const p0Check = vm.runInContext(`(() => {
     store.myCars = [];
     store.activeCarId = "";
+    renderHomeSpecsAndKm();
+    const kmInlineInitialHtml = document.getElementById("homeKmDeltaBadgeWrap").innerHTML;
+
     const kmInput = document.getElementById("homeCurrentKmInput");
     kmInput.value = "45200";
     const kmRes = saveHomeKmValue();
     const kmToast = document.getElementById("toastMsg").textContent;
-    const kmInlineHtml = document.getElementById("homeKmDeltaBadgeWrap").innerHTML;
+    const kmInlineAfterSaveHtml = document.getElementById("homeKmDeltaBadgeWrap").innerHTML;
     document.getElementById("toastMsg").textContent = "";
 
     const quickRes = addQuickKm(500);
@@ -1881,6 +1934,7 @@ runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록
     const tireRes = saveHomeTireSpec();
     const tireToast = document.getElementById("toastMsg").textContent;
     const tireInlineHtml = document.getElementById("homeTireNoticeWrap").innerHTML;
+    document.getElementById("toastMsg").textContent = "";
 
     kmInput.value = "";
     document.getElementById("homeTireSizeInput").value = "";
@@ -1891,6 +1945,16 @@ runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록
     renderHomeMaintAlertsAndTab();
     const bannerHtml = document.getElementById("homeMaintAlertContainer").innerHTML;
 
+    kmInput.value = "45000-";
+    const invalidHyphenRes = saveHomeKmValue();
+    const invalidHyphenToast = document.getElementById("toastMsg").textContent;
+    document.getElementById("toastMsg").textContent = "";
+
+    kmInput.value = "";
+    const invalidEmptyRes = saveHomeKmValue();
+    const invalidEmptyToast = document.getElementById("toastMsg").textContent;
+    document.getElementById("toastMsg").textContent = "";
+
     kmInput.value = "55000";
     const savedOk = saveHomeKmValue();
     const maintAfterSave = document.getElementById("maintCurrentKmLabel").textContent;
@@ -1898,7 +1962,7 @@ runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록
     const maintAfterQuick = document.getElementById("maintCurrentKmLabel").textContent;
 
     let blurredOnClose = false;
-    document.activeElement = { tagName: "INPUT", type: "number", readOnly: false, dataset: {}, blur: () => { blurredOnClose = true; } };
+    document.activeElement = { tagName: "INPUT", type: "text", readOnly: false, dataset: {}, blur: () => { blurredOnClose = true; } };
     window.onNativeKeyboardInset(true, 280);
     window.onNativeKeyboardInset(false, 0);
     delete document.activeElement;
@@ -1907,25 +1971,32 @@ runSuite("15. P0 QA 수정 회귀 검증 (스크롤·렌더러 복구·미등록
     store.myCars = [];
     store.activeCarId = "";
     return {
-      kmRes, kmToast, kmInlineHtml, quickRes, quickToast, tireRes, tireToast, tireInlineHtml,
-      bannerHtml, savedOk, maintAfterSave, quickOk, maintAfterQuick, blurredOnClose
+      kmInlineInitialHtml, kmRes, kmToast, kmInlineAfterSaveHtml,
+      quickRes, quickToast, tireRes, tireToast, tireInlineHtml,
+      bannerHtml, invalidHyphenRes, invalidHyphenToast, invalidEmptyRes, invalidEmptyToast,
+      savedOk, maintAfterSave, quickOk, maintAfterQuick, blurredOnClose
     };
   })()`, sandbox);
 
+  assert(p0Check.kmInlineInitialHtml.includes("차량을 먼저 등록해 주세요"), "미등록 초기 렌더 시 정적 주행거리 안내 배너 누락");
   assert.strictEqual(p0Check.kmRes, false, "차량 미등록 시 saveHomeKmValue 차단 실패");
   assert.strictEqual(p0Check.kmToast, "먼저 차량을 등록해 주세요", "차량 미등록 시 주행거리 안내 토스트 불일치");
-  assert(p0Check.kmInlineHtml.includes("먼저 차량을 등록해 주세요"), "차량 미등록 시 주행거리 인라인 안내 누락");
+  assert.strictEqual(p0Check.kmInlineAfterSaveHtml, p0Check.kmInlineInitialHtml, "차량 미등록 시 주행거리 저장 탭 후 배너 DOM 변경(레이아웃 밀림) 발생");
   assert.strictEqual(p0Check.quickRes, false, "차량 미등록 시 addQuickKm 차단 실패");
   assert.strictEqual(p0Check.quickToast, "먼저 차량을 등록해 주세요", "차량 미등록 시 단축 주행거리 안내 토스트 불일치");
   assert.strictEqual(p0Check.tireRes, false, "차량 미등록 시 saveHomeTireSpec 차단 실패");
   assert.strictEqual(p0Check.tireToast, "먼저 차량을 등록해 주세요", "차량 미등록 시 타이어 안내 토스트 불일치");
-  assert(p0Check.tireInlineHtml.includes("먼저 차량을 등록해 주세요"), "차량 미등록 시 타이어 인라인 안내 누락");
+  assert.strictEqual(p0Check.tireInlineHtml, "", "차량 미등록 시 타이어 카드 동적 배너 삽입(밀림) 잔존");
   assert(
     p0Check.bannerHtml.includes("정비 기록을 등록해 주세요") &&
     p0Check.bannerHtml.includes("기록 필요") &&
     !p0Check.bannerHtml.includes("모든 정비 주기 항목 양호"),
     `관리 중 0건 홈 배너 문구 모순 미해결: ${p0Check.bannerHtml}`
   );
+  assert.strictEqual(p0Check.invalidHyphenRes, false, "하이픈(-) 포함 주행거리 저장 차단 실패");
+  assert.strictEqual(p0Check.invalidHyphenToast, "올바른 주행거리(km)를 입력해 주세요", "하이픈(-) 입력 오류 토스트 불일치");
+  assert.strictEqual(p0Check.invalidEmptyRes, false, "빈 주행거리 저장 차단 실패");
+  assert.strictEqual(p0Check.invalidEmptyToast, "올바른 주행거리(km)를 입력해 주세요", "빈 주행거리 오류 토스트 불일치");
   assert.strictEqual(p0Check.savedOk, true, "차량 등록 후 주행거리 저장 실패");
   assert.strictEqual(p0Check.maintAfterSave, "55,000 km", "주행거리 저장 후 정비 탭 즉시 동기화 실패");
   assert.strictEqual(p0Check.quickOk, true, "차량 등록 후 단축 주행거리 가산 실패");

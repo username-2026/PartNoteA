@@ -123,10 +123,24 @@ import { renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
         if (navEl) navEl.classList.toggle("active", t === resolvedTab);
       });
 
-      // v2.3.8: 탭 전환 시 화면 켜짐 유지 상태를 켜기/끄기 양방향 동기화
-      syncKeepScreenAwake();
-      // v2.6.0: 활성 탭 우선 부분 렌더링 — 더티 상태인 경우에만 해당 탭 1개를 즉시 렌더링 (불필요한 전체 5개 탭 재렌더링 제거)
-      flushDirtyTabIfNeeded(resolvedTab);
+      try {
+        syncKeepScreenAwake();
+      } catch (e) {
+        try {
+          if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.logWebError === "function") {
+            window.AndroidBridge.logWebError("switchTab:wake", String(e && e.message ? e.message : e));
+          }
+        } catch (_ignored) {}
+      }
+      try {
+        flushDirtyTabIfNeeded(resolvedTab);
+      } catch (e) {
+        try {
+          if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.logWebError === "function") {
+            window.AndroidBridge.logWebError("switchTab:render:" + resolvedTab, String(e && e.message ? e.message : e));
+          }
+        } catch (_ignored) {}
+      }
     }
 
     // v2.3.8: 화면 켜짐 유지 대상 상태 판정
@@ -134,7 +148,8 @@ import { renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
     export function shouldKeepScreenAwakeNow() {
       if (!store.appSettings || store.appSettings.keepScreenOn === false) return false;
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return false;
-      const briefOpen = Boolean(document.getElementById("phoneBriefModal")?.classList.contains("open"));
+      const briefModal = document.getElementById("phoneBriefModal");
+      const briefOpen = Boolean(briefModal && briefModal.classList.contains("open"));
       return store.currentTabName === "counter" || briefOpen;
     }
 
@@ -160,7 +175,9 @@ import { renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
         if (store.wakeLockSentinel && store.wakeLockSentinel.released) store.wakeLockSentinel = null;
         if (enable && "wakeLock" in navigator && !store.wakeLockSentinel) {
           store.wakeLockSentinel = await navigator.wakeLock.request("screen");
-          store.wakeLockSentinel.addEventListener?.("release", () => { store.wakeLockSentinel = null; });
+          if (store.wakeLockSentinel && typeof store.wakeLockSentinel.addEventListener === "function") {
+            store.wakeLockSentinel.addEventListener("release", () => { store.wakeLockSentinel = null; });
+          }
         } else if (!enable && store.wakeLockSentinel) {
           const s = store.wakeLockSentinel;
           store.wakeLockSentinel = null;

@@ -26,8 +26,8 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
     }
 
     export function compareLogsDesc(a, b) {
-      return String(b?.date || "").localeCompare(String(a?.date || "")) ||
-        ((Number(b?.km) || 0) - (Number(a?.km) || 0));
+      return String(b && b.date ? b.date : "").localeCompare(String(a && a.date ? a.date : "")) ||
+        ((Number(b ? b.km : 0) || 0) - (Number(a ? a.km : 0) || 0));
     }
 
     export function formatTargetCarLabel(car, fallback = "현재 선택 차량") {
@@ -71,13 +71,13 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
     }
 
     export function clampKmValue(raw) {
-      const n = parseInt(String(raw ?? "0"), 10);
+      const n = parseInt(String(raw == null ? "0" : raw), 10);
       if (isNaN(n) || n <= 0) return 0;
       return Math.min(MAX_KM_VALUE, n);
     }
 
     export function clampCostValue(raw) {
-      const cleaned = String(raw ?? "0").replace(/[^0-9]/g, "");
+      const cleaned = String(raw == null ? "0" : raw).replace(/[^0-9]/g, "");
       const n = parseInt(cleaned || "0", 10);
       if (isNaN(n) || n <= 0) return 0;
       return Math.min(MAX_COST_VALUE, n);

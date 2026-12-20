@@ -65,8 +65,8 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
     export function addQuickPartFromCounterTab() {
       const pnInp = document.getElementById("counterQuickPartNo");
       const nameInp = document.getElementById("counterQuickPartName");
-      const rawPn = (pnInp?.value || "").trim();
-      const rawName = (nameInp?.value || "").trim();
+      const rawPn = (pnInp ? pnInp.value : "").trim();
+      const rawName = (nameInp ? nameInp.value : "").trim();
       const cleanPn = normalizePn(rawPn);
       if (cleanPn.length < 5) {
         showToast("추가할 품번(5자리 이상)을 입력해 주세요");
@@ -345,8 +345,10 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
 
     // 전체 복사 + 안드로이드 공유 통합 함수
     export function buildCartShareText() {
-      const vin = (document.getElementById("vinInput")?.value || "").trim();
-      const carName = document.getElementById("vehName")?.textContent || "내 차량";
+      const vinInp = document.getElementById("vinInput");
+      const vehEl = document.getElementById("vehName");
+      const vin = (vinInp ? vinInp.value : "").trim();
+      const carName = (vehEl && vehEl.textContent) || "내 차량";
       const lines = [
         `[파츠노트 · 순정부품 구매 제시 리스트]`,
         `• 차량: ${carName}`,
@@ -387,7 +389,8 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
         showToast("공유할 부품이 없어요. 먼저 품번을 담아주세요.");
         return;
       }
-      const carName = document.getElementById("vehName")?.textContent || "내 차량";
+      const vehEl = document.getElementById("vehName");
+      const carName = (vehEl && vehEl.textContent) || "내 차량";
       const title = `[파츠노트] ${carName} 부품 리스트`;
       // 1) 항상 전체 텍스트를 먼저 클립보드에 자동 복사
       const text = copyCartListToClipboard(true);
@@ -433,7 +436,8 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
 
     export function renderCounterView() {
       const car = getActiveCarObj();
-      const vin = (document.getElementById("vinInput")?.value || "").trim() || (car ? car.vin : "");
+      const vinInp = document.getElementById("vinInput");
+      const vin = (vinInp ? vinInp.value : "").trim() || (car ? car.vin : "");
       const vinEl = document.getElementById("counterVinText");
       const carEl = document.getElementById("counterCarText");
       if (vinEl) vinEl.textContent = vin || "차대번호 미입력";
@@ -721,21 +725,23 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
         </div>
       `;
 
-      document.getElementById("detailModal")?.classList.add("open");
+      const detailModalOpen = document.getElementById("detailModal");
+      if (detailModalOpen) detailModalOpen.classList.add("open");
     }
 
     export function openMechanicSummaryModal() {
       const body = document.getElementById("mechanicSummaryModalBody");
       if (!body) return;
       const car = getActiveCarObj();
-      const vin = (document.getElementById("vinInput")?.value || "").trim() || (car ? car.vin : "");
+      const vinInp = document.getElementById("vinInput");
+      const vin = (vinInp ? vinInp.value : "").trim() || (car ? car.vin : "");
 
       if (store.cart.length === 0) {
         body.innerHTML = `<div style="padding:22px; text-align:center; color:var(--mp-grey-600); font-size:var(--text-md);">대리점 제시 목록에 담긴 부품이 없습니다.</div>`;
       } else {
         body.innerHTML = `
           <div style="background:var(--mpc-tile-bg); border:1.5px solid var(--mpc-border); border-radius:14px; padding:12px 14px; margin-bottom:12px;">
-            <div style="font-size:var(--text-md); font-weight:900; color:var(--mp-grey-900);">${escapeHtmlSafe(car ? car.name : "내 차량")} (${Number(car?.currentKm || 0).toLocaleString()} km)</div>
+            <div style="font-size:var(--text-md); font-weight:900; color:var(--mp-grey-900);">${escapeHtmlSafe(car ? car.name : "내 차량")} (${Number(car ? car.currentKm : 0).toLocaleString()} km)</div>
             <div style="font-family:monospace; font-size:var(--text-sm); color:var(--mp-blue-dark); margin-top:2px;">VIN: ${escapeHtmlSafe(vin || "미입력")}</div>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
@@ -759,18 +765,21 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
           </button>
         `;
       }
-      document.getElementById("mechanicSummaryModal")?.classList.add("open");
+      const mechOpen = document.getElementById("mechanicSummaryModal");
+      if (mechOpen) mechOpen.classList.add("open");
     }
 
     export function closeMechanicSummaryModal() {
-      document.getElementById("mechanicSummaryModal")?.classList.remove("open");
+      const mechClose = document.getElementById("mechanicSummaryModal");
+      if (mechClose) mechClose.classList.remove("open");
     }
 
     export function openPhoneBriefModal() {
       const body = document.getElementById("phoneBriefModalBody");
       if (!body) return;
       const car = getActiveCarObj();
-      const vin = (document.getElementById("vinInput")?.value || "").trim() || (car ? car.vin : "");
+      const vinInp = document.getElementById("vinInput");
+      const vin = (vinInp ? vinInp.value : "").trim() || (car ? car.vin : "");
 
       body.innerHTML = `
         <div class="mpc-brief-vin-card">
@@ -797,12 +806,14 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
           `;
         }).join("")}
       `;
-      document.getElementById("phoneBriefModal")?.classList.add("open");
+      const briefOpenEl = document.getElementById("phoneBriefModal");
+      if (briefOpenEl) briefOpenEl.classList.add("open");
       if (typeof syncKeepScreenAwake === "function") syncKeepScreenAwake();
     }
 
     export function closePhoneBriefModal() {
-      document.getElementById("phoneBriefModal")?.classList.remove("open");
+      const briefCloseEl = document.getElementById("phoneBriefModal");
+      if (briefCloseEl) briefCloseEl.classList.remove("open");
       if (typeof syncKeepScreenAwake === "function") syncKeepScreenAwake();
     }
 

@@ -110,10 +110,12 @@ body {
 
 .mp-toast {
   position: fixed;
-  bottom: 84px;
+  top: 64px;
+  bottom: auto;
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
+  max-width: calc(100vw - 24px);
   max-width: min(calc(100vw - 24px), 460px);
   box-sizing: border-box;
   color: #FFFFFF;
@@ -126,6 +128,7 @@ body {
   white-space: normal;
   word-break: keep-all;
   overflow-wrap: anywhere;
+  pointer-events: none;
   z-index: 250;
   display: none;
   animation: toastSpringPop 0.32s cubic-bezier(0.22, 1.28, 0.36, 1);
@@ -530,11 +533,14 @@ html.ime-open .tab-view {
   gap: 8px;
   font-size: var(--text-xs);
   font-weight: 700;
+  line-height: 1.4;
+  word-break: keep-all;
   color: var(--text-primary);
 }
 
 html.ime-open .mp-toast {
-  bottom: calc(16px + var(--ime-inset, 0px));
+  top: 64px;
+  bottom: auto;
 }
 
 /* 품번·VIN 고정폭 슬래시 제로(0/O 명확 구분) 코드 타이포 유틸리티 및 모션 축소 대응 */

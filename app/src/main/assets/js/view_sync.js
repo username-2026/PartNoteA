@@ -42,10 +42,12 @@ export function syncActiveVehicleHeaderAndVin() {
 
 export function renderSingleTabView(tabName, options = {}) {
   const skipHeaderSync = Boolean(options && options.skipHeaderSync);
+  const fallbackCar = skipHeaderSync ? getActiveCarObj() : null;
+  const vinElFallback = skipHeaderSync ? document.getElementById("vinInput") : null;
   const { curActiveCar, effectiveVin } = skipHeaderSync
     ? {
-        curActiveCar: getActiveCarObj(),
-        effectiveVin: (getActiveCarObj()?.vin || document.getElementById("vinInput")?.value || "")
+        curActiveCar: fallbackCar,
+        effectiveVin: ((fallbackCar && fallbackCar.vin) || (vinElFallback ? vinElFallback.value : "") || "")
       }
     : syncActiveVehicleHeaderAndVin();
   if (tabName === "home") {

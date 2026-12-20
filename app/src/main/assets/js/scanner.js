@@ -139,13 +139,15 @@ import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from ".
       if (guide) guide.style.display = "flex";
       dismissStopCameraPrompt();
       renderBarcodeQuickTestList();
-      document.getElementById("barcodeModal")?.classList.add("open");
+      const modalOpenEl = document.getElementById("barcodeModal");
+      if (modalOpenEl) modalOpenEl.classList.add("open");
     }
 
     export function closeBarcodeScannerModal() {
       dismissStopCameraPrompt();
       stopRealCameraScan();
-      document.getElementById("barcodeModal")?.classList.remove("open");
+      const modalCloseEl = document.getElementById("barcodeModal");
+      if (modalCloseEl) modalCloseEl.classList.remove("open");
     }
 
     export async function startRealCameraScan() {
@@ -262,7 +264,7 @@ import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from ".
       }
       const video = document.getElementById("scannerVideo");
       if (video) {
-        try { video.pause?.(); } catch (e) {}
+        try { if (typeof video.pause === "function") video.pause(); } catch (e) {}
         video.srcObject = null;
         video.style.display = "none";
       }
@@ -272,8 +274,8 @@ import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from ".
 
 
     export async function handleBarcodePhotoUploadScan(event) {
-      const inputEl = event?.target;
-      const file = inputEl?.files?.[0];
+      const inputEl = event ? event.target : null;
+      const file = inputEl && inputEl.files ? inputEl.files[0] : null;
       if (!file) return;
       showToast("라벨 사진에서 바코드를 분석 중입니다...");
       let bmp = null;

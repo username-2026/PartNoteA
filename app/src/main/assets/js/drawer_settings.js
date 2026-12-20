@@ -29,7 +29,8 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
     }
 
     export function openExternalWpcWithVin() {
-      const vin = (document.getElementById("vinInput")?.value || "").trim().toUpperCase();
+      const vinInputEl = document.getElementById("vinInput");
+      const vin = (vinInputEl ? vinInputEl.value : "").trim().toUpperCase();
       if (vin) {
         copyTextReliable(vin);
         showToast(`차대번호(${vin}) 복사 완료 · 공식 WPC를 외부 브라우저로 엽니다.`);
@@ -84,8 +85,8 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
     export function addFromWpcBridge() {
       const pnInput = document.getElementById("wpcBridgePartNo");
       const nameInput = document.getElementById("wpcBridgePartName");
-      const pn = (pnInput?.value || "").trim();
-      const name = (nameInput?.value || "").trim();
+      const pn = (pnInput ? pnInput.value : "").trim();
+      const name = (nameInput ? nameInput.value : "").trim();
       if (!pn) {
         showToast("확인한 품번을 입력해 주세요");
         return;
@@ -752,14 +753,17 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
 
 
     export function submitUserInquiry() {
-      const subj = (document.getElementById("inqSubject")?.value || "").trim();
-      const body = (document.getElementById("inqContent")?.value || "").trim();
+      const subjEl = document.getElementById("inqSubject");
+      const contentEl = document.getElementById("inqContent");
+      const replyEl = document.getElementById("inqReplyEmail");
+      const subj = (subjEl ? subjEl.value : "").trim();
+      const body = (contentEl ? contentEl.value : "").trim();
       if (!subj || !body) {
         showToast("문의 제목과 내용을 입력해 주세요");
         return;
       }
 
-      const replyEmail = (document.getElementById("inqReplyEmail")?.value || "").trim();
+      const replyEmail = (replyEl ? replyEl.value : "").trim();
       const receiverEmail = (store.appSettings && store.appSettings.adminEmail) || DEFAULT_ADMIN_EMAIL;
       const { osLabel, modelLabel } = getInquiryDeviceSummary();
 

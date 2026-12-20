@@ -119,10 +119,14 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
           sumEl.textContent = "차대번호 형식 확인 필요 (영문 I·O·Q 사용 불가)";
           sumEl.classList.remove("is-empty");
         } else {
-          const wmiDescVal = document.getElementById("segWmiDesc")?.textContent || "";
-          const vdsDescVal = document.getElementById("segVdsDesc")?.textContent || "";
-          const yearDescVal = document.getElementById("segYearDesc")?.textContent || "";
-          const plantDescVal = document.getElementById("segPlantDesc")?.textContent || "";
+          const wmiDescEl = document.getElementById("segWmiDesc");
+          const vdsDescEl = document.getElementById("segVdsDesc");
+          const yearDescEl = document.getElementById("segYearDesc");
+          const plantDescEl = document.getElementById("segPlantDesc");
+          const wmiDescVal = wmiDescEl ? wmiDescEl.textContent : "";
+          const vdsDescVal = vdsDescEl ? vdsDescEl.textContent : "";
+          const yearDescVal = yearDescEl ? yearDescEl.textContent : "";
+          const plantDescVal = plantDescEl ? plantDescEl.textContent : "";
           const skipGenericVds = (vdsDescVal === "세부 사양 · WPC 확인");
           const skipUnknownPlant = plantDescVal.startsWith("미확인 공장");
           const parts = [
@@ -470,8 +474,32 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
     }
 
     let addCarWizardState = { step: 1, brand: "", model: null, year: null, fuelType: "가솔린", seg: "ALL", resolvedKey: "" };
+    let _isWizardTransitioning = false;
+    let _wizTransitionTimer = null;
+    let _wizAnimRafId = 0;
+    let _isSelectingWizardYear = false;
+
+    function releaseWizardTransitionLock() {
+      _isWizardTransitioning = false;
+      if (_wizTransitionTimer) {
+        clearTimeout(_wizTransitionTimer);
+        _wizTransitionTimer = null;
+      }
+      const yearGrid = document.getElementById("wizardYearGrid");
+      if (yearGrid && yearGrid.style) yearGrid.style.pointerEvents = "";
+      [1, 2, 3, 4].forEach(n => {
+        const el = document.getElementById("addCarStep" + n);
+        if (el && el.style) el.style.pointerEvents = "";
+      });
+    }
 
     export function resetAddCarWizard() {
+      if (_wizAnimRafId && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(_wizAnimRafId);
+        _wizAnimRafId = 0;
+      }
+      _isSelectingWizardYear = false;
+      releaseWizardTransitionLock();
       addCarWizardState = { step: 1, brand: "", model: null, year: null, fuelType: "가솔린", seg: "ALL", resolvedKey: "" };
       const nameInp = document.getElementById("newCarNameInput");
       const vinInp = document.getElementById("newCarVinInput");
@@ -528,10 +556,12 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
     export function quickPickWizardModel(brandName, modelIdx) {
       addCarWizardState.brand = brandName;
       ["Hyundai", "Kia", "Genesis"].forEach(k => {
-        document.getElementById("brandBtn" + k)?.classList.remove("selected");
+        const b = document.getElementById("brandBtn" + k);
+        if (b) b.classList.remove("selected");
       });
       const idMap = { "현대": "brandBtnHyundai", "기아": "brandBtnKia", "제네시스": "brandBtnGenesis" };
-      document.getElementById(idMap[brandName])?.classList.add("selected");
+      const pickedBrandBtn = document.getElementById(idMap[brandName]);
+      if (pickedBrandBtn) pickedBrandBtn.classList.add("selected");
       renderWizardModelGrid(brandName, "", "ALL");
       selectWizardModel(brandName, modelIdx);
     }
@@ -545,7 +575,8 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
 
     export function selectWizardSegment(seg) {
       syncWizardSegmentChips(seg || "ALL");
-      const q = document.getElementById("wizardModelSearchInput")?.value || "";
+      const searchInp = document.getElementById("wizardModelSearchInput");
+      const q = searchInp ? searchInp.value : "";
       if (addCarWizardState.brand) {
         renderWizardModelGrid(addCarWizardState.brand, q, addCarWizardState.seg);
       }
@@ -564,18 +595,38 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         showToast("먼저 연식을 선택해 주세요");
         return;
       }
+      if (_wizAnimRafId && typeof cancelAnimationFrame === "function") {
+        cancelAnimationFrame(_wizAnimRafId);
+        _wizAnimRafId = 0;
+      }
+      if (_wizTransitionTimer) {
+        clearTimeout(_wizTransitionTimer);
+        _wizTransitionTimer = null;
+      }
       const prevStep = Number(addCarWizardState.step) || 1;
+      const isStepChange = stepNum !== prevStep;
       addCarWizardState.step = stepNum;
+      if (isStepChange) {
+        _isWizardTransitioning = true;
+        const yearGrid = document.getElementById("wizardYearGrid");
+        if (yearGrid && yearGrid.style) yearGrid.style.pointerEvents = "none";
+      } else {
+        releaseWizardTransitionLock();
+      }
       [1, 2, 3, 4].forEach(n => {
         const el = document.getElementById("addCarStep" + n);
         const pill = document.getElementById("wizPill" + n);
         if (el) {
           el.classList.remove("wiz-anim-next", "wiz-anim-prev");
           el.style.display = (n === stepNum) ? "flex" : "none";
-          if (n === stepNum && stepNum !== prevStep) {
+          if (el.style) el.style.pointerEvents = isStepChange ? "none" : "";
+          if (n === stepNum && isStepChange) {
             const animCls = stepNum > prevStep ? "wiz-anim-next" : "wiz-anim-prev";
             if (typeof requestAnimationFrame === "function") {
-              requestAnimationFrame(() => el.classList.add(animCls));
+              _wizAnimRafId = requestAnimationFrame(() => {
+                _wizAnimRafId = 0;
+                el.classList.add(animCls);
+              });
             } else {
               el.classList.add(animCls);
             }
@@ -587,6 +638,9 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
           else if (n < stepNum) pill.classList.add("done");
         }
       });
+      if (isStepChange) {
+        _wizTransitionTimer = setTimeout(releaseWizardTransitionLock, 280);
+      }
       if (stepNum !== prevStep && typeof document.querySelector === "function") {
         const fpBody = document.querySelector("#fullPageWindow .fullpage-window-body");
         if (fpBody) fpBody.scrollTop = 0;
@@ -652,7 +706,8 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         if (btn) btn.classList.remove("selected");
       });
       const idMap = { "현대": "brandBtnHyundai", "기아": "brandBtnKia", "제네시스": "brandBtnGenesis" };
-      document.getElementById(idMap[brandName])?.classList.add("selected");
+      const selBrandBtn = document.getElementById(idMap[brandName]);
+      if (selBrandBtn) selBrandBtn.classList.add("selected");
 
       const searchInp = document.getElementById("wizardModelSearchInput");
       if (searchInp) searchInp.value = "";
@@ -692,49 +747,62 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
     }
 
     export function selectWizardYear(yearNum) {
+      if (_isSelectingWizardYear) return;
+      if (_isWizardTransitioning && addCarWizardState.step === 4) return;
       const currentYear = new Date().getFullYear();
       if (Number(yearNum) > currentYear) {
         showToast("아직 출시되지 않은 예정 연식은 선택할 수 없어요");
         return;
       }
-      addCarWizardState.year = yearNum;
-      const m = addCarWizardState.model;
-      const cleanModelName = m ? m.name.split("(")[0].trim() : "";
-      const nameInp = document.getElementById("newCarNameInput");
-      const vinInp = document.getElementById("newCarVinInput");
-      const summaryEl = document.getElementById("wizardSelectedSummaryText");
-      const resolvedGen = resolvePresetKeyByModelAndYear(m ? m.key : "", m ? m.name : "", yearNum, cleanModelName);
-      addCarWizardState.resolvedKey = resolvedGen.key;
-      const genSuffix = resolvedGen.gen && !cleanModelName.toUpperCase().includes(resolvedGen.gen.toUpperCase()) ? ` ${resolvedGen.gen}` : "";
-      if (nameInp) {
-        nameInp.value = `${addCarWizardState.brand} ${cleanModelName}${genSuffix} (${yearNum}년형)`;
-      }
-      if (summaryEl) {
-        summaryEl.textContent = `${addCarWizardState.brand} · ${cleanModelName}${genSuffix} · ${yearNum}년형`;
-      }
-      // 차대번호는 절대 자동 생성하지 않고 빈칸 유지 (사용자가 직접 입력)
-      if (vinInp) {
-        vinInp.value = "";
-      }
-      onWizardVinInput("");
+      _isSelectingWizardYear = true;
+      try {
+        addCarWizardState.year = yearNum;
+        const m = addCarWizardState.model;
+        const cleanModelName = m ? m.name.split("(")[0].trim() : "";
+        const nameInp = document.getElementById("newCarNameInput");
+        const vinInp = document.getElementById("newCarVinInput");
+        const summaryEl = document.getElementById("wizardSelectedSummaryText");
+        const resolvedGen = resolvePresetKeyByModelAndYear(m ? m.key : "", m ? m.name : "", yearNum, cleanModelName);
+        addCarWizardState.resolvedKey = resolvedGen.key;
+        const genSuffix = resolvedGen.gen && !cleanModelName.toUpperCase().includes(resolvedGen.gen.toUpperCase()) ? ` ${resolvedGen.gen}` : "";
+        if (nameInp) {
+          nameInp.value = `${addCarWizardState.brand} ${cleanModelName}${genSuffix} (${yearNum}년형)`;
+        }
+        if (summaryEl) {
+          summaryEl.textContent = `${addCarWizardState.brand} · ${cleanModelName}${genSuffix} · ${yearNum}년형`;
+        }
+        if (vinInp) {
+          vinInp.value = "";
+        }
+        onWizardVinInput("");
 
-      // 국내 실차 사양 기반 기본 연료 추정 (4단계에서 1탭 변경 가능)
-      const mName = m ? m.name : "";
-      const yr = Number(yearNum) || 0;
-      let guessedFuel = "가솔린";
-      if (/아이오닉\s*[569]|EV3|EV4|EV5|EV6|EV9|GV60|일렉트릭|레이 EV|전동화|ST1|PV5|넥쏘/.test(mName)) {
-        guessedFuel = "전기차";
-      } else if (/니로|아이오닉\s*\(하이브리드/.test(mName) || (mName.includes("카니발") && yr >= 2024)) {
-        guessedFuel = "하이브리드";
-      } else if (
-        /모하비|베라크루즈|맥스크루즈|그랜드 스타렉스/.test(mName) ||
-        (mName.includes("카니발") && yr > 0 && yr <= 2023) ||
-        (/포터|봉고/.test(mName) && yr > 0 && yr <= 2023)
-      ) {
-        guessedFuel = "디젤";
+        const mName = m ? m.name : "";
+        const yr = Number(yearNum) || 0;
+        let guessedFuel = "가솔린";
+        if (/아이오닉\s*[569]|EV3|EV4|EV5|EV6|EV9|GV60|일렉트릭|레이 EV|전동화|ST1|PV5|넥쏘/.test(mName)) {
+          guessedFuel = "전기차";
+        } else if (/니로|아이오닉\s*\(하이브리드/.test(mName) || (mName.includes("카니발") && yr >= 2024)) {
+          guessedFuel = "하이브리드";
+        } else if (
+          /모하비|베라크루즈|맥스크루즈|그랜드 스타렉스/.test(mName) ||
+          (mName.includes("카니발") && yr > 0 && yr <= 2023) ||
+          (/포터|봉고/.test(mName) && yr > 0 && yr <= 2023)
+        ) {
+          guessedFuel = "디젤";
+        }
+        selectWizardFuelType(guessedFuel);
+        goAddCarWizardStep(4);
+      } catch (err) {
+        releaseWizardTransitionLock();
+        try {
+          if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.logWebError === "function") {
+            const msg = err && err.stack ? err.stack : (err && err.message ? err.message : String(err));
+            window.AndroidBridge.logWebError("wizard:selectYear", msg);
+          }
+        } catch (_ignored) {}
+      } finally {
+        _isSelectingWizardYear = false;
       }
-      selectWizardFuelType(guessedFuel);
-      goAddCarWizardStep(4);
     }
 
     export function onWizardVinInput(rawVal) {
@@ -787,9 +855,12 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       if (matchedCar) {
         selectMyCar(matchedCar.id);
       } else {
-        const vdsDesc = document.getElementById("segVdsDesc")?.textContent || "세부 사양 · WPC 확인";
-        const yearDesc = document.getElementById("segYearDesc")?.textContent || "미입력";
-        const plantDesc = document.getElementById("segPlantDesc")?.textContent || "미입력";
+        const segVdsEl = document.getElementById("segVdsDesc");
+        const segYearEl = document.getElementById("segYearDesc");
+        const segPlantEl = document.getElementById("segPlantDesc");
+        const vdsDesc = (segVdsEl && segVdsEl.textContent) || "세부 사양 · WPC 확인";
+        const yearDesc = (segYearEl && segYearEl.textContent) || "미입력";
+        const plantDesc = (segPlantEl && segPlantEl.textContent) || "미입력";
         const inferredPreset = inferPresetKeyFromVin(raw, vdsDesc);
         store.currentPresetKey = inferredPreset;
 
@@ -1003,8 +1074,10 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
 
     export function registerNewVehicle() {
       if (_isRegisteringVehicle) return;
-      const nameVal = (document.getElementById("newCarNameInput")?.value || "").trim();
-      const vinVal = (document.getElementById("newCarVinInput")?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const newNameInp = document.getElementById("newCarNameInput");
+      const newVinInp = document.getElementById("newCarVinInput");
+      const nameVal = (newNameInp ? newNameInp.value : "").trim();
+      const vinVal = (newVinInp ? newVinInp.value : "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 
       if (!nameVal) {
         showToast("차량 이름을 입력해 주세요");
@@ -1096,7 +1169,8 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       store.pendingPostAddCarId = null;
       const car = store.myCars.find(c => c.id === targetId) || getActiveCarObj();
 
-      const kmRaw = document.getElementById("postAddCarKmInput")?.value || "";
+      const postKmInp = document.getElementById("postAddCarKmInput");
+      const kmRaw = postKmInp ? postKmInp.value : "";
       const kmDigits = String(kmRaw).replace(/[^0-9]/g, "");
       const kmNum = kmDigits ? clampKmValue(kmDigits) : 0;
       if (car && kmNum > 0) {

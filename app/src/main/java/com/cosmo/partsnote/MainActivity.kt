@@ -607,6 +607,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        Log.w("PartsNoteActivity", "onTrimMemory level=$level")
+        try {
+            applicationContext.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit {
+                putInt("lastTrimMemoryLevel", level)
+                putLong("lastTrimMemoryAt", System.currentTimeMillis())
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
     override fun onDestroy() {
         mainHandler.removeCallbacks(splashTimeoutRunnable)
         globalLayoutListener?.let { listener ->

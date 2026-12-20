@@ -338,14 +338,20 @@ import { selectMyCar } from "./vin_and_garage.js";
 
     export function saveLedgerAddModal() {
       const car = getActiveCarObj();
-      const dateStr = (document.getElementById("ledgerAddDateInput")?.value || "").trim() || getLocalTodayIso();
-      const rawCost = parseInt(document.getElementById("ledgerAddCostInput")?.value || "0", 10) || 0;
-      const rawKm = parseInt(document.getElementById("ledgerAddKmInput")?.value || "0", 10) || 0;
+      const dateInp = document.getElementById("ledgerAddDateInput");
+      const costInp = document.getElementById("ledgerAddCostInput");
+      const kmInp = document.getElementById("ledgerAddKmInput");
+      const titleInp = document.getElementById("ledgerAddTitleInput");
+      const placeInp = document.getElementById("ledgerAddPlaceInput");
+      const memoInp = document.getElementById("ledgerAddMemoInput");
+      const dateStr = (dateInp ? dateInp.value : "").trim() || getLocalTodayIso();
+      const rawCost = parseInt((costInp ? costInp.value : "") || "0", 10) || 0;
+      const rawKm = parseInt((kmInp ? kmInp.value : "") || "0", 10) || 0;
       const costNum = clampCostValue(rawCost);
-      const titleVal = (document.getElementById("ledgerAddTitleInput")?.value || "").trim();
-      const placeVal = (document.getElementById("ledgerAddPlaceInput")?.value || "").trim();
+      const titleVal = (titleInp ? titleInp.value : "").trim();
+      const placeVal = (placeInp ? placeInp.value : "").trim();
       const kmNum = clampKmValue(rawKm);
-      const memoVal = (document.getElementById("ledgerAddMemoInput")?.value || "").trim();
+      const memoVal = (memoInp ? memoInp.value : "").trim();
       const wasClamped = rawCost > MAX_COST_VALUE || rawKm > MAX_KM_VALUE;
 
       if (!titleVal) {
@@ -626,7 +632,8 @@ import { selectMyCar } from "./vin_and_garage.js";
     export function buildHistoryLedgerCardHtml(e) {
       const badgeCls = e.cat.toLowerCase();
       const isFromMaint = e.source === "MAINT_PERIODIC" || e.source === "MAINT_NP";
-      const detailDataAttrs = `data-source="${escapeHtmlSafe(e.source || '')}" data-car-id="${escapeHtmlSafe(e.carId || '')}" data-key="${escapeHtmlSafe(e.itemKey || '')}" data-idx="${e.logIdx ?? -1}" data-log-id="${escapeHtmlSafe(e.logId || '')}" data-raw-id="${escapeHtmlSafe(e.rawId || '')}"`;
+      const safeLogIdx = e.logIdx != null ? e.logIdx : -1;
+      const detailDataAttrs = `data-source="${escapeHtmlSafe(e.source || '')}" data-car-id="${escapeHtmlSafe(e.carId || '')}" data-key="${escapeHtmlSafe(e.itemKey || '')}" data-idx="${safeLogIdx}" data-log-id="${escapeHtmlSafe(e.logId || '')}" data-raw-id="${escapeHtmlSafe(e.rawId || '')}"`;
       return `
         <div class="mp-part-card" role="button" tabindex="0" data-action="openLedgerEntryDetailModal" ${detailDataAttrs} style="margin-bottom:10px; cursor:pointer;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
@@ -849,12 +856,14 @@ import { selectMyCar } from "./vin_and_garage.js";
         if (memoInput) memoInput.value = rec.memo || "";
       }
 
-      document.getElementById("ledgerEntryDetailModal")?.classList.add("open");
+      const detailModalEl = document.getElementById("ledgerEntryDetailModal");
+      if (detailModalEl) detailModalEl.classList.add("open");
     }
 
     export function closeLedgerEntryDetailModal() {
       activeLedgerDetailTarget = null;
-      document.getElementById("ledgerEntryDetailModal")?.classList.remove("open");
+      const detailModalEl = document.getElementById("ledgerEntryDetailModal");
+      if (detailModalEl) detailModalEl.classList.remove("open");
     }
 
     export function saveLedgerEntryDetailModal() {
@@ -873,16 +882,22 @@ import { selectMyCar } from "./vin_and_garage.js";
         return;
       }
 
-      const rawDate = (document.getElementById("ledgerDetailDateInput")?.value || "").trim();
+      const dDateInp = document.getElementById("ledgerDetailDateInput");
+      const dCostInp = document.getElementById("ledgerDetailCostInput");
+      const dKmInp = document.getElementById("ledgerDetailKmInput");
+      const dPlaceInp = document.getElementById("ledgerDetailPlaceInput");
+      const dMemoInp = document.getElementById("ledgerDetailMemoInput");
+      const dTitleInp = document.getElementById("ledgerDetailTitleInput");
+      const rawDate = (dDateInp ? dDateInp.value : "").trim();
       const prevDate = target.logObj ? target.logObj.date : (target.rec ? target.rec.date : "");
       const dateVal = isValidIsoDate(rawDate) ? rawDate : (prevDate || getLocalTodayIso());
-      const rawCost = parseInt(document.getElementById("ledgerDetailCostInput")?.value || "0", 10) || 0;
-      const rawKm = parseInt(document.getElementById("ledgerDetailKmInput")?.value || "0", 10) || 0;
+      const rawCost = parseInt((dCostInp ? dCostInp.value : "") || "0", 10) || 0;
+      const rawKm = parseInt((dKmInp ? dKmInp.value : "") || "0", 10) || 0;
       const costNum = clampCostValue(rawCost);
-      const placeVal = (document.getElementById("ledgerDetailPlaceInput")?.value || "").trim();
+      const placeVal = (dPlaceInp ? dPlaceInp.value : "").trim();
       const kmNum = clampKmValue(rawKm);
-      const memoVal = (document.getElementById("ledgerDetailMemoInput")?.value || "").trim();
-      const titleVal = (document.getElementById("ledgerDetailTitleInput")?.value || "").trim();
+      const memoVal = (dMemoInp ? dMemoInp.value : "").trim();
+      const titleVal = (dTitleInp ? dTitleInp.value : "").trim();
       const wasClamped = rawCost > MAX_COST_VALUE || rawKm > MAX_KM_VALUE;
       let migratedToWash = false;
 
@@ -894,8 +909,9 @@ import { selectMyCar } from "./vin_and_garage.js";
         target.logObj.memo = memoVal;
         target.rec.logs.sort(compareLogsDesc);
         target.rec.recorded = target.rec.logs.length > 0;
-        target.rec.lastDate = target.rec.logs[0]?.date || "";
-        target.rec.lastKm = Number.isFinite(Number(target.rec.logs[0]?.km)) ? Number(target.rec.logs[0].km) : 0;
+        const topLog = target.rec.logs[0];
+        target.rec.lastDate = topLog ? (topLog.date || "") : "";
+        target.rec.lastKm = (topLog && Number.isFinite(Number(topLog.km))) ? Number(topLog.km) : 0;
         updateCarOdometerIfHigher(target.car, kmNum);
       } else if (target.source === "MAINT_NP") {
         target.logObj.date = dateVal;

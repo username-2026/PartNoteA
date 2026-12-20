@@ -150,12 +150,12 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
 
         const mergedMaintRecords = Object.assign(
           {},
-          isPlainBackupObject(prevExistingCar?.maintRecords) ? prevExistingCar.maintRecords : {},
+          isPlainBackupObject(prevExistingCar ? prevExistingCar.maintRecords : null) ? prevExistingCar.maintRecords : {},
           sanitizeBackupMaintRecords(c.maintRecords)
         );
         const mergedNonPeriodicLogs = Object.assign(
           {},
-          isPlainBackupObject(prevExistingCar?.nonPeriodicLogs) ? prevExistingCar.nonPeriodicLogs : {},
+          isPlainBackupObject(prevExistingCar ? prevExistingCar.nonPeriodicLogs : null) ? prevExistingCar.nonPeriodicLogs : {},
           sanitizeBackupNonPeriodicLogs(c.nonPeriodicLogs)
         );
 
@@ -171,17 +171,17 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
           fuelType: safeFuel,
           currentKm: Math.max(clampBackupNum(c.currentKm, BACKUP_MAX_KM), prevExistingCar ? clampBackupNum(prevExistingCar.currentKm, BACKUP_MAX_KM) : 0),
           monthlyKmSnapshots: safeMonthlySnaps,
-          monthStartYm: safeMonthStartYm || prevExistingCar?.monthStartYm,
-          monthStartKm: safeMonthStartKm != null ? safeMonthStartKm : prevExistingCar?.monthStartKm,
-          tireSize: sanitizeStrField(c.tireSize, 24) || (prevExistingCar?.tireSize || ""),
-          tirePsi: sanitizeStrField(c.tirePsi, 16) || (prevExistingCar?.tirePsi || ""),
-          specs: specs || (prevExistingCar?.specs || ""),
-          detailSpecs: sanitizeBackupDetailSpecs(c.detailSpecs) || prevExistingCar?.detailSpecs,
+          monthStartYm: safeMonthStartYm || (prevExistingCar ? prevExistingCar.monthStartYm : undefined),
+          monthStartKm: safeMonthStartKm != null ? safeMonthStartKm : (prevExistingCar ? prevExistingCar.monthStartKm : undefined),
+          tireSize: sanitizeStrField(c.tireSize, 24) || (prevExistingCar && prevExistingCar.tireSize ? prevExistingCar.tireSize : ""),
+          tirePsi: sanitizeStrField(c.tirePsi, 16) || (prevExistingCar && prevExistingCar.tirePsi ? prevExistingCar.tirePsi : ""),
+          specs: specs || (prevExistingCar && prevExistingCar.specs ? prevExistingCar.specs : ""),
+          detailSpecs: sanitizeBackupDetailSpecs(c.detailSpecs) || (prevExistingCar ? prevExistingCar.detailSpecs : undefined),
           maintRecords: mergedMaintRecords,
           nonPeriodicLogs: mergedNonPeriodicLogs,
           hiddenMaintKeys: Array.isArray(c.hiddenMaintKeys)
             ? c.hiddenMaintKeys.slice(0, 40).map(k => sanitizeStrField(k, 40)).filter(Boolean)
-            : (prevExistingCar?.hiddenMaintKeys || [])
+            : (prevExistingCar && prevExistingCar.hiddenMaintKeys ? prevExistingCar.hiddenMaintKeys : [])
         };
         if (typeof ensureCarMaintAndSpecs === "function") ensureCarMaintAndSpecs(mergedCar);
         map.set(key, mergedCar);
@@ -502,12 +502,12 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
     }
 
     export function handleImportAppDataJson(event) {
-      const file = event?.target?.files?.[0];
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
       if (!file) return;
       if (file.size > 5 * 1024 * 1024) {
         pendingJsonImportKind = "backup";
         showToast("파일은 최대 5MB 이하만 불러올 수 있어요.");
-        if (event?.target) event.target.value = "";
+        if (event && event.target) event.target.value = "";
         return;
       }
       const reader = new FileReader();

@@ -171,12 +171,23 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       return null;
     }
 
+    function buildHomeCarRequiredBannerHtml() {
+      return `
+        <div class="home-car-required-banner" data-car-required-banner="1" role="status">
+          <span>차량을 먼저 등록해 주세요. 등록 후 주행거리 저장과 단축 버튼이 적용돼요.</span>
+          <button type="button" class="btn-mp-soft-blue" style="padding:6px 10px; min-height:32px; font-size:var(--text-xs); font-weight:800; flex-shrink:0;" data-action="openFullPage" data-screen="addcar">차량 등록 ›</button>
+        </div>
+      `;
+    }
+
     export function renderHomeKmDeltaBadge() {
       const wrap = document.getElementById("homeKmDeltaBadgeWrap");
       if (!wrap) return;
       const car = getActiveCarObj();
       if (!car) {
-        wrap.innerHTML = "";
+        if (typeof wrap.querySelector !== "function" || !wrap.querySelector('[data-car-required-banner="1"]')) {
+          wrap.innerHTML = buildHomeCarRequiredBannerHtml();
+        }
         return;
       }
       const inp = document.getElementById("homeCurrentKmInput");
@@ -227,42 +238,6 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       } catch (_e) {}
     }
 
-    function ensureBannerVisibleInTab(wrap) {
-      try {
-        if (!wrap || typeof wrap.closest !== "function" || typeof wrap.getBoundingClientRect !== "function") return;
-        const tabEl = wrap.closest(".tab-view");
-        if (!tabEl || typeof tabEl.getBoundingClientRect !== "function") return;
-        const tabRect = tabEl.getBoundingClientRect();
-        const wrapRect = wrap.getBoundingClientRect();
-        const imeRaw = document.documentElement && document.documentElement.style ? document.documentElement.style.getPropertyValue("--ime-inset") : "0";
-        const imePx = parseInt(imeRaw || "0", 10) || 0;
-        const winH = (typeof window !== "undefined" && window.innerHeight) ? window.innerHeight : tabRect.bottom;
-        const safeBottom = Math.min(tabRect.bottom, winH - imePx) - 16;
-        if (wrapRect.height > 0 && wrapRect.bottom > safeBottom) {
-          const nextTop = Math.max(0, (tabEl.scrollTop || 0) + (wrapRect.bottom - safeBottom));
-          if (typeof tabEl.scrollTo === "function") tabEl.scrollTo({ top: nextTop, behavior: "auto" });
-          else tabEl.scrollTop = nextTop;
-        }
-      } catch (_e) {}
-    }
-
-    function renderHomeCarRequiredNotice(wrapId) {
-      const wrap = document.getElementById(wrapId);
-      if (!wrap) return;
-      wrap.innerHTML = `
-        <div class="home-car-required-banner" role="alert">
-          <span>먼저 차량을 등록해 주세요</span>
-          <button type="button" class="btn-mp-soft-blue" style="padding:6px 10px; min-height:32px; font-size:var(--text-xs); font-weight:800; flex-shrink:0;" data-action="openFullPage" data-screen="addcar">차량 등록 ›</button>
-        </div>
-      `;
-      if (typeof requestAnimationFrame === "function") {
-        requestAnimationFrame(() => ensureBannerVisibleInTab(wrap));
-      }
-      if (typeof setTimeout === "function") {
-        setTimeout(() => ensureBannerVisibleInTab(wrap), 180);
-      }
-    }
-
     function clearHomeTireNotice() {
       const wrap = document.getElementById("homeTireNoticeWrap");
       if (wrap) wrap.innerHTML = "";
@@ -272,16 +247,17 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       const car = getActiveCarObj();
       if (!car) {
         blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
-        renderHomeCarRequiredNotice("homeKmDeltaBadgeWrap");
+        renderHomeKmDeltaBadge();
         showToast("먼저 차량을 등록해 주세요");
         return false;
       }
       const inp = document.getElementById("homeCurrentKmInput");
-      const rawVal = parseInt(inp ? inp.value : "0", 10);
-      if (isNaN(rawVal) || rawVal < 0) {
+      const rawStr = inp ? String(inp.value || "").trim() : "";
+      if (!rawStr || !/^\d+$/.test(rawStr)) {
         showToast("올바른 주행거리(km)를 입력해 주세요");
         return false;
       }
+      const rawVal = parseInt(rawStr, 10);
       const val = clampKmValue(rawVal);
       if (inp && rawVal > MAX_KM_VALUE) inp.value = val;
       const deltaBeforeSave = computeKmMonthDelta(car, val);
@@ -303,7 +279,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       const car = getActiveCarObj();
       if (!car) {
         blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
-        renderHomeCarRequiredNotice("homeKmDeltaBadgeWrap");
+        renderHomeKmDeltaBadge();
         showToast("먼저 차량을 등록해 주세요");
         return false;
       }
@@ -329,7 +305,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       const car = getActiveCarObj();
       if (!car) {
         blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
-        renderHomeCarRequiredNotice("homeTireNoticeWrap");
+        clearHomeTireNotice();
         showToast("먼저 차량을 등록해 주세요");
         return false;
       }
@@ -1120,9 +1096,12 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
 
       const newLastKm = clampKmValue(document.getElementById("maintEditLastKm").value);
       const newLastDate = document.getElementById("maintEditLastDate").value || getLocalTodayIso();
-      const newPlace = (document.getElementById("maintEditPlaceInput")?.value || "").trim() || "정비 기록";
-      const newCost = clampCostValue(document.getElementById("maintEditCostInput")?.value);
-      const newMemo = (document.getElementById("maintEditMemoInput")?.value || "").trim();
+      const placeInp = document.getElementById("maintEditPlaceInput");
+      const costInp = document.getElementById("maintEditCostInput");
+      const memoInp = document.getElementById("maintEditMemoInput");
+      const newPlace = (placeInp ? placeInp.value : "").trim() || "정비 기록";
+      const newCost = clampCostValue(costInp ? costInp.value : "0");
+      const newMemo = (memoInp ? memoInp.value : "").trim();
 
       const prevLogs = (car.maintRecords[key] && Array.isArray(car.maintRecords[key].logs))
         ? [...car.maintRecords[key].logs]
@@ -1152,8 +1131,8 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       car.maintRecords[key] = {
         recorded: true,
         logs: prevLogs,
-        lastKm: Number.isFinite(Number(latest?.km)) ? Number(latest.km) : newLastKm,
-        lastDate: latest?.date || newLastDate,
+        lastKm: (latest && Number.isFinite(Number(latest.km))) ? Number(latest.km) : newLastKm,
+        lastDate: (latest && latest.date) ? latest.date : newLastDate,
         intervalKm: Math.max(1000, parseInt(document.getElementById("maintEditIntervalKm").value || String(def.defaultKm), 10) || def.defaultKm),
         intervalMonths: Math.max(1, parseInt(document.getElementById("maintEditIntervalMonths").value || String(def.defaultMonths), 10) || def.defaultMonths)
       };
