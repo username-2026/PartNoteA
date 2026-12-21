@@ -412,6 +412,7 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
     let _currentImeInsetPx = 0;
     let _kbScrollTimer = null;
     let _kbScrollFollowTimer = null;
+    let _kbScrollFinalTimer = null;
     let _baselineViewportHeight = (typeof window !== "undefined" ? (window.innerHeight || 0) : 0);
 
     export function isKeyboardTextInput(el) {
@@ -452,6 +453,10 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
           clearTimeout(_kbScrollFollowTimer);
           _kbScrollFollowTimer = null;
         }
+        if (_kbScrollFinalTimer) {
+          clearTimeout(_kbScrollFinalTimer);
+          _kbScrollFinalTimer = null;
+        }
         if (
           wasOpen &&
           typeof document !== "undefined" &&
@@ -477,7 +482,7 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
     function applyScrollPosition(scrollParent, targetTop) {
       if (typeof scrollParent.scrollTo === "function") {
         try {
-          scrollParent.scrollTo({ top: targetTop, behavior: "smooth" });
+          scrollParent.scrollTo({ top: targetTop, behavior: "auto" });
           return;
         } catch (_e) {}
       }
@@ -505,9 +510,27 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
           );
           const visibleTop = parentRect.top + 12;
           const winH = (typeof window !== "undefined" && window.innerHeight) ? window.innerHeight : parentRect.bottom;
-          const visibleBottom = isSheetBody
-            ? (parentRect.bottom - 16)
-            : (Math.min(parentRect.bottom, winH - _currentImeInsetPx) - 20);
+          let visibleBottom;
+          if (immediate) {
+            visibleBottom = isSheetBody
+              ? (parentRect.bottom - 16)
+              : (Math.min(parentRect.bottom, winH - _currentImeInsetPx) - 20);
+          } else {
+            const vvH = (typeof window !== "undefined" && window.visualViewport && window.visualViewport.height)
+              ? Math.round(window.visualViewport.height)
+              : winH;
+            const imeFloor = _currentImeInsetPx > 0 ? Math.min(winH - _currentImeInsetPx, vvH) : vvH;
+            let stickyActionsH = 0;
+            if (isSheetBody && _currentImeOpen && typeof scrollParent.querySelector === "function") {
+              const actEl = scrollParent.querySelector(".mpc-center-popup-actions");
+              if (actEl && typeof actEl.getBoundingClientRect === "function") {
+                stickyActionsH = Math.round(actEl.getBoundingClientRect().height || 0);
+              }
+            }
+            visibleBottom = isSheetBody
+              ? (parentRect.bottom - Math.max(16, stickyActionsH + 12))
+              : (Math.min(parentRect.bottom, imeFloor) - 44);
+          }
 
           if (visibleBottom <= visibleTop) return;
 
@@ -533,8 +556,10 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
       }
       if (_kbScrollTimer) clearTimeout(_kbScrollTimer);
       if (_kbScrollFollowTimer) clearTimeout(_kbScrollFollowTimer);
+      if (_kbScrollFinalTimer) clearTimeout(_kbScrollFinalTimer);
       _kbScrollTimer = setTimeout(adjustScroll, 80);
-      _kbScrollFollowTimer = setTimeout(adjustScroll, 240);
+      _kbScrollFollowTimer = setTimeout(adjustScroll, 220);
+      _kbScrollFinalTimer = setTimeout(adjustScroll, 360);
     }
 
     if (typeof window !== "undefined" && window.visualViewport && typeof window.visualViewport.addEventListener === "function") {

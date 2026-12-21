@@ -16,6 +16,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * WebView <-> Android 네이티브 @JavascriptInterface 브릿지
@@ -332,6 +334,7 @@ class WebAppBridge(
             val safeSrc = source.trim().take(60)
             val safeMsg = message.trim().take(400)
             Log.e("PartsNoteJsError", "[$safeSrc] $safeMsg")
+            Log.e("PartsNoteDiag", "web_error[$safeSrc] $safeMsg")
             activity.applicationContext
                 .getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE)
                 .edit {
@@ -340,6 +343,66 @@ class WebAppBridge(
                     putString("lastJsErrorMsg", safeMsg)
                 }
         } catch (_: Exception) {
+        }
+    }
+
+    @JavascriptInterface
+    fun logLifecycleBreadcrumb(step: String) {
+        try {
+            val safeStep = step.trim().take(80)
+            if (safeStep.isEmpty()) return
+            Log.w("PartsNoteDiag", "web_step=$safeStep")
+            activity.applicationContext
+                .getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE)
+                .edit {
+                    putString("lastWebStep", safeStep)
+                    putLong("lastWebStepAt", System.currentTimeMillis())
+                }
+        } catch (_: Exception) {
+        }
+    }
+
+    @JavascriptInterface
+    fun saveCriticalStateSync(carsJson: String, activeCarId: String): Boolean {
+        return try {
+            val safeJson = carsJson.trim()
+            if (safeJson.isEmpty() || safeJson.length > 512 * 1024) return false
+            val parsedCars = JSONArray(safeJson)
+            val safeActiveId = activeCarId.trim().take(80)
+            val prefs = activity.applicationContext.getSharedPreferences(
+                "partsnote_critical_state",
+                Context.MODE_PRIVATE
+            )
+            prefs.edit(commit = true) {
+                putString("myCarsJson", parsedCars.toString())
+                putString("activeCarId", safeActiveId)
+                putLong("savedAt", System.currentTimeMillis())
+            }
+            Log.w("PartsNoteDiag", "critical_state_saved count=${parsedCars.length()}")
+            true
+        } catch (e: Exception) {
+            Log.e("PartsNoteDiag", "saveCriticalStateSync failed", e)
+            false
+        }
+    }
+
+    @JavascriptInterface
+    fun loadCriticalStateSync(): String {
+        return try {
+            val prefs = activity.applicationContext.getSharedPreferences(
+                "partsnote_critical_state",
+                Context.MODE_PRIVATE
+            )
+            val carsRaw = prefs.getString("myCarsJson", "") ?: ""
+            if (carsRaw.isEmpty()) return ""
+            val activeId = prefs.getString("activeCarId", "") ?: ""
+            JSONObject().apply {
+                put("myCars", JSONArray(carsRaw))
+                put("activeCarId", activeId)
+            }.toString()
+        } catch (e: Exception) {
+            Log.e("PartsNoteDiag", "loadCriticalStateSync failed", e)
+            ""
         }
     }
 }

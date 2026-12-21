@@ -182,15 +182,17 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
 
     export function renderHomeKmDeltaBadge() {
       const wrap = document.getElementById("homeKmDeltaBadgeWrap");
-      if (!wrap) return;
+      const inp = document.getElementById("homeCurrentKmInput");
       const car = getActiveCarObj();
       if (!car) {
+        if (inp) store.pendingUnregisteredKm = String(inp.value || "").replace(/[^0-9]/g, "");
+        if (!wrap) return;
         if (typeof wrap.querySelector !== "function" || !wrap.querySelector('[data-car-required-banner="1"]')) {
           wrap.innerHTML = buildHomeCarRequiredBannerHtml();
         }
         return;
       }
-      const inp = document.getElementById("homeCurrentKmInput");
+      if (!wrap) return;
       const rawVal = inp && inp.value !== "" ? parseInt(inp.value, 10) : Number(car.currentKm || 0);
       const info = computeKmMonthDelta(car, rawVal);
       if (!info) {
@@ -245,13 +247,14 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
 
     export function saveHomeKmValue() {
       const car = getActiveCarObj();
+      const inp = document.getElementById("homeCurrentKmInput");
       if (!car) {
+        if (inp) store.pendingUnregisteredKm = String(inp.value || "").replace(/[^0-9]/g, "");
         blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
         renderHomeKmDeltaBadge();
         showToast("먼저 차량을 등록해 주세요");
         return false;
       }
-      const inp = document.getElementById("homeCurrentKmInput");
       const rawStr = inp ? String(inp.value || "").trim() : "";
       if (!rawStr || !/^\d+$/.test(rawStr)) {
         showToast("올바른 주행거리(km)를 입력해 주세요");
@@ -263,6 +266,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       const deltaBeforeSave = computeKmMonthDelta(car, val);
       recordMonthlyKmSnapshot(car, val);
       car.currentKm = val;
+      store.pendingUnregisteredKm = "";
       persistAllStateToStorage();
       updateAllViews();
       syncMaintKmLabelImmediately(val);
@@ -322,13 +326,25 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       return true;
     }
 
+    function syncQuickKmChipsState(hasCar) {
+      if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
+      const chips = document.querySelectorAll(".km-quick-chips .km-chip-btn");
+      if (chips && typeof chips.forEach === "function") {
+        chips.forEach(btn => {
+          if (btn.classList) btn.classList.toggle("is-unreg-chip", !hasCar);
+          if (typeof btn.setAttribute === "function") btn.setAttribute("aria-disabled", hasCar ? "false" : "true");
+        });
+      }
+    }
+
     export function renderHomeSpecsAndKm() {
       const car = getActiveCarObj();
+      syncQuickKmChipsState(Boolean(car));
       if (!car) {
         const kmInp = document.getElementById("homeCurrentKmInput");
         const tireInp = document.getElementById("homeTireSizeInput");
         const psiInp = document.getElementById("homeTirePsiInput");
-        if (kmInp) kmInp.value = "";
+        if (kmInp) kmInp.value = store.pendingUnregisteredKm ? String(store.pendingUnregisteredKm) : "";
         renderHomeKmDeltaBadge();
         if (tireInp) tireInp.value = "";
         if (psiInp) psiInp.value = "";

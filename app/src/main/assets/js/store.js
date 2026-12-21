@@ -33,6 +33,7 @@ export const store = {
   partsData: [...INITIAL_PARTS],
   catalogDisplayLimit: 40,
   pendingPostAddCarId: null,
+  pendingUnregisteredKm: "",
 
   // 2. 내 정비 세트 · 개선품 사전 · 대리점 장바구니
   IMPROVED_RELATIONS_DB: {},

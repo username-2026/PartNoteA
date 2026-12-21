@@ -8,10 +8,19 @@ import { getActiveCarObj, MAINT_CATALOG_ITEMS } from "./maint_catalog.js";
 import { openMaintDetailScreen } from "./maint_detail.js";
 import { mountAppModalsShell } from "./modals_shell.js";
 import { handleLeftToRightBackGesture, initKeepScreenAwakeWatchers, setupLeftToRightSwipeBackGesture } from "./navigation.js";
+import { store } from "./store.js";
 import { onNativeClipboardText } from "./tab_sets.js";
-import { flushPersistAllState, loadPersistedStateFromStorage } from "./utils_common.js";
+import { flushPersistAllState, loadPersistedStateFromStorage, safeLoadJson } from "./utils_common.js";
 import { updateAllViews } from "./view_sync.js";
 import { selectMyCar } from "./vin_and_garage.js";
+
+try {
+  const preSettings = safeLoadJson("mp_prod_v2_appSettings", null);
+  if (preSettings && typeof preSettings === "object" && preSettings.themeMode) {
+    store.appSettings.themeMode = preSettings.themeMode;
+  }
+  applyAppThemeMode();
+} catch (_e) {}
 
 function dismissSplashOverlaySafely() {
   const splash = document.getElementById("splashDoorOverlay");

@@ -6,7 +6,7 @@ import { applyAppThemeMode, refreshInquiryScreenInfo, renderOssLicensesList, syn
 import { renderHistoryCalendarAndList } from "./ledger_calendar.js";
 import { stopRealCameraScan } from "./scanner.js";
 import { store } from "./store.js";
-import { renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
+import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
 
     let _drawerCloseTimer = null;
     let _fullPageCloseTimer = null;
@@ -252,7 +252,7 @@ import { renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
       if (screenKey === "mycars") {
         renderSavedCarsList();
       } else if (screenKey === "addcar") {
-        resetAddCarWizard();
+        if (!isAddCarWizardPristine()) resetAddCarWizard();
       } else if (screenKey === "history") {
         renderHistoryCalendarAndList();
       } else if (screenKey === "settings") {
@@ -332,8 +332,11 @@ import { renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
         const el = document.getElementById(id);
         if (el && el.classList.contains("open")) {
           if (id === "barcodeModal") stopRealCameraScan();
-          if (id === "postAddCarSetupModal") store.pendingPostAddCarId = null;
           el.classList.remove("open");
+          if (id === "postAddCarSetupModal") {
+            store.pendingPostAddCarId = null;
+            resetAddCarWizard();
+          }
           return true;
         }
       }
@@ -931,7 +934,10 @@ import { renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
       }
       if (event && event.target && event.target.id === modalId) {
         if (modalId === "barcodeModal") stopRealCameraScan();
-        if (modalId === "postAddCarSetupModal") store.pendingPostAddCarId = null;
         event.target.classList.remove("open");
+        if (modalId === "postAddCarSetupModal") {
+          store.pendingPostAddCarId = null;
+          resetAddCarWizard();
+        }
       }
     }

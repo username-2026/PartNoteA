@@ -1,4 +1,68 @@
-/* 파츠노트 다크모드 (html[data-theme="dark"]) 3계층 시맨틱 토큰 & 선별 오버라이드 */
+/* 파츠노트 다크모드 (html[data-theme="dark"] & 첫 프레임 OS 다크모드 즉시 대응) */
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-canvas: #090B10;
+    --surface-card: #181B24;
+    --surface-subtle: #12141B;
+    --surface-tile: #232734;
+    --surface-chrome: #090B10;
+    --surface-bottom-bar: #181B24;
+    --surface-input: #232734;
+    --surface-elevated: #212531;
+    --text-primary: #F8FAFC;
+    --text-secondary: #D1D5DB;
+    --text-muted: #9CA3AF;
+    --border-subtle: rgba(255, 255, 255, 0.1);
+    --border-card: rgba(255, 255, 255, 0.14);
+    --border-default: rgba(255, 255, 255, 0.16);
+    --border-strong: rgba(255, 255, 255, 0.22);
+    --border-input: rgba(203, 213, 225, 0.44);
+    --accent-primary: #2E6BFF;
+    --accent-primary-dark: #8AB0FF;
+    --accent-primary-soft: rgba(30, 94, 255, 0.2);
+    --accent-success: #34D399;
+    --accent-success-soft: rgba(16, 185, 129, 0.16);
+    --accent-warning: #FBBF24;
+    --accent-warning-soft: rgba(245, 158, 11, 0.16);
+    --accent-danger: #FB7185;
+    --accent-danger-soft: rgba(244, 63, 94, 0.16);
+    --mp-bg: var(--surface-canvas);
+    --mp-surface: var(--surface-card);
+    --mp-grey-50: #16181F;
+    --mp-grey-100: #1E212A;
+    --mp-grey-200: #2A2E39;
+    --mp-grey-300: #334155;
+    --mp-grey-400: #A3B3C6;
+    --mp-grey-500: #A3B3C6;
+    --mp-grey-600: #CBD5E1;
+    --mp-grey-700: #E2E8F0;
+    --mp-grey-800: #F1F5F9;
+    --mp-grey-900: #F8FAFC;
+    --mp-blue: var(--accent-primary);
+    --mp-blue-dark: var(--accent-primary-dark);
+    --mp-blue-light: var(--accent-primary-soft);
+    --mp-green: var(--accent-success);
+    --mp-green-bg: var(--accent-success-soft);
+    --mp-red: var(--accent-danger);
+    --mp-red-bg: var(--accent-danger-soft);
+    --mp-orange: var(--accent-warning);
+    --mp-orange-bg: var(--accent-warning-soft);
+    --mpc-canvas: var(--surface-canvas);
+    --mpc-surface: var(--surface-card);
+    --mpc-tile-bg: var(--surface-tile);
+    --mpc-border: var(--border-subtle);
+    --mpc-cobalt-600: #3B82F6;
+    --mpc-cobalt-500: #60A5FA;
+    --mpc-cobalt-100: rgba(59, 130, 246, 0.22);
+    --mpc-cobalt-50: rgba(59, 130, 246, 0.14);
+    --mpc-ring-track: #22304A;
+    --liquid-border: 1px solid var(--border-subtle);
+    background: var(--surface-canvas);
+    color: var(--text-primary);
+  }
+}
 
 html[data-theme="dark"] {
   color-scheme: dark;
@@ -1235,4 +1299,38 @@ html[data-theme="dark"] .nav-cart-badge {
 
 html[data-theme="dark"] .home-tire-select-inline {
   border-color: var(--border-input);
+}
+
+html[data-theme="dark"] .hero-car-title,
+html[data-theme="dark"] .bento-title {
+  color: #F8FAFC;
+}
+
+html[data-theme="dark"] .hero-car-sub {
+  color: #D1D5DB;
+}
+
+html[data-theme="dark"] .km-chip-btn {
+  color: #F1F5F9;
+}
+
+html[data-theme="dark"] .km-chip-btn.is-unreg-chip {
+  background: #141720 !important;
+  border: 1px dashed rgba(148, 163, 184, 0.34);
+  color: #9CA3AF;
+}
+
+html[data-theme="dark"] .home-car-required-banner {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.38);
+  color: #FDE68A;
+}
+
+html[data-theme="dark"] .mpc-popup-scroll-hint {
+  background: linear-gradient(180deg, rgba(33, 37, 49, 0) 0%, #212531 44%);
+  color: #8AB0FF;
+}
+
+html.ime-open[data-theme="dark"] #postAddCarSetupModal .mpc-center-popup-actions {
+  background: var(--surface-elevated);
 }

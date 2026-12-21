@@ -98,6 +98,7 @@ class MainActivity : AppCompatActivity() {
         setupSplashScreen()
         super.onCreate(savedInstanceState)
         installUncaughtExceptionLogger()
+        recordDiagEvent("onCreate hasSavedState=${savedInstanceState != null}")
 
         setupEdgeToEdgeSystemBars()
         // 보안 규칙 준수: 릴리스 빌드(BuildConfig.DEBUG == false)에서는 WebView 원격 디버깅을 완전 비활성화
@@ -281,6 +282,17 @@ class MainActivity : AppCompatActivity() {
         window.decorView.viewTreeObserver.addOnGlobalLayoutListener(listener)
     }
 
+    private fun recordDiagEvent(event: String, commitSync: Boolean = false) {
+        try {
+            Log.w("PartsNoteDiag", event)
+            applicationContext.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit(commit = commitSync) {
+                putString("lastLifecycleEvent", event.take(180))
+                putLong("lastLifecycleAt", System.currentTimeMillis())
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
     private fun installUncaughtExceptionLogger() {
         if (uncaughtHandlerInstalled) return
         uncaughtHandlerInstalled = true
@@ -289,6 +301,7 @@ class MainActivity : AppCompatActivity() {
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             try {
                 Log.e("PartsNoteCrash", "Uncaught exception on thread=${thread.name}", throwable)
+                Log.e("PartsNoteDiag", "uncaught thread=${thread.name}", throwable)
                 appCtx.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit(commit = true) {
                     putLong("lastUncaughtAt", System.currentTimeMillis())
                     putString("lastUncaughtClass", throwable.javaClass.name)
@@ -304,6 +317,13 @@ class MainActivity : AppCompatActivity() {
     fun hideSoftKeyboard() {
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
+            if (::webView.isInitialized) {
+                webView.clearFocus()
+            }
+            if (::rootContainer.isInitialized) {
+                rootContainer.isFocusableInTouchMode = true
+                rootContainer.requestFocus()
+            }
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager ?: return@runOnUiThread
             val token = currentFocus?.windowToken
                 ?: if (::webView.isInitialized) webView.windowToken else window.decorView.windowToken
@@ -400,11 +420,19 @@ class MainActivity : AppCompatActivity() {
                 "PartsNoteActivity",
                 "Repeated WebView renderer crash ($renderCrashRecoveryCount, didCrash=$didCrash, priority=$priority)"
             )
+            Log.e(
+                "PartsNoteDiag",
+                "renderer_crash_limit count=$renderCrashRecoveryCount didCrash=$didCrash priority=$priority"
+            )
             return false
         }
         Log.e(
             "PartsNoteActivity",
             "Recovering WebView after renderer exit (attempt=$renderCrashRecoveryCount, didCrash=$didCrash, priority=$priority)"
+        )
+        Log.e(
+            "PartsNoteDiag",
+            "recreateWebViewAfterRenderCrash attempt=$renderCrashRecoveryCount didCrash=$didCrash priority=$priority"
         )
         isWebViewReady = false
         lastImeVisible = false
@@ -441,12 +469,15 @@ class MainActivity : AppCompatActivity() {
                     "(window.handleAndroidHardwareBack && window.handleAndroidHardwareBack()) ? 'HANDLED' : 'EXIT'"
                 ) { result ->
                     if (isFinishing || isDestroyed) return@evaluateJavascript
-                    if (result != null && result.contains("EXIT")) {
+                    val trimmed = result?.trim()
+                    if (trimmed == "\"EXIT\"") {
                         val now = System.currentTimeMillis()
                         if (now - lastBackPressedAt <= BACK_EXIT_INTERVAL_MS) {
+                            recordDiagEvent("back_exit_confirmed", commitSync = true)
                             finish()
                         } else {
                             lastBackPressedAt = now
+                            recordDiagEvent("back_exit_first_press")
                             Toast.makeText(
                                 this@MainActivity,
                                 getString(R.string.back_press_exit_toast),
@@ -578,11 +609,30 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        recordDiagEvent("onPause isFinishing=$isFinishing")
         super.onPause()
         if (::webView.isInitialized) {
             webView.evaluateJavascript("window.flushPersistAllState && window.flushPersistAllState();", null)
             webView.onPause()
         }
+    }
+
+    override fun onStop() {
+        recordDiagEvent("onStop isFinishing=$isFinishing")
+        super.onStop()
+    }
+
+    override fun finish() {
+        val trace = Log.getStackTraceString(Throwable("finish_trace")).take(1200)
+        Log.w("PartsNoteDiag", "finish() called isFinishing=$isFinishing\n$trace")
+        try {
+            applicationContext.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit(commit = true) {
+                putLong("lastFinishAt", System.currentTimeMillis())
+                putString("lastFinishStack", trace)
+            }
+        } catch (_: Throwable) {
+        }
+        super.finish()
     }
 
     override fun onResume() {
@@ -597,6 +647,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        recordDiagEvent("onConfigurationChanged uiMode=${newConfig.uiMode}")
         if (::rootContainer.isInitialized) {
             ViewCompat.requestApplyInsets(rootContainer)
         }
@@ -610,6 +661,7 @@ class MainActivity : AppCompatActivity() {
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
         Log.w("PartsNoteActivity", "onTrimMemory level=$level")
+        Log.w("PartsNoteDiag", "onTrimMemory level=$level")
         try {
             applicationContext.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit {
                 putInt("lastTrimMemoryLevel", level)
@@ -620,6 +672,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        recordDiagEvent("onDestroy isFinishing=$isFinishing isChangingConfig=$isChangingConfigurations", commitSync = true)
         mainHandler.removeCallbacks(splashTimeoutRunnable)
         globalLayoutListener?.let { listener ->
             val vto = window.decorView.viewTreeObserver

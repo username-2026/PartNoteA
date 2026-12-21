@@ -26,7 +26,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewAssetLoader
+import androidx.webkit.WebViewFeature
 import com.google.android.material.snackbar.Snackbar
 import java.net.URI
 
@@ -189,6 +191,13 @@ object WebViewConfigurator {
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, false)
+        }
+        @Suppress("DEPRECATION")
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+            WebSettingsCompat.setForceDark(webView.settings, WebSettingsCompat.FORCE_DARK_OFF)
+        }
 
         // 길게 누르기: 입력창(붙여넣기 메뉴)이 아닌 곳에서는 WebView 기본 롱프레스(선택·컨텍스트 메뉴·진동)를 소비합니다.
         // 기본 처리가 동작하면 웹 페이지 터치가 중간에 취소되어 장바구니 2초 롱프레스 선택이 끊깁니다.
@@ -231,8 +240,9 @@ object WebViewConfigurator {
                 val didCrash = detail?.didCrash() ?: false
                 val priority = detail?.rendererPriorityAtExit() ?: -1
                 Log.e("PartsNoteWebView", "onRenderProcessGone didCrash=$didCrash priority=$priority")
+                Log.e("PartsNoteDiag", "onRenderProcessGone didCrash=$didCrash priority=$priority")
                 try {
-                    activity.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit {
+                    activity.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit(commit = true) {
                         putLong("lastRenderCrashAt", System.currentTimeMillis())
                         putBoolean("lastRenderDidCrash", didCrash)
                         putInt("lastRenderPriority", priority)

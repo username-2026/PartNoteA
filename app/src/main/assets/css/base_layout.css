@@ -129,7 +129,7 @@ body {
   word-break: keep-all;
   overflow-wrap: anywhere;
   pointer-events: none;
-  z-index: 250;
+  z-index: 320;
   display: none;
   animation: toastSpringPop 0.32s cubic-bezier(0.22, 1.28, 0.36, 1);
 }
@@ -518,7 +518,7 @@ html.ime-open .mp-bottom-bar {
 }
 
 html.ime-open .tab-view {
-  padding-bottom: calc(56px + var(--ime-inset, 0px)) !important;
+  padding-bottom: calc(96px + var(--ime-inset, 0px)) !important;
 }
 
 .home-car-required-banner {

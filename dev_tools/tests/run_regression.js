@@ -1827,10 +1827,11 @@ runSuite("14. v3.1.17~v3.1.23 글꼴 토큰 · 500ms/[선택] 모드 · 실시�
   );
 });
 
-runSuite("15. P0 QA 수정 회귀 검증 (1~3차: 통합 스크롤·0px 안내·Android 10 호환·전환/메모리 보강)", () => {
+runSuite("15. P0 QA 수정 회귀 검증 (1~4차: 동기 저장·진단·키보드·위저드·다크 첫프레임)", () => {
   const webCfg = read("app/src/main/java/com/cosmo/partsnote/WebViewConfigurator.kt");
   const mainKt = read("app/src/main/java/com/cosmo/partsnote/MainActivity.kt");
   const bridgeKt = read("app/src/main/java/com/cosmo/partsnote/WebAppBridge.kt");
+  const darkCss = read("app/src/main/assets/css/theme_dark.css");
   const modalsCss = read("app/src/main/assets/css/modals_overlays.css");
   const compCss = read("app/src/main/assets/css/components.css");
   const baseCss = read("app/src/main/assets/css/base_layout.css");
@@ -1840,6 +1841,7 @@ runSuite("15. P0 QA 수정 회귀 검증 (1~3차: 통합 스크롤·0px 안내·
   const eventSrc = read("app/src/main/assets/js/event_delegation.js");
   const navSrc = read("app/src/main/assets/js/navigation.js");
   const vinSrc = read("app/src/main/assets/js/vin_and_garage.js");
+  const utilsSrc = read("app/src/main/assets/js/utils_common.js");
   const appInitSrc = read("app/src/main/assets/js/app_init.js");
 
   // Android 10 (Chromium 74) ES2020 비호환 문법 0건 정적 감시
@@ -1857,43 +1859,80 @@ runSuite("15. P0 QA 수정 회귀 검증 (1~3차: 통합 스크롤·0px 안내·
   });
   assert.strictEqual(es2020Hits.length, 0, `Android 10(Chromium 74) 비호환 ES2020 문법 잔존: ${es2020Hits.join(", ")}`);
 
-  assert(webCfg.includes("onRenderProcessGone(") && webCfg.includes("onConsoleMessage("), "WebViewConfigurator 복구/콘솔 로그 누락");
+  assert(
+    webCfg.includes("onRenderProcessGone(") &&
+    webCfg.includes("onConsoleMessage(") &&
+    webCfg.includes("FORCE_DARK_OFF") &&
+    webCfg.includes("setAlgorithmicDarkeningAllowed(webView.settings, false)") &&
+    webCfg.includes("PartsNoteDiag"),
+    "WebViewConfigurator 복구/Force Dark 차단/PartsNoteDiag 로그 누락"
+  );
   assert(
     mainKt.includes("recreateWebViewAfterRenderCrash(") &&
     mainKt.includes("setDefaultUncaughtExceptionHandler") &&
     mainKt.includes("OnGlobalLayoutListener") &&
     mainKt.includes("hideSoftKeyboard(") &&
+    mainKt.includes("webView.clearFocus()") &&
+    mainKt.includes("override fun finish()") &&
     mainKt.includes("override fun onTrimMemory(") &&
     mainKt.includes("lastTrimMemoryLevel") &&
+    mainKt.includes("PartsNoteDiag") &&
     !mainKt.includes("imeCloseDebounceRunnable"),
-    "MainActivity P0 2~3차 크래시/메모리 로그·IME 감시·디바운스 제거 누락"
+    "MainActivity P0 2~4차 크래시/finish/메모리/PartsNoteDiag 로그·IME focus해제·디바운스 제거 누락"
   );
-  assert(bridgeKt.includes("logWebError(") && bridgeKt.includes("hideSoftKeyboard("), "WebAppBridge logWebError/hideSoftKeyboard 누락");
-  assert(appInitSrc.includes("unhandledrejection"), "app_init.js 전역 JS 오류 로거 누락");
+  assert(
+    bridgeKt.includes("logWebError(") &&
+    bridgeKt.includes("hideSoftKeyboard(") &&
+    bridgeKt.includes("saveCriticalStateSync(") &&
+    bridgeKt.includes("loadCriticalStateSync(") &&
+    bridgeKt.includes("logLifecycleBreadcrumb(") &&
+    bridgeKt.includes("PartsNoteDiag"),
+    "WebAppBridge P0 4차 동기 저장·브레드크럼·로그 누락"
+  );
+  assert(utilsSrc.includes("saveCriticalStateSync(") && utilsSrc.includes("loadCriticalStateSync("), "utils_common.js 네이티브 동기 백업/복구 연동 누락");
+  assert(appInitSrc.includes("unhandledrejection") && appInitSrc.includes("mp_prod_v2_appSettings"), "app_init.js 전역 오류 로거 또는 선행 테마 동기화 누락");
   assert(navSrc.includes('closest(".mp-bottom-bar, .mp-navbar")') && navSrc.includes('logWebError("switchTab:'), "navigation.js 하단 스와이프 차단 또는 switchTab 예외 격리 누락");
   assert(!/inset\s*:\s*0\s*;/.test(modalsCss), "modals_overlays.css 구형 Android 10/11 미지원 inset: 0 잔존");
   assert(!compCss.includes("100dvh") && !tabsCss.includes("100dvh"), "components.css/tabs.css 구형 WebView 미지원 100dvh 잔존");
   assert(!baseCss.includes(".is-car-required"), "base_layout.css 버튼 흐림 .is-car-required 잔존");
   assert(
     baseCss.includes("top: 64px;") &&
-    baseCss.includes("pointer-events: none;"),
-    "base_layout.css .mp-toast 상단 배치 및 pointer-events: none 누락"
+    baseCss.includes("pointer-events: none;") &&
+    baseCss.includes("padding-bottom: calc(96px + var(--ime-inset, 0px))"),
+    "base_layout.css .mp-toast 상단 배치 또는 96px 키보드 스크롤 여유 누락"
   );
-  assert(modalsCss.includes("min-height: 0;") && modalsCss.includes(".mpc-center-popup-actions") && !modalsCss.includes("mpc-center-popup-scroll"), "modals_overlays.css 단일 통합 스크롤 규칙 누락");
-  assert(!compCss.includes("has-sticky-actions"), "components.css 분할 고정 모달 .has-sticky-actions 잔존");
+  assert(
+    modalsCss.includes("min-height: 0;") &&
+    modalsCss.includes(".mpc-center-popup-actions") &&
+    modalsCss.includes(".mpc-popup-scroll-hint") &&
+    modalsCss.includes("position: sticky;") &&
+    !modalsCss.includes("mpc-center-popup-scroll"),
+    "modals_overlays.css 단일 통합 스크롤·페이드 힌트·키보드 sticky 버튼 누락"
+  );
+  assert(!compCss.includes("has-sticky-actions") && compCss.includes(".km-chip-btn.is-unreg-chip"), "components.css 분할 모달 제거 또는 미등록 칩 스타일 누락");
   assert(tabsCss.includes("overflow: visible;") && tabsCss.includes("contain: none;"), "tabs.css 차량등록 4단계 중첩 스크롤 해제 누락");
+  assert(
+    indexHtml.includes('<meta name="color-scheme" content="light dark"') &&
+    darkCss.includes("@media (prefers-color-scheme: dark)") &&
+    darkCss.includes(".km-chip-btn.is-unreg-chip") &&
+    darkCss.includes("html.ime-open[data-theme=\"dark\"] #postAddCarSetupModal .mpc-center-popup-actions"),
+    "P0-D 0ms 다크모드 첫 프레임·비활성 칩 대비·다크 sticky 액션 규칙 누락"
+  );
   assert(
     !modalsSrc.includes("has-sticky-actions") &&
     !modalsSrc.includes("mpc-center-popup-scroll") &&
+    modalsSrc.includes("postAddCarScrollHint") &&
     modalsSrc.includes("mpc-center-popup-actions") &&
     modalsSrc.includes("word-break:keep-all") &&
     modalsSrc.includes('id="postAddCarKmInput" data-kb-scroll="1" data-numeric-only="1" class="form-field-input" inputmode="numeric" pattern="[0-9]*"'),
-    "modals_shell.js P0-A 단일 스크롤/줄바꿈 방지/숫자 전용 입력 규칙 누락"
+    "modals_shell.js P0-A/B 단일 스크롤/힌트/줄바꿈 방지/숫자 전용 입력 규칙 누락"
   );
   assert(
     !maintTabSrc.includes("ensureBannerVisibleInTab") &&
-    maintTabSrc.includes("buildHomeCarRequiredBannerHtml"),
-    "maint_tab.js P0-B 정적 안내 배너/지연 스크롤 제거 누락"
+    maintTabSrc.includes("buildHomeCarRequiredBannerHtml") &&
+    maintTabSrc.includes("is-unreg-chip") &&
+    maintTabSrc.includes("pendingUnregisteredKm"),
+    "maint_tab.js P0-B/D 정적 배너·미등록 칩 구분·미등록 주행거리 보존 누락"
   );
   assert(
     indexHtml.includes('id="homeCurrentKmInput"') &&
@@ -1907,15 +1946,23 @@ runSuite("15. P0 QA 수정 회귀 검증 (1~3차: 통합 스크롤·0px 안내·
     eventSrc.includes('logWebError("click:"'),
     "event_delegation.js 숫자 필터 또는 클릭 핸들러 예외 격리 누락"
   );
+  const regFnMatch = vinSrc.match(/export function registerNewVehicle\(\)\s*\{[\s\S]*?\n\s{4}\}\r?\n/);
+  assert(
+    regFnMatch && !regFnMatch[0].includes("resetAddCarWizard(") && regFnMatch[0].includes("차량 등록 중..."),
+    "vin_and_garage.js P0-C registerNewVehicle 내 완료 전 resetAddCarWizard 제거 또는 로딩 텍스트 누락"
+  );
   assert(
     vinSrc.includes("_isWizardTransitioning") &&
-    vinSrc.includes("cancelAnimationFrame"),
-    "vin_and_garage.js P0-D 연식 전환 경합 가드 누락"
+    vinSrc.includes("cancelAnimationFrame") &&
+    vinSrc.includes("syncPostAddCarScrollHint") &&
+    vinSrc.includes("isAddCarWizardPristine"),
+    "vin_and_garage.js P0-B/C/D 위저드 보강 함수 누락"
   );
 
   const p0Check = vm.runInContext(`(() => {
     store.myCars = [];
     store.activeCarId = "";
+    store.pendingUnregisteredKm = "";
     renderHomeSpecsAndKm();
     const kmInlineInitialHtml = document.getElementById("homeKmDeltaBadgeWrap").innerHTML;
 
@@ -1924,6 +1971,7 @@ runSuite("15. P0 QA 수정 회귀 검증 (1~3차: 통합 스크롤·0px 안내·
     const kmRes = saveHomeKmValue();
     const kmToast = document.getElementById("toastMsg").textContent;
     const kmInlineAfterSaveHtml = document.getElementById("homeKmDeltaBadgeWrap").innerHTML;
+    const preservedPendingKm = store.pendingUnregisteredKm;
     document.getElementById("toastMsg").textContent = "";
 
     const quickRes = addQuickKm(500);
@@ -1936,8 +1984,21 @@ runSuite("15. P0 QA 수정 회귀 검증 (1~3차: 통합 스크롤·0px 안내·
     const tireInlineHtml = document.getElementById("homeTireNoticeWrap").innerHTML;
     document.getElementById("toastMsg").textContent = "";
 
+    selectWizardBrand("현대");
+    selectWizardModel("현대", 0);
+    selectWizardYear(2024);
+    document.getElementById("newCarNameInput").value = "테스트 아반떼 CN7";
+    registerNewVehicle();
+    const step1WhileModalOpen = document.getElementById("addCarStep1").style.display;
+    const modalOpenAfterReg = document.getElementById("postAddCarSetupModal").classList.contains("open");
+    const prefilledModalKm = document.getElementById("postAddCarKmInput").value;
+    finishPostAddCarSetup(false);
+    const savedCarKmFromPending = store.myCars[0] ? store.myCars[0].currentKm : -1;
+    const step1AfterModalClose = document.getElementById("addCarStep1").style.display;
+
     kmInput.value = "";
     document.getElementById("homeTireSizeInput").value = "";
+    store.pendingUnregisteredKm = "";
 
     const newCar = { id: "car-p0-unrec", name: "소나타 (2025년형)", vin: "", presetKey: "SONATA_DN8", fuelType: "가솔린", currentKm: 1000, maintRecords: {}, nonPeriodicLogs: {} };
     store.myCars = [newCar];
@@ -1970,8 +2031,10 @@ runSuite("15. P0 QA 수정 회귀 검증 (1~3차: 통합 스크롤·0px 안내·
     kmInput.value = "";
     store.myCars = [];
     store.activeCarId = "";
+    store.pendingUnregisteredKm = "";
     return {
-      kmInlineInitialHtml, kmRes, kmToast, kmInlineAfterSaveHtml,
+      kmInlineInitialHtml, kmRes, kmToast, kmInlineAfterSaveHtml, preservedPendingKm,
+      step1WhileModalOpen, modalOpenAfterReg, prefilledModalKm, savedCarKmFromPending, step1AfterModalClose,
       quickRes, quickToast, tireRes, tireToast, tireInlineHtml,
       bannerHtml, invalidHyphenRes, invalidHyphenToast, invalidEmptyRes, invalidEmptyToast,
       savedOk, maintAfterSave, quickOk, maintAfterQuick, blurredOnClose
@@ -1982,6 +2045,12 @@ runSuite("15. P0 QA 수정 회귀 검증 (1~3차: 통합 스크롤·0px 안내·
   assert.strictEqual(p0Check.kmRes, false, "차량 미등록 시 saveHomeKmValue 차단 실패");
   assert.strictEqual(p0Check.kmToast, "먼저 차량을 등록해 주세요", "차량 미등록 시 주행거리 안내 토스트 불일치");
   assert.strictEqual(p0Check.kmInlineAfterSaveHtml, p0Check.kmInlineInitialHtml, "차량 미등록 시 주행거리 저장 탭 후 배너 DOM 변경(레이아웃 밀림) 발생");
+  assert.strictEqual(p0Check.preservedPendingKm, "45200", "미등록 주행거리 임시 보존 실패");
+  assert.strictEqual(p0Check.step1WhileModalOpen, "none", "P0-C: 완료 모달 오픈 전 위저드 1단계 조기 회귀 발생");
+  assert.strictEqual(p0Check.modalOpenAfterReg, true, "등록 완료 후 초기 설정 모달 미오픈");
+  assert.strictEqual(p0Check.prefilledModalKm, "45200", "P0-B: 미등록 주행거리 초기 설정 창 자동 이어받기 실패");
+  assert.strictEqual(p0Check.savedCarKmFromPending, 45200, "P0-B: 초기 설정 창 이어받은 주행거리 차량 반영 실패");
+  assert.strictEqual(p0Check.step1AfterModalClose, "flex", "P0-C: 초기 설정 모달 닫힌 뒤 위저드 1단계 초기화 실패");
   assert.strictEqual(p0Check.quickRes, false, "차량 미등록 시 addQuickKm 차단 실패");
   assert.strictEqual(p0Check.quickToast, "먼저 차량을 등록해 주세요", "차량 미등록 시 단축 주행거리 안내 토스트 불일치");
   assert.strictEqual(p0Check.tireRes, false, "차량 미등록 시 saveHomeTireSpec 차단 실패");

@@ -175,6 +175,14 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
       safeSaveJson("mp_prod_v2_cart", store.cart);
       safeSaveJson("mp_prod_v2_purchaseHistory", store.purchaseHistory);
       safeSaveJson("mp_prod_v2_appSettings", store.appSettings);
+      try {
+        if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.saveCriticalStateSync === "function") {
+          window.AndroidBridge.saveCriticalStateSync(
+            JSON.stringify(Array.isArray(store.myCars) ? store.myCars : []),
+            String(store.activeCarId || "")
+          );
+        }
+      } catch (_e) {}
     }
 
     export function persistAllStateToStorage(immediate = false) {
@@ -192,7 +200,26 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
     });
 
     export function loadPersistedStateFromStorage() {
-      const savedCars = safeLoadJson("mp_prod_v2_myCars", null);
+      let savedCars = safeLoadJson("mp_prod_v2_myCars", null);
+      let savedActiveId = safeLoadJson("mp_prod_v2_activeCarId", null);
+      if (!Array.isArray(savedCars) || savedCars.length === 0) {
+        try {
+          if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.loadCriticalStateSync === "function") {
+            const rawCritical = window.AndroidBridge.loadCriticalStateSync();
+            if (rawCritical) {
+              const parsedCritical = JSON.parse(rawCritical);
+              if (parsedCritical && Array.isArray(parsedCritical.myCars) && parsedCritical.myCars.length > 0) {
+                savedCars = parsedCritical.myCars;
+                safeSaveJson("mp_prod_v2_myCars", savedCars);
+                if (parsedCritical.activeCarId) {
+                  savedActiveId = String(parsedCritical.activeCarId);
+                  safeSaveJson("mp_prod_v2_activeCarId", savedActiveId);
+                }
+              }
+            }
+          }
+        } catch (_e) {}
+      }
       if (Array.isArray(savedCars) && savedCars.length > 0) {
         store.myCars = savedCars
           .filter(c => c && typeof c === "object" && !Array.isArray(c))
@@ -208,7 +235,6 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
             };
           });
       }
-      const savedActiveId = safeLoadJson("mp_prod_v2_activeCarId", null);
       if (savedActiveId && store.myCars.some(c => c.id === savedActiveId)) {
         store.activeCarId = savedActiveId;
       } else if (store.myCars.length > 0) {

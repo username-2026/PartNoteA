@@ -599,7 +599,7 @@ select:focus {
 
 .mp-part-card,
 .menu-list-card {
-  background: #FFFFFF !important;
+  background: var(--surface-card) !important;
   border: 1px solid rgba(15, 23, 42, 0.055) !important;
   box-shadow: none !important;
 }
@@ -648,7 +648,7 @@ select:focus {
 
 .form-field-input:focus,
 .mp-search-input:focus {
-  background: #FFFFFF !important;
+  background: var(--surface-card) !important;
 }
 
 .menu-icon-squircle {
@@ -1314,6 +1314,13 @@ select:focus {
   color: var(--text-primary);
   font-weight: 800;
   border-radius: var(--radius-md);
+}
+
+.km-chip-btn.is-unreg-chip {
+  background: var(--surface-subtle) !important;
+  border: 1px dashed var(--border-strong);
+  color: #4B5563;
+  font-weight: 600;
 }
 
 select,

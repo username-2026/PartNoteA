@@ -182,6 +182,7 @@ test("E2E 2) 라이트·다크모드 구매 체크 상태 대비 및 검수 카�
   try {
     await lightPage.click('[data-tab="counter"]');
     await lightPage.click(".mpc-cart-toggle-btn");
+    await lightPage.waitForTimeout(300);
     assert.equal(await lightPage.textContent("#cartVerifiedStatusBadge"), "검수 0/1 완료");
 
     await lightPage.click(".purchase-check-btn");
@@ -211,6 +212,7 @@ test("E2E 2) 라이트·다크모드 구매 체크 상태 대비 및 검수 카�
   try {
     await darkPage.click('[data-tab="counter"]');
     await darkPage.click(".mpc-cart-toggle-btn");
+    await darkPage.waitForTimeout(300);
     const darkBefore = await darkPage.evaluate(() => {
       const btn = document.querySelector(".purchase-check-btn");
       const cs = getComputedStyle(btn);
