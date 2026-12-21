@@ -293,15 +293,87 @@ import { store } from "./store.js";
     }
 
 
-    export function formatElapsedPeriodKo(days) {
-      if (days <= 0) return "오늘 교체";
-      const years = Math.floor(days / 365);
-      const remAfterY = days % 365;
-      const months = Math.floor(remAfterY / 30);
-      const d = remAfterY % 30;
-      if (years > 0) return `${years}년 ${months > 0 ? months + "개월 " : ""}${d}일 경과`;
-      if (months > 0) return `${months}개월 ${d}일 경과`;
-      return `${d}일 경과`;
+    function parseIsoDateParts(isoStr) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStr || "").trim());
+      if (!m) return null;
+      const y = parseInt(m[1], 10);
+      const mon = parseInt(m[2], 10);
+      const d = parseInt(m[3], 10);
+      const dt = new Date(y, mon - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() + 1 !== mon || dt.getDate() !== d) return null;
+      return { y, m: mon, d };
+    }
+
+    function getLocalTodayParts() {
+      const now = new Date();
+      return { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+    }
+
+    function getDaysInMonth(year, month) {
+      return new Date(year, month, 0).getDate();
+    }
+
+    function addCalendarMonths(parts, monthsToAdd) {
+      const totalMonths = parts.y * 12 + (parts.m - 1) + Number(monthsToAdd || 0);
+      const targetY = Math.floor(totalMonths / 12);
+      const targetM = (totalMonths % 12) + 1;
+      const targetD = Math.min(parts.d, getDaysInMonth(targetY, targetM));
+      return { y: targetY, m: targetM, d: targetD };
+    }
+
+    function diffCalendarDays(fromParts, toParts) {
+      const fromUtc = Date.UTC(fromParts.y, fromParts.m - 1, fromParts.d);
+      const toUtc = Date.UTC(toParts.y, toParts.m - 1, toParts.d);
+      return Math.round((toUtc - fromUtc) / 86400000);
+    }
+
+    export function shiftCalendarDays(parts, deltaDays) {
+      const dt = new Date(parts.y, parts.m - 1, parts.d + Math.round(Number(deltaDays) || 0));
+      return { y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() };
+    }
+
+    export function diffCalendarYmd(fromParts, toParts) {
+      if (!fromParts || !toParts || diffCalendarDays(fromParts, toParts) <= 0) {
+        return { years: 0, months: 0, days: 0 };
+      }
+      let totalMonths = (toParts.y - fromParts.y) * 12 + (toParts.m - fromParts.m);
+      let anchor = addCalendarMonths(fromParts, totalMonths);
+      if (diffCalendarDays(anchor, toParts) < 0) {
+        totalMonths -= 1;
+        anchor = addCalendarMonths(fromParts, totalMonths);
+      }
+      const days = Math.max(0, diffCalendarDays(anchor, toParts));
+      return {
+        years: Math.floor(totalMonths / 12),
+        months: totalMonths % 12,
+        days
+      };
+    }
+
+    export function formatCalendarYmdSpanKo(ymd) {
+      const years = Math.max(0, Number(ymd && ymd.years) || 0);
+      const months = Math.max(0, Number(ymd && ymd.months) || 0);
+      const days = Math.max(0, Number(ymd && ymd.days) || 0);
+      const parts = [];
+      if (years > 0) parts.push(`${years}년`);
+      if (months > 0) parts.push(`${months}개월`);
+      if (days > 0 || parts.length === 0) parts.push(`${days}일`);
+      return parts.join(" ");
+    }
+
+    export function formatElapsedPeriodKo(daysOrYmd) {
+      if (daysOrYmd && typeof daysOrYmd === "object") {
+        const years = Number(daysOrYmd.years) || 0;
+        const months = Number(daysOrYmd.months) || 0;
+        const days = Number(daysOrYmd.days) || 0;
+        if (years <= 0 && months <= 0 && days <= 0) return "오늘 교체";
+        return `${formatCalendarYmdSpanKo({ years, months, days })} 경과`;
+      }
+      const total = Math.floor(Number(daysOrYmd) || 0);
+      if (total <= 0) return "오늘 교체";
+      const today = getLocalTodayParts();
+      const past = shiftCalendarDays(today, -total);
+      return `${formatCalendarYmdSpanKo(diffCalendarYmd(past, today))} 경과`;
     }
 
     export function computeMaintItemEval(car, def) {
@@ -318,20 +390,36 @@ import { store } from "./store.js";
       const remainKm = intervalKm - drivenKm;
       const kmRatio = drivenKm / intervalKm;
 
-      const totalDays = intervalMonths * 30.4375;
+      const todayParts = getLocalTodayParts();
+      const lastParts = parseIsoDateParts(rec.lastDate);
+      let totalDays = 1;
       let elapsedDays = 0;
+      let remainDays = 0;
+      let dateRatio = 0;
       let nextDateLabel = "";
-      if (rec.lastDate) {
-        const dt = new Date(rec.lastDate + "T00:00:00");
-        if (!isNaN(dt.getTime())) {
-          elapsedDays = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 86400000));
-          // 말일(예: 31일)에서 setMonth() 호출 시 다음 달 오버플로(예: 2월 -> 3월) 방지
-          const nextDt = new Date(dt.getFullYear(), dt.getMonth() + intervalMonths, 1);
-          nextDateLabel = `${String(nextDt.getFullYear()).slice(2)}년 ${nextDt.getMonth() + 1}월`;
-        }
+      let nextDueIso = "";
+      let elapsedYmd = { years: 0, months: 0, days: 0 };
+      let remainYmd = { years: 0, months: 0, days: 0 };
+      let overdueYmd = { years: 0, months: 0, days: 0 };
+
+      if (lastParts) {
+        // 말일 클램핑을 적용해 실제 달력 기준 교체 예정일과 일수를 계산합니다.
+        const dueParts = addCalendarMonths(lastParts, intervalMonths);
+        totalDays = Math.max(1, diffCalendarDays(lastParts, dueParts));
+        elapsedDays = Math.max(0, diffCalendarDays(lastParts, todayParts));
+        remainDays = diffCalendarDays(todayParts, dueParts);
+        dateRatio = elapsedDays / totalDays;
+        elapsedYmd = diffCalendarYmd(lastParts, todayParts);
+        remainYmd = remainDays > 0 ? diffCalendarYmd(todayParts, dueParts) : { years: 0, months: 0, days: 0 };
+        overdueYmd = remainDays < 0 ? diffCalendarYmd(dueParts, todayParts) : { years: 0, months: 0, days: 0 };
+        nextDueIso = `${dueParts.y}-${String(dueParts.m).padStart(2, "0")}-${String(dueParts.d).padStart(2, "0")}`;
+        nextDateLabel = `${String(dueParts.y).slice(2)}년 ${dueParts.m}월`;
+      } else {
+        const dueParts = addCalendarMonths(todayParts, intervalMonths);
+        totalDays = Math.max(1, diffCalendarDays(todayParts, dueParts));
+        remainDays = totalDays;
+        remainYmd = { years: Math.floor(intervalMonths / 12), months: intervalMonths % 12, days: 0 };
       }
-      const remainDays = Math.round(totalDays - elapsedDays);
-      const dateRatio = elapsedDays / totalDays;
 
       const datePct = Math.min(100, Math.max(1, Math.round(dateRatio * 100)));
       const kmPct = Math.min(100, Math.max(1, Math.round(kmRatio * 100)));
@@ -347,7 +435,7 @@ import { store } from "./store.js";
       if (rawPct >= 95 || remainKm <= 0 || remainDays <= 0) tone = "urgent";
       else if (rawPct >= 80 || remainKm <= 1500 || remainDays <= 30) tone = "soon";
 
-      const elapsedLabel = byDate ? formatElapsedPeriodKo(elapsedDays) : `${drivenKm.toLocaleString()}km 경과`;
+      const elapsedLabel = byDate ? formatElapsedPeriodKo(elapsedYmd) : `${drivenKm.toLocaleString()}km 경과`;
       const cycleLabel = byDate ? `${intervalMonths}개월` : `${intervalKm.toLocaleString()}km`;
       const nextDueLabel = tone === "urgent"
         ? "정비 필요"
@@ -359,10 +447,16 @@ import { store } from "./store.js";
         recorded: true,
         intervalKm,
         intervalMonths,
+        totalDays,
         elapsedDays,
         drivenKm,
         remainKm,
         remainDays,
+        dateRatio,
+        elapsedYmd,
+        remainYmd,
+        overdueYmd,
+        nextDueIso,
         datePct,
         kmPct,
         dateTone,
