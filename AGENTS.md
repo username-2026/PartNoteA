@@ -10,7 +10,7 @@
 | 항목 | 값 |
 |---|---|
 | **앱 이름** | 파츠노트 (PartsNote · 패키지 `com.cosmo.partsnote`) |
-| **현재 버전** | `v3.1.24` (`versionCode = 3124`, `versionName = "3.1.24"`) |
+| **현재 버전** | `v3.1.23` (`versionCode = 3123`, `versionName = "3.1.23"`) |
 | **패키지명 (`applicationId`)** | `com.cosmo.partsnote` |
 | **아키텍처** | Android Native Kotlin (`WebView` + `WebViewAssetLoader` + `WorkManager`) + 모듈형 HTML/CSS/JS |
 | **Android SDK** | `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35` |
@@ -24,7 +24,7 @@
 
 1. **디자인 시스템 엄수 (`DESIGN.md` · `DESIGN_SYSTEM.md`)**
    - 기존의 `Light Precision Cockpit` / `OEM Engineering Manual v3.0` 규칙을 폐기하고, 토스·애플 위젯에서 영감을 얻은 **Bento Pulse v3.1** 디자인 시스템을 적용합니다.
-   - 기본 톤: 라이트 `#F2F4F7` 캔버스 + 순백 둥근 타일(`#FFFFFF`, 테두리 `#CFD6E1`) / 다크 `#090B10` 캔버스 + `#181B24` 타일(`#212531` Elevated 시트), 포인트 일렉트릭 블루(라이트 `#1E5EFF` · 다크 `#2E6BFF` · 다크 텍스트 `#8AB0FF`).
+   - 기본 톤: 라이트 `#F2F4F7` 캔버스 + 순백 둥근 타일(`#FFFFFF`, 테두리 `#DCE1E9`) / 다크 `#0B0D12` 캔버스 + `#16181F` 타일, 단일 포인트 일렉트릭 블루(`#1E5EFF` · 다크 텍스트 `#8AB0FF`).
    - 모서리 조형: 4단계 둥근 반경(`10px` 칩/작은 버튼 · `14px` 버튼/입력 · `20px` 타일 · `28px` 시트/탭바 · `999px` 알약 칩/스위치)과 좌우 16px 정렬 축에 맞춘 플로팅 알약 하단 탭바를 유지합니다.
    - 좌측 컬러 스파인·점선 절취선·실선 표제란 장식과 `backdrop-filter` 블러·무한 셰이머 애니메이션을 금지합니다.
    - 모든 주행거리(`km`), 비용(`원`), 소모율(`%`), 날짜는 `font-variant-numeric: tabular-nums`를 적용하고, VIN·품번은 슬래시 제로(`.mpc-code-num`)로 표기합니다.
@@ -127,27 +127,44 @@
 
 ## 4. 완료된 작업 이력 (Release History)
 
-- **`v3.1.24` (Build 3124)**
-  - **Apple HIG 기준 여백·글자 크기·색상 대비 전면 보완**:
-    - 여백·터치 영역: `.hero-car-tag::after`(`-10px -4px`), `.mp-pill-scan`(`min-height: 44px`), `.scanner-stop-btn`(`44px`), `.mp-switch` iOS 표준 규격(`51×31px`), `.ledger-filter-row` `gap: 10px`, `.mp-bottom-bar` 하단 여백(`12px`), 풀페이지 상단 헤더(`56px`)·뒤로/주기설정(`44px`) 보완.
-    - 글자 크기·굵기 위계: `--text-xs` `0.765rem(13px)`, 입력창·셀렉트 `var(--text-base)(17px)`, `.mp-tab-btn > span` Dynamic Type 상한 `16px`, `placeholder` `400` 굵기, 긴 읽기 문단 `var(--text-md)(15px)`, 드로어 제목 `700` 정리, 브랜드 워드마크 SVG `font-size="12"` 준수.
-    - 색·다크모드 계층: 라이트/다크 `.mp-switch` OFF 대비 3:1+ 확보, 다크모드 3계층(`#090B10` / `#181B24` / `#232734`), 바텀시트/다이얼로그 Elevated `#212531`, 다크 포인트 `#2E6BFF`, `.pass-footer` 구분선(`0.36`) 보강.
 - **`v3.1.23` (Build 3123)**
-  - **정비 알림 기준 문구 90% 통일 & 앱 사용법 최신화**: `index.html`, `modals_shell.js`에 남아 있던 `80%` 안내 문구를 실제 알림 발송 기준인 `90%`로 통일하고, `data_static_docs.js`의 `getAppTipsHtml()`를 JSON 공유·실시간 검색·`[선택]`/0.5초 롱프레스·바코드 사운드/진동·4단계 글자 크기 기준으로 최신화.
+  - **정비 그룹 카드 제목 3줄 구성 · 차량 유지비 타일 이름 단어 단위 줄바꿈**:
+    - 원인: 그룹 카드 머리가 [아이콘·제목·관리 x/y + 미리보기] 왼쪽 칸과 [상태 알약·화살표] 오른쪽 칸 2열이라, 오른쪽 칸이 머리 전체 높이에서 폭을 차지해 제목과 미리보기(들어 있는 항목 이름)가 일찍 줄바꿈됨(360px 기본 글씨 미리보기 폭 약 180px · 3~4줄, 매우 크게 최대 6줄, 머리 높이 최대 226px).
+    - `maint_tab.js`, `tabs.css`: 주기 그룹 · 기타 정비(`GRP_NON_PERIODIC`) · 숨긴 항목(`GRP_HIDDEN_BOTTOM`) 머리 3종을 `.maint-acc-head-top`(아이콘 · 제목 `flex: 1` · 화살표) → `.maint-acc-head-row`(왼쪽 `.maint-acc-head-meta` 관리 x/y · 항목 n종 · 숨긴 항목, 오른쪽 `.maint-acc-head-status` 상태 알약, `flex-wrap`) → `.maint-acc-head-desc`(카드 전체 폭 미리보기, `keep-all`) → 진행 막대 순서로 바꾸고 인라인 스타일을 클래스로 옮김. 360px 기본 글씨 미리보기 폭 180 → 294px · 1~3줄, 매우 크게 최대 6줄 → 3줄 이하, 머리 높이 최대 226 → 171px.
+    - 차량 유지비 타일(`tabs.css` `.mpc-exp-tile-lbl`): `word-break: keep-all`을 더해 360px 매우 크게에서 "세차·외 / 장", "부품 구 / 매"처럼 단어 중간에서 끊기던 이름을 "세차· / 외장", "부품 / 구매"로 줄바꿈.
 - **`v3.1.22` (Build 3122)**
-  - **정비탭 3행 그룹 헤더 · 항목명 줄바꿈 · 유지비 타일·정비세트 헤더 완성도 개선**:
-    - `tabs.css`, `maint_tab.js`: `.maint-item-name` 말줄임(`...`) 제거 및 `.maint-subitem-flex` 버튼 아래줄 줄바꿈 적용; 주기/비주기/숨김 3종 그룹 헤더를 3행(`.maint-acc-head-row1/2/3`) 구조로 개편; `.mpc-exp-tile-lbl` 단어 중간 끊김 방지(`word-break: keep-all`).
-    - `tab_sets.js`, `components.css`, `responsive.css`: 헤더 액션을 우측 정렬 1열(`[불러오기]` · `[+ 새 세트]` · `[모두 펼치기]`, 검색 중/1개 이하 시 전체 토글 숨김)로 정리.
+  - **정비 항목 이름 말줄임 제거 · 정비세트 헤더 버튼 한 줄 정리 · 앱 사용법/알림 안내 최신화**:
+    - 정비 항목 이름(`tabs.css`, `maint_tab.js`): `.maint-item-name`의 `white-space: nowrap` + `text-overflow: ellipsis`를 없애고 `word-break: keep-all` 줄바꿈으로 전환(390px 기본 글씨 9개, 360px 매우 크게 24개 잘림 → 0개). 기록 전·기타·숨김 줄을 `.maint-subitem-line`(flex-wrap) · `.maint-subitem-main`(`flex: 1 1 220px`) · `.maint-subitem-actions`로 바꿔, 이름 칸이 220px보다 좁으면 버튼이 이름 아래 오른쪽으로 내려가게 함(기록된 항목의 버튼 줄과 같은 배치). 보조 줄(`.maint-item-sub`)도 단어 중간에서 끊기지 않게 함.
+    - 정비세트 헤더(`tab_sets.js`, `components.css`): v3.1.20의 별도 줄(`.set-sec-tools`)을 없애고 `.set-sec-actions` 한 묶음에 [불러오기] · [+ 새 세트] · [모두 펼치기 ⌄](세트 2개 이상) 순서로 배치. 제목과 한 줄에 안 들어가면 묶음째 제목 아래 오른쪽으로 내려가고(360·412px 기본 글씨는 한 줄), 360px 매우 크게처럼 그 줄에도 안 들어갈 때만 묶음 안에서 줄바꿈. 버튼 높이는 `align-items: stretch`로 통일.
+    - 앱 사용법(`data_static_docs.js` `getAppTipsHtml`): 4단계 차량 등록·차종 검색, 세트 [모두 펼치기]·검색·JSON 공유/불러오기, 장바구니 0.5초 길게 누르기·[선택] 삭제, 바코드 결과별 소리·진동, 정비 [오늘 완료]·[주기·수정]·[숨김], 타임라인 → 달력 이동, 차계부 [상세보기] 수정, 글자 크기 4단계, 90% 알림·야간 회피·딥링크로 현행화.
+    - 알림 안내(`index.html` 설정, `modals_shell.js` 차량 등록 후 안내): 실제 기준(`MAINT_ALERT_THRESHOLD_PCT = 90`)과 달리 "80%"로 적혀 있던 문구를 90%로 수정.
 - **`v3.1.21` (Build 3121)**
-  - **120Hz 1회성 전환 애니메이션 3종 · 바코드 결과별 사운드/진동 · ARIA 라이브 영역 · 상단 여백 복원**:
-    - `tokens.css`, `components.css`, `tabs.css`, `scanner.js`, `core_store.js`, `modals_shell.js`, `vin_and_garage.js`, `drawer_settings.js`: 스캔 결과 알림(`scanAlertPop`/`scanAlertShake`), 차량추가 위저드 좌우 슬라이드(`wizStepInNext`/`wizStepInPrev`), 테마 View Transition(`0.36s` + `180ms` 네이티브 시스템바 동기화), `playBeepSound(kind)`(`ok`/`warn`/`err`) 차등 사운드·진동, `#barcodeMismatchAlertBox` `role="status" aria-live="polite"`, `.maint-subitems-wrap` 상단 패딩 `12px` 복원.
+  - **바코드 검수 결과 · 차량 등록 단계 · 라이트↔다크 전환 애니메이션 추가 & 정비 그룹 펼침 첫 항목 여백 수정**:
+    - 바코드 검수 결과(`scanner.js`, `core_store.js`, `components.css`, `tokens.css`, `modals_shell.js`): 결과 상자를 스캔마다 새로 그려 0.3초 1회 강조(일치 `scanResultPop` 살짝 튀어나옴 · 구형 품번/목록 불일치 `scanResultShake` 좌우 흔들림 + `::after` 테두리 빛남, `transform`·`opacity`만 사용). `playBeepSound()`를 `playScanFeedback(kind)`로 바꿔 결과별 소리·진동을 구분(일치 높은 음 1번 + 40ms · 구형 품번 중간 음 2번 + `[40,80,40]` · 목록 불일치 낮은 음 길게 + 220ms, 기존에는 불일치 시 무음·무진동). `#barcodeMismatchAlertBox`에 `role="status"` `aria-live="polite"`를 추가해 TalkBack이 결과를 읽도록 함.
+    - 차량 등록 단계(`vin_and_garage.js`, `tabs.css`, `tokens.css`): `goAddCarWizardStep`에서 새 단계만 0.28초 옆에서 들어오게(다음 `wiz-step-enter-fwd` 오른쪽 24px · 이전 `wiz-step-enter-back` 왼쪽 24px), 끝나면 클래스 제거(안쪽 요소의 `animationend`는 무시). 카드 밖으로 비치지 않게 `#fpScreenAddCar .add-car-form-card`에 `overflow-x: clip`.
+    - 라이트↔다크(`drawer_settings.js`, `theme_dark.css`): 앱 시작 때 첫 적용을 뺀 실제 테마 변경(설정 · 앱을 보는 중 시스템 다크모드 변경 · 백업 복원)을 `document.startViewTransition` 0.36초 겹침 전환으로 처리(미지원 WebView는 즉시 전환). 네이티브 상태바·내비게이션바(`setSystemBarsDarkMode`)는 전환 중간(`THEME_FADE_MS / 2`)에 바꿔 화면과 어긋나 보이는 시간을 줄이고, 전환 중 다른 경로의 재적용은 적용할 테마만 갱신(`_themeFadeTarget`).
+    - 정비 그룹 펼침 여백(`tabs.css`): 뒤쪽 `.maint-subitems-wrap { padding: 0 9px 9px !important }`가 앞쪽 `padding-top: 12px`를 덮어써 펼친 첫 정비 항목이 헤더 아래 구분선에 0px로 붙어 있었음 → `padding: 12px 9px 9px`. (v3.1.19 리뷰에서 "실제 12px, 측정 오류"로 본 것은 덮어쓰기 전 규칙 값을 본 잘못된 판단이었음.)
 - **`v3.1.20` (Build 3120)**
-  - **정비세트 실시간 검색 필터링 & 전체 펼치기/접기 범위 일치**: `event_delegation.js`에서 `#partKeyword` 입력·지우기 시 `renderMyMaintSetsView()`를 즉시 호출하고, `tab_sets.js`의 `getFilteredMaintSets()`로 검색 결과 범위와 전체 펼치기 대상 일치화.
+  - **내 정비 세트 [모두 펼치기 / 모두 접기] 버튼 배치·동작 정리 & 세트 검색 즉시 반영**:
+    - 원인: 헤더 오른쪽에 알약 버튼 3개([모두 펼치기]·[불러오기]·[+ 새 세트])를 한 줄에 넣어 360px에서 1+2, 412px에서 2+1로 들쭉날쭉 줄바꿈되고 높이(30px · 34px)가 달랐음. 버튼 글자는 검색 결과 세트 기준, 동작은 차량 전체 세트 기준이라 검색 중 "모두 접기"를 누르면 오히려 펼쳐지는 경우가 있었음.
+    - `tab_sets.js`, `components.css`: [모두 펼치기]를 헤더 아래 오른쪽 정렬 텍스트 버튼 줄(`.set-sec-tools` · `.set-expand-all-btn`, 36px + 48dp 누름 영역, 펼침 시 화살표 180° 회전)로 분리하고, 헤더 버튼 묶음은 줄바꿈 시에도 오른쪽 정렬(`margin-left: auto`, 간격 8px). `getVisibleMaintSets()` · `areAllMaintSetsOpen()`으로 글자와 동작 기준을 화면에 보이는 세트로 통일하고, 검색 중에는 결과 세트가 모두 펼쳐지므로 버튼을 숨김.
+    - `event_delegation.js`: 세트 검색창(`#partKeyword`) 입력·지우기 시 `renderMyMaintSetsView()`를 호출해 목록이 즉시 걸러지도록 수정(기존에는 상단 차량 배너만 갱신되고 목록이 바뀌지 않았음).
 - **`v3.1.19` (Build 3119)**
-  - **디자인 일제 정비 (4단계 글꼴 토큰 · 48dp 터치 영역 · 말줄임 제거 · 칩 대비)**:
-    - `tokens.css` 4단계 토큰(`--text-xs/sm/md/base`) 도입 및 `tokens.css` 외 CSS/JS/HTML의 1rem 미만 하드코딩 글자 크기 전수 치환; 작은 버튼/칩 23종 `::after` 48dp 확장; 다수 UI 말줄임 제거 및 줄바꿈 적용; 활성 칩 라이트·다크 대비 개선 및 `"정비탭 연동"` muted 톤 정리.
-- **`v3.1.17` ~ `v3.1.18` (Build 3117 ~ 3118)**
-  - **장바구니 0.5초 롱프레스 & `[선택]` 버튼 & 시각 피드백 · 다음 탭 가드 수정**: `tab_counter.js`, `event_delegation.js`, `tabs.css`, `theme_dark.css`에 `CART_LONG_PRESS_MS = 500`, `[선택]` 진입 버튼(`enterCartSelectionMode`), 0개 선택 시 삭제 비활성화, `.is-long-pressing`/`.is-selected` 대비 강화 및 좌표 기반 320ms 클릭 가드 적용.
+  - **apple-hig · apple-design · mobile-design 리뷰 높음·중간 항목 일괄 수정 (버튼 · 여백 · 글자 크기 · 색)**:
+    - 버튼(`components.css`, `base_layout.css`, `tabs.css`, `tab_sets.js`): 작은 버튼·칩 22종의 보이지 않는 누름 영역을 하나의 규칙(`::after` `width/height: max(100%, 48px)`)으로 모아 안드로이드 48dp를 확보하고, 홈 `.mpc-vin-summary-bar` 높이 40→48px, 정비 세트 품목 `[+ 담기]`를 연한 파랑(`btn-mp-soft-blue`)으로 바꿔 강조 버튼 수를 줄임.
+    - 여백(`tab_sets.js`, `components.css`): 세트 품목 `[+ 담기]`–`[삭제]` 간격 5→12px, 홈 주행거리 빠른 추가 칩 간격 5→8px. 리뷰의 "정비 그룹 제목–첫 항목 0.3px"는 접힌 아코디언 안 요소를 잰 측정 오류로 확인(실제 12px)되어 수정하지 않음.
+    - 글자 크기(`tokens.css` 외 CSS·JS·`index.html` 662곳): 1rem 미만 글자를 `--text-caption`(12px) · `--text-footnote`(14px) · `--text-subhead`(15px) · `--text-body`(17px) 4단계 토큰으로 일원화(본문·버튼 글자 14px 이상, `.cal-year-cnt` 10.9px→12px). 큰 글씨·좁은 화면·폴더블 말줄임 제거: WPC VIN·정비 탭 차량 배지·타일 제목 줄바꿈 허용, 연료 칩 `minmax(max-content, 1fr)`, 주행거리 칩 380px 이하 2열, 차계부 합계 폰 화면 2열, 대리점 검수 타일 버튼·설정 사진 버튼·차계부 하단 버튼 줄바꿈, 설정 테마 선택 아이콘 위 배치(48px), 정비 상세 제목·계기판 `keep-all`, 폴더블 장바구니 `[선택]` 안내 줄 전체 폭 배치.
+    - 색(`tabs.css`, `components.css`, `theme_dark.css`, `index.html`): 선택된 차량·연료·정비 필터·차계부 칩을 주 버튼과 같은 채움 파랑 대신 연한 파랑(`#EAF0FF` + `#0F45D9`, 6.41:1)으로 바꾸고 다크모드 선택 칩이 기본 칩 `!important`에 가려지던 문제 수정, 누를 수 없는 "정비탭 연동"을 회색으로 변경.
+    - `run_regression.js`: 48dp 누름 영역 규칙·4단계 글자 토큰·1rem 미만 하드코딩 글자 0건 검증 추가.
+- **`v3.1.18` (Build 3118)**
+  - **장바구니 롱프레스 0.5초 단축 & 누름·선택 표시가 실제로 보이도록 수정**:
+    - 원인: 실기기에서 3초 이상 누르면 선택 모드가 정상 진입함을 확인. 2초 임계값이 안드로이드 표준(약 0.5초)보다 4배 길었고, `.mp-part-card`의 배경·테두리 `!important`(라이트 `components.css`, 다크 `theme_dark.css`)가 `.is-long-pressing`·`.is-selected` 표시를 덮어 누르는 동안 아무 피드백이 없어 사용자가 2초 전에 손을 떼고 있었음.
+    - `tab_counter.js`: `CART_LONG_PRESS_MS` `2000` → `500`, 목록 안내 문구에서 "2초간" 제거.
+    - `tabs.css`, `theme_dark.css`: `.mpc-cart-dropdown-card.is-long-pressing` / `.is-selected` 배경·테두리에 `!important`를 부여해 라이트·다크 모두 실제 표시되도록 하고, 누름 전환을 `0.45s ease-out`으로 단축.
+- **`v3.1.17` (Build 3117)**
+  - **장바구니 [선택] 버튼 다중 선택 삭제 진입 경로 추가**:
+    - `tab_counter.js`, `event_delegation.js`, `tabs.css`: 장바구니 목록 상단에 안내 문구 + `[선택]` 버튼(`enterCartSelectionMode`)을 추가해 롱프레스 없이도 선택 모드 진입. `_cartSelectionModeOn` 플래그로 선택 0개 상태에서도 선택 모드를 유지하고(`isCartSelectionMode`), 선택 0개일 때 `[선택 삭제]` 비활성화, 취소·삭제·장바구니 비움 시 플래그 해제.
+    - `event_delegation.js`: 롱프레스 후 손을 뗄 때 click이 발생하지 않는 경우(Android는 롱프레스 후 click을 보내지 않을 수 있음) 450ms 클릭 차단이 사용자의 다음 탭을 삼키던 문제를 `clearCartClickGuardOnNewGesture()`(새 `pointerdown`/`touchstart` 시 차단 해제)로 수정.
 - **`v3.1.16` (Build 3116)**
   - **실기기(Android WebView) 장바구니 2초 롱프레스 미동작 수정**:
     - `WebViewConfigurator.kt`: `webView.setOnLongClickListener`로 입력창(`HitTestResult.EDIT_TEXT_TYPE`)을 제외한 영역의 WebView 기본 롱프레스(선택·컨텍스트 메뉴·햅틱)를 소비해, 약 0.5초 시점에 웹 터치가 취소되던 경로를 차단(입력창 길게 눌러 붙여넣기는 유지).

@@ -47,10 +47,11 @@
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
-  --text-xs: 0.765rem;
-  --text-sm: 0.825rem;
-  --text-md: 0.885rem;
-  --text-base: 1rem;
+  /* 본문 이하 글자 크기 4단계(기준 17px · rem이라 글자 크기 설정에 따라 함께 커집니다) */
+  --text-caption: 0.706rem;  /* 12px · 배지·태그·항목 라벨 (HIG Caption 1 · Material Label Small) */
+  --text-footnote: 0.824rem; /* 14px · 보조 설명·버튼 글자 (Material Body Medium · Label Large) */
+  --text-subhead: 0.882rem;  /* 15px · 목록 항목·카드 본문 */
+  --text-body: 1rem;         /* 17px · 본문·타일 제목 (HIG Body) */
   --text-lg: 1.12rem;
   --text-xl: 1.29rem;
 
@@ -73,7 +74,7 @@
   --text-muted: var(--p-slate-500);
 
   --border-subtle: #DCE1E9;
-  --border-card: #CFD6E1;
+  --border-card: #DCE1E9;
   --border-default: #DCE1E9;
   --border-strong: #CBD2DC;
   --border-input: #7E8A9C;
@@ -291,39 +292,35 @@
       to   { transform: scale(1) translateY(0); opacity: 1; }
 }
 
-@keyframes scanAlertPop {
-  0% { opacity: 0; transform: scale(0.94) translate3d(0, 4px, 0); }
-  100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+/* 바코드 검수 결과 박스(0.3초): 일치는 살짝 튀어나오고, 구형 품번·불일치는 좌우로 흔들리며 테두리가 한 번 빛나요 */
+@keyframes scanResultPop {
+  0%   { opacity: 0.55; transform: scale(0.96); }
+  60%  { opacity: 1;    transform: scale(1.015); }
+  100% { opacity: 1;    transform: scale(1); }
 }
 
-@keyframes scanAlertShake {
-  0% { opacity: 0; transform: translate3d(-6px, 0, 0); }
-  30% { opacity: 1; transform: translate3d(5px, 0, 0); }
-  65% { transform: translate3d(-3px, 0, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+@keyframes scanResultShake {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-6px, 0, 0); }
+  40% { transform: translate3d(5px, 0, 0); }
+  60% { transform: translate3d(-3px, 0, 0); }
+  80% { transform: translate3d(2px, 0, 0); }
 }
 
-@keyframes wizStepInNext {
-  0% { opacity: 0; transform: translate3d(20px, 0, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+@keyframes scanResultRing {
+  from { opacity: 0.85; }
+  to   { opacity: 0; }
 }
 
-@keyframes wizStepInPrev {
-  0% { opacity: 0; transform: translate3d(-20px, 0, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+/* 차량 등록 단계 전환: 다음 단계는 오른쪽에서, 이전 단계는 왼쪽에서 들어와요 */
+@keyframes wizStepInFromRight {
+  from { opacity: 0; transform: translate3d(24px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.36s;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation-duration: 0.01ms !important;
-  }
+@keyframes wizStepInFromLeft {
+  from { opacity: 0; transform: translate3d(-24px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 /* Apple HIG Increase Contrast (OS 고대비 모드 대응) */

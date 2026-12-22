@@ -2,10 +2,9 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="color-scheme" content="light dark" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; script-src 'self' https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://appassets.androidplatform.net; media-src 'self' blob: mediastream:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>파츠노트 v3.1.24</title>
+  <title>파츠노트 v3.1.23</title>
   <link id="pretendardFontCss" rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" />
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base_layout.css" />
@@ -121,7 +120,9 @@
             <button type="button" class="mp-vin-btn" data-action="handleVinSearch">적용</button>
           </div>
 
-          <div class="preset-scroll" id="myCarsQuickBar"></div>
+          <div class="preset-scroll is-single-cta" id="myCarsQuickBar">
+            <button type="button" class="btn-mp-primary-lg mpc-hero-addcar-cta" data-action="openFullPage" data-screen="addcar">+ 내 차량 등록하기</button>
+          </div>
 
           <div class="mpc-vin-summary-wrap" id="vinDecodeAccordion">
             <button type="button" class="mpc-vin-summary-bar" id="vinSummaryToggleBtn" aria-expanded="false" data-action="toggleVinDecodeAccordion">
@@ -174,20 +175,25 @@
                 <span class="bento-chip">주행거리</span>
                 <label for="homeCurrentKmInput" class="bento-title">현재 누적 km</label>
               </div>
-              <span style="font-size:var(--text-xs); font-weight:800; color:var(--text-muted); white-space:nowrap;">정비탭 연동</span>
+              <span style="font-size:var(--text-footnote); font-weight:700; color:var(--text-secondary); white-space:nowrap;">정비탭 연동</span>
             </div>
 
             <div class="mpc-km-input-row">
-              <input type="text" id="homeCurrentKmInput" class="form-field-input bento-km-input" inputmode="numeric" pattern="[0-9]*" maxlength="7" placeholder="예: 124500" data-numeric-only="1" data-kb-scroll="1"/>
-              <span style="font-size:var(--text-md); font-weight:800; color:var(--mp-grey-700);">km</span>
+              <input type="number" id="homeCurrentKmInput" class="form-field-input bento-km-input" placeholder="예: 124500" data-kb-scroll="1"/>
+              <span style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-700);">km</span>
               <button type="button" class="mp-vin-btn" style="padding:12px 16px; min-height:44px;" data-action="saveHomeKmValue">저장</button>
             </div>
-            <div id="homeKmDeltaBadgeWrap"></div>
+            <div id="homeKmDeltaBadgeWrap">
+              <div class="home-car-required-banner" role="status">
+                <span class="home-car-required-text">차량을 먼저 등록해 주세요. 등록 후 주행거리 저장과 단축 버튼이 적용돼요.</span>
+                <button type="button" class="home-car-required-cta" data-action="openFullPage" data-screen="addcar">차량 등록 ›</button>
+              </div>
+            </div>
             <div class="km-quick-chips">
-              <button type="button" class="km-chip-btn" data-action="addQuickKm" data-km="500">+500 km</button>
-              <button type="button" class="km-chip-btn" data-action="addQuickKm" data-km="1000">+1,000 km</button>
-              <button type="button" class="km-chip-btn" data-action="addQuickKm" data-km="3000">+3,000 km</button>
-              <button type="button" class="km-chip-btn" data-action="addQuickKm" data-km="5000">+5,000 km</button>
+              <button type="button" class="km-chip-btn is-unreg-chip" aria-disabled="true" data-action="addQuickKm" data-km="500">+500 km</button>
+              <button type="button" class="km-chip-btn is-unreg-chip" aria-disabled="true" data-action="addQuickKm" data-km="1000">+1,000 km</button>
+              <button type="button" class="km-chip-btn is-unreg-chip" aria-disabled="true" data-action="addQuickKm" data-km="3000">+3,000 km</button>
+              <button type="button" class="km-chip-btn is-unreg-chip" aria-disabled="true" data-action="addQuickKm" data-km="5000">+5,000 km</button>
             </div>
           </section>
 
@@ -201,11 +207,10 @@
               <select id="homeTireQuickSelect" class="home-tire-select-inline" aria-label="순정 타이어 규격 빠른 선택"><option value="">순정 규격 빠른 선택</option></select>
             </div>
             <div class="mpc-tire-input-grid">
-              <input type="text" id="homeTireSizeInput" class="form-field-input" style="padding:11px 12px; font-size:var(--text-md); font-variant-numeric:tabular-nums; font-weight:800;" placeholder="예: 215/55R17" aria-label="타이어 규격 입력" data-kb-scroll="1"/>
-              <input type="text" id="homeTirePsiInput" class="form-field-input" style="padding:11px 10px; font-size:var(--text-md); font-weight:800;" placeholder="공기압 34psi" aria-label="적정 타이어 공기압 입력" data-kb-scroll="1"/>
-              <button type="button" class="btn-mp-light" style="padding:11px 14px; min-height:42px; font-size:var(--text-sm); font-weight:800; white-space:nowrap;" data-action="saveHomeTireSpec">저장</button>
+              <input type="text" id="homeTireSizeInput" class="form-field-input" style="padding:11px 12px; font-size:var(--text-subhead); font-variant-numeric:tabular-nums; font-weight:800;" placeholder="예: 215/55R17" aria-label="타이어 규격 입력" data-kb-scroll="1"/>
+              <input type="text" id="homeTirePsiInput" class="form-field-input" style="padding:11px 10px; font-size:var(--text-footnote); font-weight:800;" placeholder="공기압 34psi" aria-label="적정 타이어 공기압 입력" data-kb-scroll="1"/>
+              <button type="button" class="btn-mp-light" style="padding:11px 14px; min-height:42px; font-size:var(--text-footnote); font-weight:800; white-space:nowrap;" data-action="saveHomeTireSpec">저장</button>
             </div>
-            <div id="homeTireNoticeWrap"></div>
           </section>
         </div>
 
@@ -216,7 +221,7 @@
               <span class="bento-chip is-soft">제원</span>
               <span class="bento-title">오일 · 케미컬 · 배터리</span>
             </div>
-            <button type="button" class="btn-mp-light" style="padding:7px 11px; min-height:36px; font-size:var(--text-sm); display:inline-flex; align-items:center; gap:4px;" data-action="openSpecEditModal">
+            <button type="button" class="btn-mp-light" style="padding:7px 11px; min-height:36px; font-size:var(--text-footnote); display:inline-flex; align-items:center; gap:4px;" data-action="openSpecEditModal">
               <span class="mpc-ic" style="color:currentColor;"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-edit"/></svg></span><span>제원 수정</span>
             </button>
           </div>
@@ -232,15 +237,15 @@
           <div style="display:flex; align-items:center; gap:10px; min-width:0;">
             <span class="bento-action-icon" style="width:36px; height:36px;" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 64 64" style="fill:currentColor; stroke:none; display:block;" aria-hidden="true"><use href="#ic-car-glyph"/></svg></span>
             <div style="min-width:0;">
-              <div style="font-size:var(--text-md); font-weight:900; color:var(--mp-grey-900); white-space:normal; word-break:keep-all;" id="catalogMiniCarName">
+              <div style="font-size:var(--text-footnote); font-weight:900; color:var(--mp-grey-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="catalogMiniCarName">
                 등록된 차량 없음
               </div>
-              <div style="font-size:var(--text-xs); font-weight:700; color:var(--text-secondary); font-variant-numeric:tabular-nums; line-height:1.38;" id="catalogMiniCarSub">
+              <div style="font-size:var(--text-footnote); font-weight:700; color:var(--text-secondary); font-variant-numeric:tabular-nums; line-height:1.38;" id="catalogMiniCarSub">
                 홈에서 내 차량을 먼저 등록해 주세요
               </div>
             </div>
           </div>
-          <span style="font-size:var(--text-sm); font-weight:800; color:var(--accent-primary-dark); white-space:nowrap; flex-shrink:0;">
+          <span style="font-size:var(--text-footnote); font-weight:800; color:var(--accent-primary-dark); white-space:nowrap; flex-shrink:0;">
             보기 ›
           </span>
         </div>
@@ -352,9 +357,9 @@
             </div>
           </div>
           <div class="mpc-input-grid-3">
-            <input type="text" id="counterQuickPartNo" class="mp-search-input mpc-code-num" style="padding:10px 10px; min-height:44px; font-size:var(--text-md); font-weight:600; text-transform:uppercase; background:var(--mp-grey-100);" placeholder="품번 직접 입력" aria-label="대리점 제시 품번 직접 입력" data-kb-scroll="1"/>
-            <input type="text" id="counterQuickPartName" class="mp-search-input" style="padding:10px 10px; min-height:44px; font-size:var(--text-md); background:var(--mp-grey-100);" placeholder="부품명 (선택)" aria-label="대리점 제시 부품명 선택 입력" data-kb-scroll="1"/>
-            <button type="button" class="mp-vin-btn" style="padding:10px 13px; min-height:44px; font-size:var(--text-sm); font-weight:600; white-space:nowrap;" data-action="addQuickPartFromCounterTab">
+            <input type="text" id="counterQuickPartNo" class="mp-search-input mpc-code-num" style="padding:10px 10px; min-height:44px; font-size:var(--text-footnote); font-weight:600; text-transform:uppercase; background:var(--mp-grey-100);" placeholder="품번 직접 입력" aria-label="대리점 제시 품번 직접 입력" data-kb-scroll="1"/>
+            <input type="text" id="counterQuickPartName" class="mp-search-input" style="padding:10px 10px; min-height:44px; font-size:var(--text-footnote); background:var(--mp-grey-100);" placeholder="부품명 (선택)" aria-label="대리점 제시 부품명 선택 입력" data-kb-scroll="1"/>
+            <button type="button" class="mp-vin-btn" style="padding:10px 13px; min-height:44px; font-size:var(--text-footnote); font-weight:600; white-space:nowrap;" data-action="addQuickPartFromCounterTab">
               + 담기
             </button>
           </div>
@@ -375,11 +380,11 @@
             <div class="bento-head-left">
               <span class="bento-chip">정비 주기</span>
             </div>
-            <span class="mp-badge-blue" id="maintCarNameBadge" style="display:inline-block; max-width:210px; white-space:normal; word-break:keep-all; text-align:center; vertical-align:middle;">차량 미등록</span>
+            <span class="mp-badge-blue" id="maintCarNameBadge" style="display:inline-block; min-width:0; max-width:70%; white-space:normal; word-break:keep-all; overflow-wrap:anywhere; text-align:right; line-height:1.35; vertical-align:middle;">차량 미등록</span>
           </div>
           <div role="button" tabindex="0" style="display:flex; justify-content:space-between; align-items:center; gap:10px; background:var(--surface-tile); border-radius:var(--radius-md); padding:13px 14px; cursor:pointer;" data-action="switchTab" data-tab="home">
             <div>
-              <div style="font-size:var(--text-xs); color:var(--text-secondary); font-weight:800; margin-bottom:2px;">기준 누적 주행거리</div>
+              <div style="font-size:var(--text-footnote); color:var(--text-secondary); font-weight:800; margin-bottom:2px;">기준 누적 주행거리</div>
               <div class="bento-big-km" id="maintCurrentKmLabel">0 km</div>
             </div>
             <span class="bento-chip" style="padding:5px 11px;">수정 ›</span>
@@ -412,28 +417,28 @@
               </div>
               <span class="bento-chip is-soft">외부 보안 연결</span>
             </div>
-            <p style="font-size:var(--text-sm); color:var(--mp-grey-700); line-height:1.48;">
+            <p style="font-size:var(--text-footnote); color:var(--mp-grey-700); line-height:1.48;">
               보안 및 이용 조건 준수를 위해 <strong>앱 내부에서 WPC 계정 비밀번호를 수집하지 않으며</strong>, 스마트폰의 안전한 외부 브라우저로 공식 사이트를 엽니다.
             </p>
 
             <div class="pn-plate" style="margin-top:12px; margin-bottom:12px;">
               <div style="min-width:0;">
-                <div style="font-size:var(--text-xs); font-weight:800; color:var(--text-muted);">현재 선택된 차대번호 (VIN)</div>
-                <div class="mpc-code-num" style="font-size:var(--text-base); font-weight:900; letter-spacing:0.025em; color:var(--mp-blue-dark); overflow-wrap:anywhere;" id="wpcHubVinDisplay">
+                <div style="font-size:var(--text-footnote); font-weight:800; color:var(--text-muted);">현재 선택된 차대번호 (VIN)</div>
+                <div class="mpc-code-num" style="font-size:var(--text-body); font-weight:900; letter-spacing:0.025em; color:var(--mp-blue-dark); overflow-wrap:anywhere; word-break:break-all;" id="wpcHubVinDisplay">
                   차대번호 미입력
                 </div>
               </div>
-              <button type="button" class="btn-mp-soft-blue" style="padding:9px 13px; min-height:38px; font-size:var(--text-sm); font-weight:800; flex-shrink:0;" data-action="copyCurrentVin">
+              <button type="button" class="btn-mp-soft-blue" style="padding:9px 13px; min-height:38px; font-size:var(--text-footnote); font-weight:800; flex-shrink:0;" data-action="copyCurrentVin">
                 <span class="mpc-ic" style="color:currentColor;"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-copy"/></svg></span><span>VIN 복사</span>
               </button>
             </div>
 
             <div style="display:flex; flex-direction:column; gap:8px;">
-              <button type="button" class="btn-mp-primary-lg" style="width:100%; padding:14px 12px; font-size:var(--text-md); white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:6px;" data-action="openExternalWpcWithVin">
+              <button type="button" class="btn-mp-primary-lg" style="width:100%; padding:14px 12px; font-size:var(--text-subhead); white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:6px;" data-action="openExternalWpcWithVin">
                 <span class="mpc-ic" style="color:currentColor;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-globe"/></svg></span>
                 <span>VIN 복사 후 공식 WPC 열기 ↗</span>
               </button>
-              <button type="button" class="btn-mp-green-lg" style="width:100%; padding:14px 12px; font-size:var(--text-md); white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:6px;" data-action="openPartCaptureOcrModal">
+              <button type="button" class="btn-mp-green-lg" style="width:100%; padding:14px 12px; font-size:var(--text-subhead); white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:6px;" data-action="openPartCaptureOcrModal">
                 <span class="mpc-ic" style="color:currentColor;"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-clipboard"/></svg></span>
                 <span>STEP 2 · 클립보드 품번 인식 · 등록</span>
               </button>
@@ -453,10 +458,10 @@
               </div>
             </div>
             <div style="display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:8px; margin-bottom:8px;">
-              <input id="wpcBridgePartNo" data-kb-scroll="1" class="mp-search-input mpc-code-num" style="padding:11px 12px; min-height:44px; font-size:var(--text-md); font-weight:600; text-transform:uppercase;" placeholder="확인한 품번 입력" aria-label="직접 확인한 품번 입력"/>
-              <input id="wpcBridgePartName" data-kb-scroll="1" class="mp-search-input" style="padding:11px 12px; min-height:44px; font-size:var(--text-md);" placeholder="부품명·메모 (선택)" aria-label="부품명 또는 메모 입력"/>
+              <input id="wpcBridgePartNo" data-kb-scroll="1" class="mp-search-input mpc-code-num" style="padding:11px 12px; min-height:44px; font-size:var(--text-subhead); font-weight:600; text-transform:uppercase;" placeholder="확인한 품번 입력" aria-label="직접 확인한 품번 입력"/>
+              <input id="wpcBridgePartName" data-kb-scroll="1" class="mp-search-input" style="padding:11px 12px; min-height:44px; font-size:var(--text-footnote);" placeholder="부품명·메모 (선택)" aria-label="부품명 또는 메모 입력"/>
             </div>
-            <button type="button" class="btn-mp-soft-blue" style="width:100%; padding:12px 14px; min-height:44px; font-size:var(--text-md); font-weight:600; border-radius:var(--radius-md);" data-action="addFromWpcBridge">+ 세트 · 대리점 제시 등록</button>
+            <button type="button" class="btn-mp-soft-blue" style="width:100%; padding:12px 14px; min-height:44px; font-size:var(--text-subhead); font-weight:600; border-radius:var(--radius-md);" data-action="addFromWpcBridge">+ 세트 · 대리점 제시 등록</button>
           </section>
         </div>
       </main>
@@ -482,7 +487,7 @@
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-barcode"/></svg>
         </span>
         <span>대리점</span>
-        <span class="nav-cart-badge" id="cartBadge" style="display:none; position:absolute; top:3px; right:10px; min-width:17px; height:17px; font-size:var(--text-xs); padding:0 4px;">0</span>
+        <span class="nav-cart-badge" id="cartBadge" style="display:none; position:absolute; top:3px; right:10px; min-width:17px; height:17px; font-size:var(--text-caption); padding:0 4px;">0</span>
       </button>
       <button class="mp-tab-btn" id="nav-maint" data-action="switchTab" data-tab="maint">
         <span class="mp-tab-icon">
@@ -528,8 +533,8 @@
                 <svg width="19" height="19" viewBox="0 0 64 64" style="fill:currentColor; stroke:none; display:block;" aria-hidden="true"><use href="#ic-car-glyph"/></svg>
               </div>
               <div>
-                <div style="font-size:var(--text-base); font-weight:700; color:var(--mp-grey-900);">내차관리 (차량 목록)</div>
-                <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:1px;" id="menuCarCountSub">등록된 차량 0대 · 차대번호 관리</div>
+                <div style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-900);">내차관리 (차량 목록)</div>
+                <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:1px;" id="menuCarCountSub">등록된 차량 0대 · 차대번호 관리</div>
               </div>
             </div>
             <span class="menu-row-chevron"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-chev-right"/></svg></span>
@@ -541,8 +546,8 @@
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-calendar"/></svg>
               </div>
               <div>
-                <div style="font-size:var(--text-base); font-weight:700; color:var(--mp-grey-900);">차계부 · 구매/정비 달력</div>
-                <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:1px;" id="menuHistoryCountSub">월간·연간 차계부 달력 · 일자별 내역</div>
+                <div style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-900);">차계부 · 구매/정비 달력</div>
+                <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:1px;" id="menuHistoryCountSub">월간·연간 차계부 달력 · 일자별 내역</div>
               </div>
             </div>
             <span class="menu-row-chevron"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-chev-right"/></svg></span>
@@ -557,8 +562,8 @@
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-bell"/></svg>
               </div>
               <div>
-                <div style="font-size:var(--text-base); font-weight:700; color:var(--mp-grey-900);">공지사항</div>
-                <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:1px;">업데이트 내역 및 이용 안내</div>
+                <div style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-900);">공지사항</div>
+                <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:1px;">업데이트 내역 및 이용 안내</div>
               </div>
             </div>
             <span class="menu-row-chevron"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-chev-right"/></svg></span>
@@ -570,8 +575,8 @@
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
               </div>
               <div>
-                <div style="font-size:var(--text-base); font-weight:700; color:var(--mp-grey-900);">앱 사용법</div>
-                <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:1px;">기초 사용 방법 · 단계별 활용 가이드</div>
+                <div style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-900);">앱 사용법</div>
+                <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:1px;">기초 사용 방법 · 단계별 활용 가이드</div>
               </div>
             </div>
             <span class="menu-row-chevron"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-chev-right"/></svg></span>
@@ -583,8 +588,8 @@
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-mail"/></svg>
               </div>
               <div>
-                <div style="font-size:var(--text-base); font-weight:700; color:var(--mp-grey-900);">문의보내기</div>
-                <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:1px;">이메일 문의 · 오류 제보 · 개선 제안</div>
+                <div style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-900);">문의보내기</div>
+                <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:1px;">이메일 문의 · 오류 제보 · 개선 제안</div>
               </div>
             </div>
             <span class="menu-row-chevron"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-chev-right"/></svg></span>
@@ -596,8 +601,8 @@
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
               </div>
               <div>
-                <div style="font-size:var(--text-base); font-weight:700; color:var(--mp-grey-900);">설정</div>
-                <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:1px;">테마 · 글자 크기 · 알림 · 백업 · 약관</div>
+                <div style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-900);">설정</div>
+                <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:1px;">테마 · 글자 크기 · 알림 · 백업 · 약관</div>
               </div>
             </div>
             <span class="menu-row-chevron"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#ic-chev-right"/></svg></span>
@@ -613,14 +618,14 @@
   <div class="fullpage-backdrop-blur" id="fullPageBackdrop" data-action="handleFullPageBack"></div>
   <div class="fullpage-window-overlay" id="fullPageWindow">
     <div class="fullpage-window-header">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <button class="btn-mp-light" style="padding:10px 14px; min-height:44px; font-size:var(--text-sm); font-weight:700;" data-action="handleFullPageBack">
+      <div class="fullpage-header-left" style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+        <button class="btn-mp-light" style="padding:8px 13px; min-height:38px; font-size:var(--text-footnote); font-weight:800; flex-shrink:0; white-space:nowrap;" data-action="handleFullPageBack">
           ← 뒤로
         </button>
-        <span style="font-size:1.05rem; font-weight:800;" id="fullPageTitle">내차관리</span>
+        <span style="font-size:1.05rem; font-weight:800; word-break:keep-all; min-width:0;" id="fullPageTitle">내차관리</span>
       </div>
       <div style="display:flex; align-items:center; gap:6px;">
-        <button type="button" class="btn-mp-light" id="fullPageCycleSetBtn" style="display:none; padding:10px 14px; min-height:44px; font-size:var(--text-sm); font-weight:700; color:var(--mp-grey-800);" data-action="openCycleSettingFromDetail">
+        <button type="button" class="btn-mp-light" id="fullPageCycleSetBtn" style="display:none; padding:8px 12px; min-height:38px; font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-800);" data-action="openCycleSettingFromDetail">
           주기설정
         </button>
         <button class="subscreen-plus-btn" id="fullPagePlusBtn" style="display:none;" data-action="openFullPage" data-screen="addcar" title="차량추가">
@@ -632,7 +637,7 @@
     <div class="fullpage-window-body">
       <!-- [새 창 1] 내차관리 (차량 목록) -->
       <div id="fpScreenMyCars" style="display:none;">
-        <div style="font-size:var(--text-sm); color:var(--mp-grey-600); margin-bottom:12px;">
+        <div style="font-size:var(--text-footnote); color:var(--mp-grey-600); margin-bottom:12px;">
           차량을 누르면 기본 차량으로 전환됩니다. 오른쪽 위 <strong>+</strong> 버튼을 눌러 새 차량을 추가해 보세요.
         </div>
         <div id="savedCarsListContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
@@ -708,9 +713,9 @@
 
           <!-- STEP 2: 차종 선택 -->
           <div id="addCarStep2" style="display:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-              <span style="font-size:var(--text-base); font-weight:700; color:var(--mp-grey-900);" id="addCarStep2Title">차종을 선택해주세요</span>
-              <button type="button" class="btn-mp-light" style="padding:6px 10px; font-size:var(--text-sm); flex-shrink:0;" data-action="goAddCarWizardStep" data-step="1">← 브랜드 변경</button>
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; row-gap:8px; margin-bottom:10px;">
+              <span style="font-size:var(--text-body); font-weight:700; color:var(--mp-grey-900); word-break:keep-all;" id="addCarStep2Title">차종을 선택해주세요</span>
+              <button type="button" class="btn-mp-light" style="padding:6px 10px; font-size:var(--text-footnote); flex-shrink:0; margin-left:auto; max-width:100%; white-space:normal; word-break:keep-all;" data-action="goAddCarWizardStep" data-step="1">← 브랜드 변경</button>
             </div>
             <input type="text" id="wizardModelSearchInput" class="form-field-input wizard-model-search" placeholder="차종명으로 빠르게 찾기 (예: 그랜저, 쏘렌토, GV80)" aria-label="차종명 검색" data-kb-scroll="1" />
             <div class="wizard-seg-row" id="wizardSegmentFilterRow">
@@ -725,9 +730,9 @@
 
           <!-- STEP 3: 연식 선택 -->
           <div id="addCarStep3" style="display:none;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:12px;">
-              <span style="font-size:var(--text-base); font-weight:700; color:var(--mp-grey-900);" id="addCarStep3Title">연식을 선택해주세요</span>
-              <button type="button" class="btn-mp-light" style="padding:6px 10px; font-size:var(--text-sm); flex-shrink:0;" data-action="goAddCarWizardStep" data-step="2">← 차종 변경</button>
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; row-gap:8px; margin-bottom:12px;">
+              <span style="font-size:var(--text-body); font-weight:700; color:var(--mp-grey-900); word-break:keep-all;" id="addCarStep3Title">연식을 선택해주세요</span>
+              <button type="button" class="btn-mp-light" style="padding:6px 10px; font-size:var(--text-footnote); flex-shrink:0; margin-left:auto; max-width:100%; white-space:normal; word-break:keep-all;" data-action="goAddCarWizardStep" data-step="2">← 차종 변경</button>
             </div>
             <div class="year-pick-grid" id="wizardYearGrid"></div>
           </div>
@@ -735,11 +740,11 @@
           <!-- STEP 4: 차량명 확인 및 차대번호(VIN) 직접 작성 -->
           <div id="addCarStep4" style="display:none;">
             <div class="wizard-selected-summary">
-              <div style="min-width:0;">
-                <div style="font-size:var(--text-xs); font-weight:700; color:var(--accent-primary-dark); margin-bottom:2px;">선택한 차량</div>
-                <div style="font-size:var(--text-md); font-weight:700; color:var(--text-primary); word-break:keep-all;" id="wizardSelectedSummaryText">브랜드 · 차종 · 연식</div>
+              <div style="min-width:0; flex:1 1 160px;">
+                <div style="font-size:var(--text-footnote); font-weight:700; color:var(--accent-primary-dark); margin-bottom:2px;">선택한 차량</div>
+                <div style="font-size:var(--text-subhead); font-weight:700; color:var(--text-primary); word-break:keep-all;" id="wizardSelectedSummaryText">브랜드 · 차종 · 연식</div>
               </div>
-              <button type="button" class="btn-mp-light" style="padding:6px 10px; font-size:var(--text-sm); flex-shrink:0;" data-action="goAddCarWizardStep" data-step="3">← 연식 변경</button>
+              <button type="button" class="btn-mp-light" style="padding:6px 10px; font-size:var(--text-footnote); flex-shrink:0; margin-left:auto; max-width:100%; white-space:normal; word-break:keep-all;" data-action="goAddCarWizardStep" data-step="3">← 연식 변경</button>
             </div>
 
             <div class="form-field-group">
@@ -766,7 +771,7 @@
             </div>
 
             <div style="margin-top:16px;">
-              <button type="button" class="btn-mp-primary-lg" style="width:100%; font-size:var(--text-base); padding:14px;" data-action="registerNewVehicle">
+              <button type="button" class="btn-mp-primary-lg" style="width:100%; font-size:var(--text-body); padding:14px;" data-action="registerNewVehicle">
                 차량 등록 완료
               </button>
             </div>
@@ -788,8 +793,8 @@
           <div class="cal-header-nav">
             <button type="button" class="cal-month-nav-btn" data-action="changeHistoryNav" data-delta="-1" title="이전">&lt;</button>
             <div style="text-align:center;">
-              <button type="button" class="cal-month-title" id="historyCalMonthLabel" style="background:var(--mp-blue-light); border:1px solid var(--border-default); color:var(--mp-blue-dark); border-radius:var(--radius-md); padding:4px 12px; cursor:pointer; font-size:var(--text-base); font-weight:700;" data-action="openHistoryMonthJumpPicker">2026년 11월 ▾</button>
-              <div style="font-size:var(--text-sm); color:var(--mp-grey-500); font-weight:700; margin-top:3px;" id="historyCalSummarySub">이달 차계부 0건 · 합계 0원</div>
+              <button type="button" class="cal-month-title" id="historyCalMonthLabel" style="background:var(--mp-blue-light); border:1px solid var(--border-default); color:var(--mp-blue-dark); border-radius:var(--radius-md); padding:4px 12px; cursor:pointer; font-size:var(--text-body); font-weight:700;" data-action="openHistoryMonthJumpPicker">2026년 11월 ▾</button>
+              <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); font-weight:700; margin-top:3px;" id="historyCalSummarySub">이달 차계부 0건 · 합계 0원</div>
             </div>
             <button type="button" class="cal-month-nav-btn" data-action="changeHistoryNav" data-delta="1" title="다음">&gt;</button>
           </div>
@@ -807,16 +812,16 @@
           <div class="cal-days-grid" id="historyCalDaysGrid"></div>
           <div class="cal-year-grid" id="historyCalYearGrid" style="display:none;"></div>
 
-          <div style="display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:10px; font-size:var(--text-xs); font-weight:600; color:var(--mp-grey-500);">
+          <div style="display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin-top:10px; font-size:var(--text-footnote); font-weight:600; color:var(--mp-grey-500);">
             <span style="display:inline-flex; align-items:center; gap:4px;"><span class="cal-cat-dot maint"></span>정비</span>
             <span style="display:inline-flex; align-items:center; gap:4px;"><span class="cal-cat-dot parts"></span>부품구매</span>
             <span style="display:inline-flex; align-items:center; gap:4px;"><span class="cal-cat-dot wash"></span>세차</span>
             <span style="display:inline-flex; align-items:center; gap:4px;"><span class="cal-cat-dot etc"></span>주유·기타</span>
           </div>
 
-          <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:8px; margin-top:11px; padding-top:11px; border-top:1px solid var(--mp-grey-100);">
-            <button type="button" class="btn-mp-blue" style="padding:10px 10px; font-size:var(--text-sm); border-radius:var(--radius-md);" data-action="openLedgerAddModal">+ 정비·차계부 지출 추가</button>
-            <button type="button" class="btn-mp-light" style="padding:10px 10px; font-size:var(--text-sm); border-radius:var(--radius-md);" data-action="saveCurrentCartToHistory"><span class="mpc-ic" style="margin-right:4px;"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-box"/></svg></span>장바구니 저장</button>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:11px; padding-top:11px; border-top:1px solid var(--mp-grey-100);">
+            <button type="button" class="btn-mp-blue" style="flex:1.25 1 auto; padding:10px 10px; font-size:var(--text-footnote); border-radius:var(--radius-md);" data-action="openLedgerAddModal">+ 정비·차계부 지출 추가</button>
+            <button type="button" class="btn-mp-light" style="flex:1 1 auto; padding:10px 10px; font-size:var(--text-footnote); border-radius:var(--radius-md);" data-action="saveCurrentCartToHistory"><span class="mpc-ic" style="margin-right:4px;"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-box"/></svg></span>장바구니 저장</button>
           </div>
         </div>
 
@@ -830,9 +835,9 @@
           <button type="button" class="ledger-cat-chip" data-lcat="ETC" data-cat="ETC" data-action="setHistoryLedgerFilter"><span class="mpc-ic" style="margin-right:4px;"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-fuel"/></svg></span>주유·기타</button>
         </div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; margin:2px 4px 8px; font-size:var(--text-sm); font-weight:800; color:var(--mp-grey-700);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin:2px 4px 8px; font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-700);">
           <span id="historyListSectionTitle">이달 차계부 내역</span>
-          <span id="historyListHintText" style="font-size:var(--text-xs); color:var(--mp-grey-500);">날짜 터치 시 필터링</span>
+          <span id="historyListHintText" style="font-size:var(--text-footnote); color:var(--mp-grey-500);">날짜 터치 시 필터링</span>
         </div>
 
         <div id="historyMonthRecordsContainer"></div>
@@ -843,14 +848,13 @@
       <div id="fpScreenNotice" style="display:none;">
         <div class="mp-part-card" style="margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span class="mp-badge-blue">v3.1.24 · 최신 정식판</span>
-            <span style="font-size:var(--text-xs); color:var(--mp-grey-500);">2026.12.20</span>
+            <span class="mp-badge-blue">v3.1.23 · 최신 정식판</span>
+            <span style="font-size:var(--text-footnote); color:var(--mp-grey-500);">2026.12.19</span>
           </div>
-          <h3 style="font-size:var(--text-base); font-weight:700; margin-bottom:6px;">Apple HIG 기준 여백·글자 크기·색상 대비 전면 보완</h3>
-          <p style="font-size:var(--text-md); color:var(--mp-grey-700); line-height:1.55;">
-            • <strong>터치 영역·여백 표준화</strong>: 토글 스위치를 iOS 표준(51×31px)으로 키우고, 홈 [내차관리]·카메라 스캔·풀페이지 상단 뒤로가기 버튼의 터치 히트 영역(44px+)과 차계부 필터 간격(10px)을 넓혔어요.<br/>
-            • <strong>입력창 17px & Dynamic Type 지원</strong>: 모든 입력창·선택 상자를 17px로 키워 가독성을 높이고, 하단 탭바 라벨도 글자 크기 설정에 따라 확대되도록 개선했어요.<br/>
-            • <strong>스위치·다크모드 계층 대비 강화</strong>: 라이트/다크 토글 OFF 트랙 대비(3:1 이상)를 보강하고, 다크모드 캔버스·카드·바텀시트(#212531 Elevated) 간 깊이 차이와 포인트 블루 채도(#2E6BFF)를 눈이 편하게 다듬었어요.
+          <h3 style="font-size:var(--text-body); font-weight:700; margin-bottom:6px;">정비 그룹 제목이 한눈에 읽히게 정리했어요</h3>
+          <p style="font-size:var(--text-footnote); color:var(--mp-grey-700); line-height:1.55;">
+            • <strong>정비 그룹 제목</strong>: 그룹 이름과 펼치기 화살표를 첫 줄에, 관리 항목 수와 상태 표시를 둘째 줄에 두고, 들어 있는 항목 이름은 카드 폭을 모두 써서 보여 줘요. 오른쪽 상태 표시가 자리를 차지해 제목과 항목 이름이 일찍 줄바꿈되던 문제를 고쳐, 좁은 화면이나 매우 큰 글씨에서도 3줄 안에 읽혀요.<br/>
+            • <strong>차량 유지비 타일</strong>: 큰 글씨에서 "세차·외 / 장", "부품 구 / 매"처럼 단어 중간에서 끊기던 타일 이름이 단어 단위로 줄바꿈돼요.
           </p>
         </div>
         <div id="noticeArchiveContainer"></div>
@@ -865,10 +869,10 @@
         <input type="file" id="importBackupJsonFileInput" accept=".json,application/json" style="display:none;" />
         <input type="file" id="carCustomPhotoFileInput" accept="image/*" style="display:none;" />
 
-        <div style="font-size:var(--text-xs); font-weight:800; color:var(--mp-grey-600); margin:2px 4px 8px;">화면 테마 · 다크모드</div>
+        <div style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-600); margin:2px 4px 8px;">화면 테마 · 다크모드</div>
         <div class="menu-list-card" style="margin-bottom:14px; padding:12px 14px 14px;">
-          <div style="font-size:var(--text-base); font-weight:600; color:var(--mp-grey-900); margin-bottom:3px;">앱 화면 테마 선택</div>
-          <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500); margin-bottom:10px;">시스템 설정에 맞춰 자동 전환하거나 라이트·다크 모드를 직접 고정할 수 있어요</div>
+          <div style="font-size:var(--text-body); font-weight:600; color:var(--mp-grey-900); margin-bottom:3px;">앱 화면 테마 선택</div>
+          <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500); margin-bottom:10px;">시스템 설정에 맞춰 자동 전환하거나 라이트·다크 모드를 직접 고정할 수 있어요</div>
           <div class="mpc-theme-seg" id="settingsThemeSeg">
             <button type="button" class="mpc-theme-seg-btn" data-theme-mode="system" data-action="setAppThemeMode">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -896,10 +900,10 @@
           </div>
         </div>
 
-        <div style="font-size:var(--text-xs); font-weight:800; color:var(--mp-grey-600); margin:2px 4px 8px;">홈 상단 차량 표시 스타일</div>
+        <div style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-600); margin:2px 4px 8px;">홈 상단 차량 표시 스타일</div>
         <div class="menu-list-card" style="margin-bottom:14px; padding:12px 14px 14px;">
-          <div style="font-size:var(--text-md); font-weight:800; color:var(--mp-grey-900); margin-bottom:3px;">우측 표시 디자인 선택</div>
-          <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-bottom:10px;">브랜드 엠블럼·실차 사진 또는 한국 번호판 미니 카드를 홈 상단에 표시해요</div>
+          <div style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-900); margin-bottom:3px;">우측 표시 디자인 선택</div>
+          <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-bottom:10px;">브랜드 엠블럼·실차 사진 또는 한국 번호판 미니 카드를 홈 상단에 표시해요</div>
           <div class="mpc-hero-style-seg" id="heroStyleSeg">
             <button type="button" class="mpc-hero-style-btn on" id="heroStyleBtnPhoto" data-hero-style="photo" data-action="setHomeHeroStyle">엠블럼 · 내 차 사진</button>
             <button type="button" class="mpc-hero-style-btn" id="heroStyleBtnPlate" data-hero-style="plate" data-action="setHomeHeroStyle">번호판 미니 카드</button>
@@ -920,12 +924,12 @@
           </div>
         </div>
 
-        <div style="font-size:var(--text-xs); font-weight:600; color:var(--mp-grey-600); margin:2px 4px 8px;">화면 · 글자 크기</div>
+        <div style="font-size:var(--text-footnote); font-weight:600; color:var(--mp-grey-600); margin:2px 4px 8px;">화면 · 글자 크기</div>
         <div class="menu-list-card" style="margin-bottom:14px; padding:14px 15px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <div>
-              <div style="font-size:var(--text-base); font-weight:600; color:var(--mp-grey-900);">앱 글자 크기</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500); margin-top:2px;">내 휴대폰 화면과 눈에 맞게 4단계로 바로 조절해요</div>
+              <div style="font-size:var(--text-body); font-weight:600; color:var(--mp-grey-900);">앱 글자 크기</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500); margin-top:2px;">내 휴대폰 화면과 눈에 맞게 4단계로 바로 조절해요</div>
             </div>
             <span id="fontScaleCurrentBadge" class="mp-badge-blue" style="white-space:nowrap; flex-shrink:0;">보통 (기본)</span>
           </div>
@@ -947,23 +951,23 @@
               <span style="font-size:12px;">매우 크게</span>
             </button>
           </div>
-          <div style="margin-top:10px; padding:9px 11px; border-radius:var(--radius-md); background:var(--mpc-tile-bg); border:1px solid var(--mpc-border); font-size:var(--text-sm); color:var(--mp-grey-700); line-height:1.45;">
+          <div style="margin-top:10px; padding:9px 11px; border-radius:var(--radius-md); background:var(--mpc-tile-bg); border:1px solid var(--mpc-border); font-size:var(--text-footnote); color:var(--mp-grey-700); line-height:1.45;">
             미리보기 · <strong>엔진오일 및 오일필터</strong> · 누적 124,500km · 48,000원
           </div>
         </div>
 
-        <div style="font-size:var(--text-xs); font-weight:800; color:var(--mp-grey-600); margin:2px 4px 8px;">소모품 알림 관리</div>
+        <div style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-600); margin:2px 4px 8px;">소모품 알림 관리</div>
         <div class="menu-list-card" style="margin-bottom:14px;">
           <div class="menu-row-item" data-action="toggleSetting" data-setting="maintAlertNotify">
             <div style="padding-right:10px; min-width:0; flex:1;">
-              <div style="font-size:var(--text-base); font-weight:600;">소모품 교체 임박 자동 알림</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500);">소모율 90% 이상이거나 교체 시기가 지난 항목이 있으면 알려드려요</div>
+              <div style="font-size:var(--text-body); font-weight:600;">소모품 교체 임박 자동 알림</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">소모율이 90%에 도달하거나 교체 시기가 지난 항목이 있으면 알려드려요</div>
             </div>
             <button type="button" class="mp-switch on" id="sw-maintAlertNotify" role="switch" aria-checked="true" aria-label="소모품 교체 임박 자동 알림"></button>
           </div>
           <div class="menu-row-item" style="display:block; cursor:default;">
-            <div style="font-size:var(--text-md); font-weight:600; color:var(--mp-grey-800); margin-bottom:2px;">알림 테스트 (임시)</div>
-            <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500); margin-bottom:9px;">눌렀을 때 상단 푸시 알림이 정상 도착하는지 바로 확인할 수 있어요</div>
+            <div style="font-size:var(--text-subhead); font-weight:600; color:var(--mp-grey-800); margin-bottom:2px;">알림 테스트 (임시)</div>
+            <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500); margin-bottom:9px;">눌렀을 때 상단 푸시 알림이 정상 도착하는지 바로 확인할 수 있어요</div>
             <div class="mpc-hero-sub-actions">
               <button type="button" class="btn-mp-light" id="testNotifMileageBtn" data-action="triggerTestNotification" data-notif-type="mileage">주행거리 입력 알림</button>
               <button type="button" class="btn-mp-light" id="testNotifMaintBtn" data-action="triggerTestNotification" data-notif-type="maint">정비 임박 알림</button>
@@ -972,96 +976,96 @@
 
         </div>
 
-        <div style="font-size:var(--text-xs); font-weight:800; color:var(--mp-grey-600); margin:2px 4px 8px;">품번 · 스캔 · 화면 편의 설정</div>
+        <div style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-600); margin:2px 4px 8px;">품번 · 스캔 · 화면 편의 설정</div>
         <div class="menu-list-card" style="margin-bottom:14px;">
           <div class="menu-row-item" data-action="toggleSetting" data-setting="preferImproved">
             <div style="padding-right:10px; min-width:0; flex:1;">
-              <div style="font-size:var(--text-base); font-weight:600;">개선품 품번 우선 담기</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500);">구형·개선품 관계가 등록된 품번은 개선품을 우선 적용해요</div>
+              <div style="font-size:var(--text-body); font-weight:600;">개선품 품번 우선 담기</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">구형·개선품 관계가 등록된 품번은 개선품을 우선 적용해요</div>
             </div>
             <button type="button" class="mp-switch on" id="sw-preferImproved" role="switch" aria-checked="true" aria-label="개선품 품번 우선 담기"></button>
           </div>
 
           <div class="menu-row-item" data-action="toggleSetting" data-setting="autoClipboard">
             <div style="padding-right:10px; min-width:0; flex:1;">
-              <div style="font-size:var(--text-base); font-weight:600;">클립보드 복사 품번 자동 인식</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500);">품번 등록 창을 열 때 복사된 품번을 자동으로 읽어와요</div>
+              <div style="font-size:var(--text-body); font-weight:600;">클립보드 복사 품번 자동 인식</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">품번 등록 창을 열 때 복사된 품번을 자동으로 읽어와요</div>
             </div>
             <button type="button" class="mp-switch on" id="sw-autoClipboard" role="switch" aria-checked="true" aria-label="클립보드 복사 품번 자동 인식"></button>
           </div>
 
           <div class="menu-row-item" data-action="toggleSetting" data-setting="scanSound">
             <div style="padding-right:10px; min-width:0; flex:1;">
-              <div style="font-size:var(--text-base); font-weight:600;">바코드 스캔 비프음·진동 알림</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500);">포장지 바코드 인식 시 신호음과 진동으로 알려드려요</div>
+              <div style="font-size:var(--text-body); font-weight:600;">바코드 스캔 비프음·진동 알림</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">포장지 바코드 인식 시 신호음과 진동으로 알려드려요</div>
             </div>
             <button type="button" class="mp-switch on" id="sw-scanSound" role="switch" aria-checked="true" aria-label="바코드 스캔 비프음·진동 알림"></button>
           </div>
 
           <div class="menu-row-item" data-action="toggleSetting" data-setting="keepScreenOn">
             <div style="padding-right:10px; min-width:0; flex:1;">
-              <div style="font-size:var(--text-base); font-weight:600;">대리점 제시·통화 중 화면 켜짐 유지</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500);">카운터에 화면을 보여주거나 통화 브리핑 시 화면 꺼짐을 방지해요</div>
+              <div style="font-size:var(--text-body); font-weight:600;">대리점 제시·통화 중 화면 켜짐 유지</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">카운터에 화면을 보여주거나 통화 브리핑 시 화면 꺼짐을 방지해요</div>
             </div>
             <button type="button" class="mp-switch on" id="sw-keepScreenOn" role="switch" aria-checked="true" aria-label="대리점 제시·통화 중 화면 켜짐 유지"></button>
           </div>
         </div>
 
-        <div style="font-size:var(--text-xs); font-weight:600; color:var(--mp-grey-600); margin:2px 4px 8px;">데이터 백업 · 복원</div>
+        <div style="font-size:var(--text-footnote); font-weight:600; color:var(--mp-grey-600); margin:2px 4px 8px;">데이터 백업 · 복원</div>
         <div class="menu-list-card">
           <div class="menu-row-item" role="button" tabindex="0" data-action="exportAppDataJson">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:var(--text-base); font-weight:600;">데이터 백업 파일 내보내기 (JSON)</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500);">내 차량·정비세트·개선품 사전·구매기록을 파일로 저장해요</div>
+              <div style="font-size:var(--text-body); font-weight:600;">데이터 백업 파일 내보내기 (JSON)</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">내 차량·정비세트·개선품 사전·구매기록을 파일로 저장해요</div>
             </div>
-            <span style="font-size:var(--text-sm); font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">내보내기 ›</span>
+            <span style="font-size:var(--text-footnote); font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">내보내기 ›</span>
           </div>
 
           <div class="menu-row-item" role="button" tabindex="0" data-action="triggerImportAppDataJson">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:var(--text-base); font-weight:600;">백업 데이터 가져오기 (병합 복원)</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500);">저장해 둔 JSON 백업 파일을 불러와 현재 데이터와 병합해요</div>
+              <div style="font-size:var(--text-body); font-weight:600;">백업 데이터 가져오기 (병합 복원)</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">저장해 둔 JSON 백업 파일을 불러와 현재 데이터와 병합해요</div>
             </div>
-            <span style="font-size:var(--text-sm); font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">가져오기 ›</span>
+            <span style="font-size:var(--text-footnote); font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">가져오기 ›</span>
           </div>
 
         </div>
 
-        <div style="font-size:var(--text-xs); font-weight:600; color:var(--mp-grey-600); margin:14px 4px 8px;">개인정보 보호 · 약관 · 법적 고지</div>
+        <div style="font-size:var(--text-footnote); font-weight:600; color:var(--mp-grey-600); margin:14px 4px 8px;">개인정보 보호 · 약관 · 법적 고지</div>
         <div class="menu-list-card" style="margin-bottom:14px;">
           <div class="menu-row-item" role="button" tabindex="0" data-action="openFullPage" data-screen="legal">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:var(--text-base); font-weight:600;">개인정보 처리방침 · 이용약관 · 비공식 앱 고지</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500);">Google Play 데이터 보안 기준 · 권한 · 파기 · 면책 전문</div>
+              <div style="font-size:var(--text-body); font-weight:600;">개인정보 처리방침 · 이용약관 · 비공식 앱 고지</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">Google Play 데이터 보안 기준 · 권한 · 파기 · 면책 전문</div>
             </div>
             <span style="color:var(--text-muted); font-size:1.1rem; font-weight:700;">›</span>
           </div>
 
           <div class="menu-row-item" role="button" tabindex="0" data-action="openFullPage" data-screen="oss">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:var(--text-base); font-weight:600;">오픈소스 라이선스</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500);">AndroidX · Kotlin · WebKit · WorkManager · Material · Pretendard 고지</div>
+              <div style="font-size:var(--text-body); font-weight:600;">오픈소스 라이선스</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">AndroidX · Kotlin · WebKit · WorkManager · Material · Pretendard 고지</div>
             </div>
             <span style="color:var(--text-muted); font-size:1.1rem; font-weight:700;">›</span>
           </div>
         </div>
 
-        <div style="font-size:var(--text-xs); font-weight:600; color:var(--mp-grey-600); margin:2px 4px 8px;">초기화 · 앱 정보</div>
+        <div style="font-size:var(--text-footnote); font-weight:600; color:var(--mp-grey-600); margin:2px 4px 8px;">초기화 · 앱 정보</div>
         <div class="menu-list-card">
 
           <div class="menu-row-item" role="button" tabindex="0" data-action="resetFactoryDefaults">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:var(--text-base); font-weight:600; color:var(--mp-red);">앱 데이터 전체 초기화</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500);">등록 차량, 정비 세트, 제시 목록을 초기 상태로 되돌려요</div>
+              <div style="font-size:var(--text-body); font-weight:600; color:var(--mp-red);">앱 데이터 전체 초기화</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">등록 차량, 정비 세트, 제시 목록을 초기 상태로 되돌려요</div>
             </div>
-            <span style="font-size:var(--text-sm); font-weight:700; color:var(--mp-red); white-space:nowrap;">초기화</span>
+            <span style="font-size:var(--text-footnote); font-weight:700; color:var(--mp-red); white-space:nowrap;">초기화</span>
           </div>
           <div class="menu-row-item" style="cursor:default;">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:var(--text-md); font-weight:600; color:var(--mp-grey-700);">앱 버전 정보</div>
-              <div style="font-size:var(--text-sm); font-weight:400; color:var(--mp-grey-500);">파츠노트 정식판 · Bento Pulse</div>
+              <div style="font-size:var(--text-subhead); font-weight:600; color:var(--mp-grey-700);">앱 버전 정보</div>
+              <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">파츠노트 정식판 · Bento Pulse</div>
             </div>
-            <span id="settingsVersionLabel" class="mpc-code-num" style="font-size:var(--text-sm); font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">v3.1.24 (Build 3124)</span>
+            <span id="settingsVersionLabel" class="mpc-code-num" style="font-size:var(--text-footnote); font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">v3.1.23 (Build 3123)</span>
           </div>
         </div>
       </div>
@@ -1070,8 +1074,8 @@
       <div id="fpScreenOss" style="display:none;">
         <div class="mp-part-card" style="margin-bottom:12px;">
           <span class="mp-badge-blue">Open Source Software Notices</span>
-          <h3 style="font-size:var(--text-base); font-weight:800; margin:6px 0 4px;">파츠노트 오픈소스 라이선스 고지</h3>
-          <p style="font-size:var(--text-sm); color:var(--mp-grey-600); line-height:1.45;">
+          <h3 style="font-size:var(--text-body); font-weight:800; margin:6px 0 4px;">파츠노트 오픈소스 라이선스 고지</h3>
+          <p style="font-size:var(--text-footnote); color:var(--mp-grey-600); line-height:1.45;">
             본 애플리케이션(Android 하이브리드 앱 및 웹 엔진)은 아래의 오픈소스 소프트웨어 라이브러리를 포함하고 있으며, 각 라이브러리의 라이선스 조건(Apache License 2.0 등)을 준수합니다.
           </p>
         </div>
@@ -1093,10 +1097,10 @@
       <div id="fpScreenInquiry" style="display:none;">
         <div class="add-car-form-card">
           <div style="background:var(--mpc-tile-bg); border:1px solid var(--mpc-border); border-radius:var(--radius-md); padding:10px 12px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <div style="font-size:var(--text-xs); color:var(--mp-grey-700); line-height:1.45;">
+            <div style="font-size:var(--text-footnote); color:var(--mp-grey-700); line-height:1.45;">
               공식 고객지원 이메일 · <strong id="inqOfficialReceiverLabel" style="font-family:monospace; color:var(--mp-blue-dark);">cosmointhehome@gmail.com</strong>
             </div>
-            <button type="button" class="btn-mp-light" style="padding:5px 9px; font-size:var(--text-sm); font-weight:800;" data-action="copyOfficialSupportEmail">주소 복사</button>
+            <button type="button" class="btn-mp-light" style="padding:5px 9px; font-size:var(--text-footnote); font-weight:800;" data-action="copyOfficialSupportEmail">주소 복사</button>
           </div>
 
           <div class="form-field-group">
@@ -1125,7 +1129,7 @@
             ></textarea>
           </div>
 
-          <div style="background:var(--mpc-tile-bg); border:1px solid var(--mpc-border); border-radius:var(--radius-md); padding:11px 13px; margin-bottom:16px; font-size:var(--text-xs); color:var(--mp-grey-700); line-height:1.5;">
+          <div style="background:var(--mpc-tile-bg); border:1px solid var(--mpc-border); border-radius:var(--radius-md); padding:11px 13px; margin-bottom:16px; font-size:var(--text-footnote); color:var(--mp-grey-700); line-height:1.5;">
             <div style="font-weight:800; color:var(--mp-grey-800); margin-bottom:3px; display:flex; align-items:center; gap:5px;">
               <span class="mpc-ic" style="color:var(--mpc-cobalt-600);"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-image"/></svg></span>
               <span>스크린샷 첨부 안내</span>
@@ -1133,7 +1137,7 @@
             보안상 앱에서 기기 사진함에 직접 접근하지 않습니다. 아래 버튼을 눌러 메일 앱이 열리면, 필요한 화면 캡처 이미지를 메일 앱에서 직접 첨부해 보내실 수 있어요.
           </div>
 
-          <div style="background:var(--mp-grey-50); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:12px 14px; margin-bottom:18px; font-size:var(--text-xs); color:var(--mp-grey-700);">
+          <div style="background:var(--mp-grey-50); border:1px solid var(--border-subtle); border-radius:var(--radius-md); padding:12px 14px; margin-bottom:18px; font-size:var(--text-footnote); color:var(--mp-grey-700);">
             <div style="font-weight:800; color:var(--mp-grey-800); margin-bottom:4px; display:flex; align-items:center; gap:5px;"><span class="mpc-ic" style="color:var(--mpc-cobalt-600);"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-device"/></svg></span> 문의 메일에 자동 포함되는 기기·앱 정보</div>
             <div id="inqAutoDeviceSummary" style="line-height:1.5;">
               • 핸드폰 모델명: 감지 중...<br/>
@@ -1142,7 +1146,7 @@
             </div>
           </div>
 
-          <button id="inqSubmitBtn" class="btn-mp-primary-lg" style="width:100%; font-size:var(--text-base); padding:15px; display:inline-flex; align-items:center; justify-content:center; gap:7px;" data-action="submitUserInquiry">
+          <button id="inqSubmitBtn" class="btn-mp-primary-lg" style="width:100%; font-size:var(--text-body); padding:15px; display:inline-flex; align-items:center; justify-content:center; gap:7px;" data-action="submitUserInquiry">
             <span class="mpc-ic" style="color:currentColor;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-mail"/></svg></span>
             <span>메일 앱으로 문의 보내기</span>
           </button>

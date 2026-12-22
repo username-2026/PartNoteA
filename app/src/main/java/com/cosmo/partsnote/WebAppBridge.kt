@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.res.Configuration
 import android.content.Intent
 import android.util.Base64
-import android.util.Log
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -16,8 +15,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
 import androidx.core.net.toUri
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * WebView <-> Android 네이티브 @JavascriptInterface 브릿지
@@ -173,18 +170,14 @@ class WebAppBridge(
         topPct: Int,
         enabled: Boolean
     ) {
-        try {
-            val appCtx = activity.applicationContext
-            val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
-            prefs.edit {
-                putString("carName", carName.take(60))
-                putInt("alertCount", alertCount.coerceAtLeast(0))
-                putString("topItemName", topItemName.take(60))
-                putInt("topPct", topPct.coerceIn(0, 999))
-                putBoolean("enabled", enabled)
-            }
-        } catch (e: Exception) {
-            Log.e("PartsNoteBridge", "syncMaintAlertSummary failed", e)
+        val appCtx = activity.applicationContext
+        val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit {
+            putString("carName", carName.take(60))
+            putInt("alertCount", alertCount.coerceAtLeast(0))
+            putString("topItemName", topItemName.take(60))
+            putInt("topPct", topPct.coerceIn(0, 999))
+            putBoolean("enabled", enabled)
         }
     }
 
@@ -198,29 +191,25 @@ class WebAppBridge(
         alertCount: Int,
         enabled: Boolean
     ) {
-        try {
-            val appCtx = activity.applicationContext
-            val safeKey = itemKey.trim().take(60)
-            val safeName = itemName.trim().take(60)
-            val safePct = currentPct.coerceIn(0, 999)
-            val safeRemain = remainPct.coerceIn(0, 100)
-            val safeMetric = metricText.trim().take(60)
-            val safeCount = alertCount.coerceAtLeast(0)
-            val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
-            prefs.edit {
-                putString("topItemKey", safeKey)
-                putString("topItemName", safeName)
-                putInt("topPct", safePct)
-                putInt("remainPct", safeRemain)
-                putString("metricText", safeMetric)
-                putInt("alertCount", safeCount)
-                putBoolean("enabled", enabled)
-            }
-            if (AppNotificationHelper.shouldTriggerMaintThreshold(enabled, safeCount, safePct)) {
-                AppNotificationHelper.evaluateAndDeliverOrScheduleMaintAlert(appCtx)
-            }
-        } catch (e: Exception) {
-            Log.e("PartsNoteBridge", "syncMaintAlertDetail failed", e)
+        val appCtx = activity.applicationContext
+        val safeKey = itemKey.trim().take(60)
+        val safeName = itemName.trim().take(60)
+        val safePct = currentPct.coerceIn(0, 999)
+        val safeRemain = remainPct.coerceIn(0, 100)
+        val safeMetric = metricText.trim().take(60)
+        val safeCount = alertCount.coerceAtLeast(0)
+        val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit {
+            putString("topItemKey", safeKey)
+            putString("topItemName", safeName)
+            putInt("topPct", safePct)
+            putInt("remainPct", safeRemain)
+            putString("metricText", safeMetric)
+            putInt("alertCount", safeCount)
+            putBoolean("enabled", enabled)
+        }
+        if (AppNotificationHelper.shouldTriggerMaintThreshold(enabled, safeCount, safePct)) {
+            AppNotificationHelper.evaluateAndDeliverOrScheduleMaintAlert(appCtx)
         }
     }
 
@@ -240,23 +229,14 @@ class WebAppBridge(
 
     @JavascriptInterface
     fun setMaintAlertEnabled(enabled: Boolean) {
-        try {
-            val appCtx = activity.applicationContext
-            val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
-            prefs.edit { putBoolean("enabled", enabled) }
-        } catch (e: Exception) {
-            Log.e("PartsNoteBridge", "setMaintAlertEnabled failed", e)
-        }
+        val appCtx = activity.applicationContext
+        val prefs = appCtx.getSharedPreferences(AppNotificationHelper.PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit { putBoolean("enabled", enabled) }
     }
 
     @JavascriptInterface
     fun isNotificationPermissionGranted(): Boolean {
-        return try {
-            (activity as? MainActivity)?.isNotificationPermissionGranted() ?: true
-        } catch (e: Exception) {
-            Log.e("PartsNoteBridge", "isNotificationPermissionGranted failed", e)
-            true
-        }
+        return (activity as? MainActivity)?.isNotificationPermissionGranted() ?: true
     }
 
     @JavascriptInterface
@@ -270,20 +250,16 @@ class WebAppBridge(
     @JavascriptInterface
     fun triggerTestNotification(kind: String) {
         runOnUiSafe {
-            try {
-                val mainAct = activity as? MainActivity
-                if (mainAct != null && !mainAct.isNotificationPermissionGranted()) {
-                    mainAct.requestNotificationPermissionIfNeeded()
-                    Toast.makeText(activity, "알림 권한을 허용한 뒤 다시 눌러 주세요", Toast.LENGTH_SHORT).show()
-                    return@runOnUiSafe
-                }
-                AppNotificationHelper.showTestNotification(
-                    activity.applicationContext,
-                    kind.trim().take(20),
-                )
-            } catch (e: Exception) {
-                Log.e("PartsNoteBridge", "triggerTestNotification failed", e)
+            val mainAct = activity as? MainActivity
+            if (mainAct != null && !mainAct.isNotificationPermissionGranted()) {
+                mainAct.requestNotificationPermissionIfNeeded()
+                Toast.makeText(activity, "알림 권한을 허용한 뒤 다시 눌러 주세요", Toast.LENGTH_SHORT).show()
+                return@runOnUiSafe
             }
+            AppNotificationHelper.showTestNotification(
+                activity.applicationContext,
+                kind.trim().take(20),
+            )
         }
     }
 
@@ -325,84 +301,6 @@ class WebAppBridge(
     fun hideSoftKeyboard() {
         runOnUiSafe {
             (activity as? MainActivity)?.hideSoftKeyboard()
-        }
-    }
-
-    @JavascriptInterface
-    fun logWebError(source: String, message: String) {
-        try {
-            val safeSrc = source.trim().take(60)
-            val safeMsg = message.trim().take(400)
-            Log.e("PartsNoteJsError", "[$safeSrc] $safeMsg")
-            Log.e("PartsNoteDiag", "web_error[$safeSrc] $safeMsg")
-            activity.applicationContext
-                .getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE)
-                .edit {
-                    putLong("lastJsErrorAt", System.currentTimeMillis())
-                    putString("lastJsErrorSource", safeSrc)
-                    putString("lastJsErrorMsg", safeMsg)
-                }
-        } catch (_: Exception) {
-        }
-    }
-
-    @JavascriptInterface
-    fun logLifecycleBreadcrumb(step: String) {
-        try {
-            val safeStep = step.trim().take(80)
-            if (safeStep.isEmpty()) return
-            Log.w("PartsNoteDiag", "web_step=$safeStep")
-            activity.applicationContext
-                .getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE)
-                .edit {
-                    putString("lastWebStep", safeStep)
-                    putLong("lastWebStepAt", System.currentTimeMillis())
-                }
-        } catch (_: Exception) {
-        }
-    }
-
-    @JavascriptInterface
-    fun saveCriticalStateSync(carsJson: String, activeCarId: String): Boolean {
-        return try {
-            val safeJson = carsJson.trim()
-            if (safeJson.isEmpty() || safeJson.length > 512 * 1024) return false
-            val parsedCars = JSONArray(safeJson)
-            val safeActiveId = activeCarId.trim().take(80)
-            val prefs = activity.applicationContext.getSharedPreferences(
-                "partsnote_critical_state",
-                Context.MODE_PRIVATE
-            )
-            prefs.edit(commit = true) {
-                putString("myCarsJson", parsedCars.toString())
-                putString("activeCarId", safeActiveId)
-                putLong("savedAt", System.currentTimeMillis())
-            }
-            Log.w("PartsNoteDiag", "critical_state_saved count=${parsedCars.length()}")
-            true
-        } catch (e: Exception) {
-            Log.e("PartsNoteDiag", "saveCriticalStateSync failed", e)
-            false
-        }
-    }
-
-    @JavascriptInterface
-    fun loadCriticalStateSync(): String {
-        return try {
-            val prefs = activity.applicationContext.getSharedPreferences(
-                "partsnote_critical_state",
-                Context.MODE_PRIVATE
-            )
-            val carsRaw = prefs.getString("myCarsJson", "") ?: ""
-            if (carsRaw.isEmpty()) return ""
-            val activeId = prefs.getString("activeCarId", "") ?: ""
-            JSONObject().apply {
-                put("myCars", JSONArray(carsRaw))
-                put("activeCarId", activeId)
-            }.toString()
-        } catch (e: Exception) {
-            Log.e("PartsNoteDiag", "loadCriticalStateSync failed", e)
-            ""
         }
     }
 }

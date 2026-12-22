@@ -12,7 +12,7 @@
 
 @media (max-width: 380px) {
   .mp-tab-btn > span:not(.mp-tab-icon):not(.nav-cart-badge) {
-    font-size: clamp(11px, 0.72rem, 13px) !important;
+    font-size: 12px !important;
   }
 }
 
@@ -43,18 +43,19 @@
 
 @media (max-width: 380px) {
   html.font-scale-large .fuel-chip-btn,
-  html.font-scale-normal .fuel-chip-btn {
-    font-size: clamp(0.75rem, 3.1vw, 0.84rem) !important;
+  html.font-scale-normal .fuel-chip-btn,
+  html.font-scale-small .fuel-chip-btn {
+    font-size: var(--text-caption) !important;
     padding: 7px 2px !important;
   }
 
   html.font-scale-large .km-chip-btn,
   html.font-scale-large .counter-top-action-grid > button {
-    font-size: clamp(0.75rem, 3.1vw, 0.84rem) !important;
+    font-size: var(--text-caption) !important;
   }
 
   html.font-scale-large .mp-toast {
-    font-size: var(--text-sm);
+    font-size: var(--text-footnote);
     padding: 9px 14px;
   }
 }
@@ -98,7 +99,7 @@
   }
 
   .tab-view {
-    padding: 16px 28px calc(64px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 16px 28px 52px !important;
   }
 
   .mp-bottom-bar {
@@ -163,13 +164,13 @@
 
   .home-bento-pair .km-chip-btn {
     padding: 8px 10px !important;
-    font-size: var(--text-sm) !important;
+    font-size: var(--text-footnote) !important;
     text-align: center;
   }
 
   .home-bento-pair .home-tire-select-inline {
-    max-width: 184px;
-    font-size: var(--text-base);
+    max-width: 168px;
+    font-size: var(--text-footnote);
     padding: 6px 10px;
   }
 
@@ -222,7 +223,9 @@
     align-items: start;
   }
 
-  #counterItemsContainer > .empty-state-box {
+  #counterItemsContainer > .empty-state-box,
+  #counterItemsContainer > .mpc-cart-list-head,
+  #counterItemsContainer > .mpc-cart-select-bar {
     grid-column: 1 / -1;
   }
 
@@ -312,7 +315,7 @@
   }
 
   .history-cal-col .cal-weekdays-grid {
-    font-size: var(--text-sm);
+    font-size: var(--text-footnote);
     margin-bottom: 8px;
   }
 
@@ -322,7 +325,7 @@
 
   .history-cal-col .cal-day-cell {
     height: 54px;
-    font-size: var(--text-base);
+    font-size: var(--text-subhead);
   }
 
   .history-cal-col .cal-month-title {
@@ -396,10 +399,91 @@
   #noticeArchiveContainer > .mp-part-card {
     margin-bottom: 0 !important;
   }
+}
 
-  .set-sec-bar {
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
+/* 연료 칩: 4칸 너비를 고르게 두되 칸마다 글자 길이만큼은 항상 확보해 "하이브리드"가 잘리지 않게 합니다 */
+.fuel-type-row {
+  grid-template-columns: repeat(4, minmax(max-content, 1fr)) !important;
+}
+
+/* 좁은 화면(380px 이하): 주행거리 빠른 추가 칩 4개가 한 줄에 들어가지 않아 2열로 배치 */
+@media (max-width: 380px) {
+  .km-quick-chips {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
+}
+
+/* 대리점 바코드 검수 타일 버튼: 자리가 모자라면(폴더블 2열 타일 · 큰 글씨) 글자를 자르지 않고 다음 줄로 내립니다 */
+.mpc-counter-scan-row,
+.counter-top-action-grid {
+  display: flex !important;
+  flex-wrap: wrap;
+}
+
+.mpc-counter-scan-row > button,
+.counter-top-action-grid > button {
+  flex: 1 1 auto;
+  width: auto !important;
+}
+
+.mp-cart-hero .bento-head {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+/* 정비 상세 계기판 아랫줄("5개월 14일 남음")은 단어 중간에서 끊지 않고 띄어쓰기에서 줄바꿈 */
+.mpc-tele-foot {
+  word-break: keep-all;
+}
+
+/* 설정 › 홈 상단 사진 버튼: 자리가 모자라면 글자를 넘치게 두지 않고 두 줄로 */
+.mpc-hero-sub-actions button {
+  white-space: normal !important;
+  word-break: keep-all;
+  line-height: 1.3;
+}
+
+/* 설정 › 화면 테마: 글자 크기 선택처럼 아이콘을 글자 위에 두어 "시스템 자동"이 잘리지 않게 (누름 영역 48px) */
+.mpc-theme-seg-btn {
+  flex-direction: column;
+  gap: 3px;
+  min-height: 48px;
+}
+
+.mpc-theme-seg-btn > span {
+  white-space: normal;
+  word-break: keep-all;
+  overflow: visible;
+  text-overflow: clip;
+  line-height: 1.25;
+}
+
+/* 차계부 합계 4칸: 폰 화면에서는 2열(이름 왼쪽 · 금액 오른쪽)로 두어 큰 금액도 잘리지 않게 */
+@media (max-width: 599px) {
+  .mpc-ledger-4grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mpc-ledger-mini-tile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    text-align: left;
+  }
+
+  .mpc-ledger-mini-lbl {
+    justify-content: flex-start;
+    white-space: nowrap;
+  }
+}
+
+/* 큰 글씨(크게 · 매우 크게)에서 말줄임 대신 2열 배치 (HIG typography › Supporting Dynamic Type) */
+html.font-scale-large .fuel-type-row,
+html.font-scale-xlarge .fuel-type-row,
+html.font-scale-large .km-quick-chips,
+html.font-scale-xlarge .km-quick-chips {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }

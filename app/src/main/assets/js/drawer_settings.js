@@ -29,8 +29,7 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
     }
 
     export function openExternalWpcWithVin() {
-      const vinInputEl = document.getElementById("vinInput");
-      const vin = (vinInputEl ? vinInputEl.value : "").trim().toUpperCase();
+      const vinEl = document.getElementById("vinInput"); const vin = (vinEl && vinEl.value ? vinEl.value : "").trim().toUpperCase();
       if (vin) {
         copyTextReliable(vin);
         showToast(`차대번호(${vin}) 복사 완료 · 공식 WPC를 외부 브라우저로 엽니다.`);
@@ -85,8 +84,8 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
     export function addFromWpcBridge() {
       const pnInput = document.getElementById("wpcBridgePartNo");
       const nameInput = document.getElementById("wpcBridgePartName");
-      const pn = (pnInput ? pnInput.value : "").trim();
-      const name = (nameInput ? nameInput.value : "").trim();
+      const pn = (pnInput && pnInput.value ? pnInput.value : "").trim();
+      const name = (nameInput && nameInput.value ? nameInput.value : "").trim();
       if (!pn) {
         showToast("확인한 품번을 입력해 주세요");
         return;
@@ -147,9 +146,13 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
     }
 
     let _lastAppliedNativeDarkMode = null;
-    let _themeNativeSyncTimer = null;
+    let _nativeBarsSyncTimer = null;
 
-    function syncNativeSystemBarsTheme(isDark) {
+    // 라이트↔다크 전환 시 화면 전체가 겹치며 바뀌는 시간(styles: ::view-transition-*(root))
+    const THEME_FADE_MS = 360;
+
+    function syncNativeSystemBars(isDark) {
+      // 상태가 실제로 바뀐 경우에만 네이티브 시스템바(enableEdgeToEdge) 브리지 호출
       if (_lastAppliedNativeDarkMode === isDark) return;
       _lastAppliedNativeDarkMode = isDark;
       try {
@@ -159,41 +162,83 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
       } catch (e) {}
     }
 
-    export function applyAppThemeMode(nativeSyncDelayMs = 0) {
+    // 겹침 전환이 화면을 찍고 있는 동안 적용할 테마(전환 콜백이 실행되면 null)
+    let _themeFadeTarget = null;
+    // 앱 시작 때 처음 적용하는 테마는 겹침 전환 없이 바로 적용
+    let _themeAppliedOnce = false;
+
+    function currentThemeIsDark() {
+      return document.documentElement.getAttribute("data-theme") === "dark";
+    }
+
+    // 테마가 실제로 바뀌면(설정 변경 · 앱을 보는 중 시스템 다크모드 변경 · 백업 복원) 화면을 겹치며 바꿉니다.
+    // 앱 시작 때의 첫 적용과 options.animate === false 는 바로 적용합니다.
+    export function applyAppThemeMode(options = {}) {
+      const wantFade = _themeAppliedOnce && !(options && options.animate === false);
+      _themeAppliedOnce = true;
       const mode = (store.appSettings && store.appSettings.themeMode) || "system";
       const isDark = resolveEffectiveDarkTheme(mode);
-      document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+      const root = document.documentElement;
+      const nextTheme = isDark ? "dark" : "light";
 
       document.querySelectorAll("#settingsThemeSeg .mpc-theme-seg-btn").forEach(btn => {
         btn.classList.toggle("active", btn.getAttribute("data-theme-mode") === mode);
       });
 
-      if (_themeNativeSyncTimer) {
-        clearTimeout(_themeNativeSyncTimer);
-        _themeNativeSyncTimer = null;
+      if (_themeFadeTarget) {
+        // 이미 겹침 전환이 시작됐으면 적용할 테마만 최신 값으로 바꿉니다(전환 콜백이 적용).
+        _themeFadeTarget = nextTheme;
+        return;
       }
-      if (nativeSyncDelayMs > 0) {
-        _themeNativeSyncTimer = setTimeout(() => {
-          _themeNativeSyncTimer = null;
-          syncNativeSystemBarsTheme(isDark);
-        }, nativeSyncDelayMs);
-      } else {
-        syncNativeSystemBarsTheme(isDark);
+
+      const changed = root.getAttribute("data-theme") !== nextTheme;
+      const canFade = wantFade && changed &&
+        typeof document.startViewTransition === "function" &&
+        document.visibilityState !== "hidden";
+
+      // 테마가 그대로면(화면 갱신 등) 진행 중인 시스템바 예약을 건드리지 않습니다.
+      if (!changed && _nativeBarsSyncTimer) return;
+      if (_nativeBarsSyncTimer) {
+        clearTimeout(_nativeBarsSyncTimer);
+        _nativeBarsSyncTimer = null;
       }
+
+      if (!canFade) {
+        root.setAttribute("data-theme", nextTheme);
+        syncNativeSystemBars(isDark);
+        return;
+      }
+
+      _themeFadeTarget = nextTheme;
+      const applyPendingTheme = () => {
+        if (!_themeFadeTarget) return;
+        root.setAttribute("data-theme", _themeFadeTarget);
+        _themeFadeTarget = null;
+      };
+      let vt = null;
+      try {
+        vt = document.startViewTransition(applyPendingTheme);
+      } catch (e) {
+        applyPendingTheme();
+        syncNativeSystemBars(currentThemeIsDark());
+        return;
+      }
+      // 콜백이 실패해도 테마가 멈추지 않도록 한 번 더 확인합니다.
+      Promise.resolve(vt.updateCallbackDone).catch(() => {}).then(applyPendingTheme);
+      // 안드로이드 상단·하단 시스템바는 겹침 전환의 중간에 바꿔 화면과 어긋나 보이는 시간을 줄입니다.
+      Promise.resolve(vt.ready).then(() => {
+        _nativeBarsSyncTimer = setTimeout(() => {
+          _nativeBarsSyncTimer = null;
+          syncNativeSystemBars(currentThemeIsDark());
+        }, THEME_FADE_MS / 2);
+      }, () => syncNativeSystemBars(currentThemeIsDark()));
     }
 
     export function setAppThemeMode(mode) {
       if (!["system", "light", "dark"].includes(mode)) return;
       store.appSettings.themeMode = mode;
       persistAllStateToStorage(true);
-      const reducedMotion = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (typeof document.startViewTransition === "function" && !reducedMotion) {
-        document.startViewTransition(() => {
-          applyAppThemeMode(180);
-        });
-      } else {
-        applyAppThemeMode(0);
-      }
+      applyAppThemeMode();
       const labels = { system: "시스템 자동 테마", light: "라이트 모드", dark: "다크 모드" };
       showToast(`${labels[mode]}로 전환했어요`);
     }
@@ -678,16 +723,16 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
         <div class="oss-item-card">
           <div class="oss-item-title">
             <span>${escapeHtmlSafe(item.name)}</span>
-            <span class="mp-badge-blue" style="font-size:var(--text-xs);">${escapeHtmlSafe(item.license)}</span>
+            <span class="mp-badge-blue" style="font-size:var(--text-caption);">${escapeHtmlSafe(item.license)}</span>
           </div>
           <div class="oss-item-artifact">${escapeHtmlSafe(item.artifact)}</div>
           <div class="oss-item-desc">${escapeHtmlSafe(item.desc)}</div>
-          <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:4px;">${escapeHtmlSafe(item.copyright)}</div>
+          <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:4px;">${escapeHtmlSafe(item.copyright)}</div>
         </div>
       `).join("") + `
         <div class="mp-part-card" style="margin-top:10px; background:var(--mpc-tile-bg);">
-          <div style="font-size:var(--text-sm); font-weight:700; color:var(--mp-grey-800); margin-bottom:4px;">Apache License Version 2.0</div>
-          <div style="font-size:var(--text-xs); color:var(--mp-grey-600); font-family:monospace; line-height:1.45; word-break:break-word;">
+          <div style="font-size:var(--text-footnote); font-weight:700; color:var(--mp-grey-800); margin-bottom:4px;">Apache License Version 2.0</div>
+          <div style="font-size:var(--text-footnote); color:var(--mp-grey-600); font-family:monospace; line-height:1.45; word-break:break-word;">
             Licensed under the Apache License, Version 2.0 (the "License"); you may not use these files except in compliance with the License. You may obtain a copy of the License at https://www.apache.org/licenses/LICENSE-2.0.
           </div>
           <details class="oss-license-details">
@@ -696,8 +741,8 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
           </details>
         </div>
         <div class="mp-part-card" style="margin-top:8px; background:var(--mpc-tile-bg);">
-          <div style="font-size:var(--text-sm); font-weight:700; color:var(--mp-grey-800); margin-bottom:4px;">SIL Open Font License 1.1</div>
-          <div style="font-size:var(--text-xs); color:var(--mp-grey-600); font-family:monospace; line-height:1.45; word-break:break-word;">
+          <div style="font-size:var(--text-footnote); font-weight:700; color:var(--mp-grey-800); margin-bottom:4px;">SIL Open Font License 1.1</div>
+          <div style="font-size:var(--text-footnote); color:var(--mp-grey-600); font-family:monospace; line-height:1.45; word-break:break-word;">
             Licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
           </div>
           <details class="oss-license-details">
@@ -753,17 +798,14 @@ THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
 
 
     export function submitUserInquiry() {
-      const subjEl = document.getElementById("inqSubject");
-      const contentEl = document.getElementById("inqContent");
-      const replyEl = document.getElementById("inqReplyEmail");
-      const subj = (subjEl ? subjEl.value : "").trim();
-      const body = (contentEl ? contentEl.value : "").trim();
+      const subjEl = document.getElementById("inqSubject"); const subj = (subjEl && subjEl.value ? subjEl.value : "").trim();
+      const bodyEl = document.getElementById("inqContent"); const body = (bodyEl && bodyEl.value ? bodyEl.value : "").trim();
       if (!subj || !body) {
         showToast("문의 제목과 내용을 입력해 주세요");
         return;
       }
 
-      const replyEmail = (replyEl ? replyEl.value : "").trim();
+      const replyEl = document.getElementById("inqReplyEmail"); const replyEmail = (replyEl && replyEl.value ? replyEl.value : "").trim();
       const receiverEmail = (store.appSettings && store.appSettings.adminEmail) || DEFAULT_ADMIN_EMAIL;
       const { osLabel, modelLabel } = getInquiryDeviceSummary();
 

@@ -150,12 +150,12 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
 
         const mergedMaintRecords = Object.assign(
           {},
-          isPlainBackupObject(prevExistingCar ? prevExistingCar.maintRecords : null) ? prevExistingCar.maintRecords : {},
+          isPlainBackupObject(prevExistingCar && prevExistingCar.maintRecords) ? prevExistingCar.maintRecords : {},
           sanitizeBackupMaintRecords(c.maintRecords)
         );
         const mergedNonPeriodicLogs = Object.assign(
           {},
-          isPlainBackupObject(prevExistingCar ? prevExistingCar.nonPeriodicLogs : null) ? prevExistingCar.nonPeriodicLogs : {},
+          isPlainBackupObject(prevExistingCar && prevExistingCar.nonPeriodicLogs) ? prevExistingCar.nonPeriodicLogs : {},
           sanitizeBackupNonPeriodicLogs(c.nonPeriodicLogs)
         );
 
@@ -173,15 +173,15 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
           monthlyKmSnapshots: safeMonthlySnaps,
           monthStartYm: safeMonthStartYm || (prevExistingCar ? prevExistingCar.monthStartYm : undefined),
           monthStartKm: safeMonthStartKm != null ? safeMonthStartKm : (prevExistingCar ? prevExistingCar.monthStartKm : undefined),
-          tireSize: sanitizeStrField(c.tireSize, 24) || (prevExistingCar && prevExistingCar.tireSize ? prevExistingCar.tireSize : ""),
-          tirePsi: sanitizeStrField(c.tirePsi, 16) || (prevExistingCar && prevExistingCar.tirePsi ? prevExistingCar.tirePsi : ""),
-          specs: specs || (prevExistingCar && prevExistingCar.specs ? prevExistingCar.specs : ""),
+          tireSize: sanitizeStrField(c.tireSize, 24) || ((prevExistingCar && prevExistingCar.tireSize) || ""),
+          tirePsi: sanitizeStrField(c.tirePsi, 16) || ((prevExistingCar && prevExistingCar.tirePsi) || ""),
+          specs: specs || ((prevExistingCar && prevExistingCar.specs) || ""),
           detailSpecs: sanitizeBackupDetailSpecs(c.detailSpecs) || (prevExistingCar ? prevExistingCar.detailSpecs : undefined),
           maintRecords: mergedMaintRecords,
           nonPeriodicLogs: mergedNonPeriodicLogs,
           hiddenMaintKeys: Array.isArray(c.hiddenMaintKeys)
             ? c.hiddenMaintKeys.slice(0, 40).map(k => sanitizeStrField(k, 40)).filter(Boolean)
-            : (prevExistingCar && prevExistingCar.hiddenMaintKeys ? prevExistingCar.hiddenMaintKeys : [])
+            : ((prevExistingCar && prevExistingCar.hiddenMaintKeys) || [])
         };
         if (typeof ensureCarMaintAndSpecs === "function") ensureCarMaintAndSpecs(mergedCar);
         map.set(key, mergedCar);
@@ -502,7 +502,7 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
     }
 
     export function handleImportAppDataJson(event) {
-      const file = event && event.target && event.target.files ? event.target.files[0] : null;
+      const file = (event && event.target && event.target.files) ? event.target.files[0] : undefined;
       if (!file) return;
       if (file.size > 5 * 1024 * 1024) {
         pendingJsonImportKind = "backup";

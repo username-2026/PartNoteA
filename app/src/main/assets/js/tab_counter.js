@@ -65,8 +65,8 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
     export function addQuickPartFromCounterTab() {
       const pnInp = document.getElementById("counterQuickPartNo");
       const nameInp = document.getElementById("counterQuickPartName");
-      const rawPn = (pnInp ? pnInp.value : "").trim();
-      const rawName = (nameInp ? nameInp.value : "").trim();
+      const rawPn = (pnInp && pnInp.value ? pnInp.value : "").trim();
+      const rawName = (nameInp && nameInp.value ? nameInp.value : "").trim();
       const cleanPn = normalizePn(rawPn);
       if (cleanPn.length < 5) {
         showToast("추가할 품번(5자리 이상)을 입력해 주세요");
@@ -142,16 +142,18 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
     export const CART_LONG_PRESS_MS = 500;
     const _expandedCounterPartIds = new Set();
     const _selectedCartPartIds = new Set();
-    let _cartSelectionModeActive = false;
+    // [선택] 버튼으로 진입한 경우 선택 항목이 0개여도 선택 모드를 유지합니다.
+    let _cartSelectionModeOn = false;
 
     export function isCartSelectionMode() {
-      return _cartSelectionModeActive || _selectedCartPartIds.size > 0;
+      return _cartSelectionModeOn || _selectedCartPartIds.size > 0;
     }
 
     export function enterCartSelectionMode() {
       if (store.cart.length === 0) return;
-      _cartSelectionModeActive = true;
+      _cartSelectionModeOn = true;
       renderCounterView();
+      showToast("삭제할 품목을 눌러 선택해 주세요");
     }
 
     export function toggleCartItemSelection(partId) {
@@ -167,7 +169,7 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
     export function enterCartSelectionWithItem(partId) {
       if (!partId) return;
       const wasSelecting = isCartSelectionMode();
-      _cartSelectionModeActive = true;
+      _cartSelectionModeOn = true;
       _selectedCartPartIds.add(partId);
       if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
         try { navigator.vibrate(35); } catch (e) {}
@@ -191,7 +193,7 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
 
     export function cancelCartSelectionMode() {
       if (!isCartSelectionMode()) return;
-      _cartSelectionModeActive = false;
+      _cartSelectionModeOn = false;
       _selectedCartPartIds.clear();
       renderCounterView();
     }
@@ -208,8 +210,8 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
         return true;
       });
       const deletedCount = beforeLen - store.cart.length;
-      _cartSelectionModeActive = false;
       _selectedCartPartIds.clear();
+      _cartSelectionModeOn = false;
       persistAllStateToStorage();
       updateAllViews();
       if (typeof renderBarcodeQuickTestList === "function") {
@@ -269,7 +271,6 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
     export function executeClearAllCartItemsNow() {
       _expandedCounterPartIds.clear();
       _selectedCartPartIds.clear();
-      _cartSelectionModeActive = false;
       store.cart = [];
       persistAllStateToStorage();
       updateAllViews();
@@ -345,10 +346,8 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
 
     // 전체 복사 + 안드로이드 공유 통합 함수
     export function buildCartShareText() {
-      const vinInp = document.getElementById("vinInput");
-      const vehEl = document.getElementById("vehName");
-      const vin = (vinInp ? vinInp.value : "").trim();
-      const carName = (vehEl && vehEl.textContent) || "내 차량";
+      const vin = (document.getElementById("vinInput") ? document.getElementById("vinInput").value : "").trim();
+      const carName = (document.getElementById("vehName") ? document.getElementById("vehName").textContent : "") || "내 차량";
       const lines = [
         `[파츠노트 · 순정부품 구매 제시 리스트]`,
         `• 차량: ${carName}`,
@@ -389,8 +388,7 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
         showToast("공유할 부품이 없어요. 먼저 품번을 담아주세요.");
         return;
       }
-      const vehEl = document.getElementById("vehName");
-      const carName = (vehEl && vehEl.textContent) || "내 차량";
+      const carName = (document.getElementById("vehName") ? document.getElementById("vehName").textContent : "") || "내 차량";
       const title = `[파츠노트] ${carName} 부품 리스트`;
       // 1) 항상 전체 텍스트를 먼저 클립보드에 자동 복사
       const text = copyCartListToClipboard(true);
@@ -436,8 +434,7 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
 
     export function renderCounterView() {
       const car = getActiveCarObj();
-      const vinInp = document.getElementById("vinInput");
-      const vin = (vinInp ? vinInp.value : "").trim() || (car ? car.vin : "");
+      const vin = (document.getElementById("vinInput") ? document.getElementById("vinInput").value : "").trim() || (car ? car.vin : "");
       const vinEl = document.getElementById("counterVinText");
       const carEl = document.getElementById("counterCarText");
       if (vinEl) vinEl.textContent = vin || "차대번호 미입력";
@@ -481,7 +478,7 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
 
       if (store.cart.length === 0) {
         _selectedCartPartIds.clear();
-        _cartSelectionModeActive = false;
+        _cartSelectionModeOn = false;
         container.innerHTML = `
           <div class="mp-part-card empty-state-box" style="text-align:center; padding:28px 16px;">
             <div style="display:flex; justify-content:center; margin-bottom:12px;">
@@ -490,12 +487,12 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
                 <span class="mpc-empty-car-plus">+</span>
               </span>
             </div>
-            <div style="font-size:var(--text-base); font-weight:800; color:var(--mp-grey-900);">대리점 제시 · 장바구니 목록이 비어 있습니다</div>
-            <p style="font-size:var(--text-sm); color:var(--mp-grey-600); margin:6px 0 14px; line-height:1.55; word-break:keep-all;">
+            <div style="font-size:var(--text-body); font-weight:800; color:var(--mp-grey-900);">대리점 제시 · 장바구니 목록이 비어 있습니다</div>
+            <p style="font-size:var(--text-footnote); color:var(--mp-grey-600); margin:6px 0 14px; line-height:1.55; word-break:keep-all;">
               위 입력란에 품번을 바로 추가하거나,<br/>
               <strong style="white-space:nowrap;">[내 정비 세트]</strong>에서 필요한 부품을 담아보세요.
             </p>
-            <button type="button" class="btn-mp-blue" style="padding:10px 16px; font-size:var(--text-sm); display:inline-flex; align-items:center; gap:5px;" data-action="openPartCaptureOcrModal">
+            <button type="button" class="btn-mp-blue" style="padding:10px 16px; font-size:var(--text-footnote); display:inline-flex; align-items:center; gap:5px;" data-action="openPartCaptureOcrModal">
               ${mpcIcon("clipboard", 14)}
               <span>클립보드 인식 · 품번 등록하기</span>
             </button>
@@ -516,13 +513,14 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
           <span class="mpc-cart-select-count">${_selectedCartPartIds.size}개 선택됨</span>
           <div class="mpc-cart-select-bar-actions">
             <button type="button" class="btn-mp-light mpc-cart-select-bar-btn" data-action="toggleSelectAllCartItems">${allSelected ? "전체 해제" : "전체 선택"}</button>
-            <button type="button" class="mpc-danger-solid-btn mpc-cart-select-bar-btn" data-action="deleteSelectedCartItems"${_selectedCartPartIds.size === 0 ? " disabled" : ""}>선택 삭제</button>
+            <button type="button" class="mpc-danger-solid-btn mpc-cart-select-bar-btn" data-action="deleteSelectedCartItems" ${_selectedCartPartIds.size === 0 ? "disabled" : ""}>선택 삭제</button>
             <button type="button" class="btn-mp-light mpc-cart-select-bar-btn" data-action="cancelCartSelectionMode">취소</button>
           </div>
         </div>
       ` : `
-        <div class="mpc-cart-list-toolbar">
-          <button type="button" class="btn-mp-light mpc-cart-enter-select-btn" data-action="enterCartSelectionMode">선택</button>
+        <div class="mpc-cart-list-head">
+          <span class="mpc-cart-list-hint">품목을 길게 누르거나 [선택]을 눌러 여러 개를 삭제할 수 있어요</span>
+          <button type="button" class="btn-mp-light mpc-cart-select-bar-btn" data-action="enterCartSelectionMode">선택</button>
         </div>
       `;
 
@@ -576,13 +574,13 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
                     ${c.origPartNo ? `<div class="mpc-cart-detail-sub">구형 품번: <span class="mpc-code-num">${escapeHtmlSafe(c.origPartNo)}</span></div>` : ""}
                     <div class="mpc-cart-detail-sub">대상 차량: ${escapeHtmlSafe(c.targetCarLabel || (car ? car.name : '내 차량'))} · 출처: ${escapeHtmlSafe(c.sourceLabel || (info.partObj && info.partObj.sourceLabel) || '공식 WPC 직접 조회')}</div>
                   </div>
-                  <button type="button" class="btn-mp-soft-blue" style="padding:7px 10px; min-height:36px; font-size:var(--text-sm); flex-shrink:0;" data-action="copySinglePartNo" data-pn="${escapeHtmlSafe(info.dispPn)}">${mpcIcon("copy", 12)}<span>복사</span></button>
+                  <button type="button" class="btn-mp-soft-blue" style="padding:7px 10px; min-height:36px; font-size:var(--text-footnote); flex-shrink:0;" data-action="copySinglePartNo" data-pn="${escapeHtmlSafe(info.dispPn)}">${mpcIcon("copy", 12)}<span>복사</span></button>
                 </div>
 
                 ${hasRel ? `
                   <div class="mpc-supersession-hint-row">
-                    <span style="font-size:var(--text-xs); font-weight:800; display:inline-flex; align-items:center; gap:4px;">${mpcIcon("bolt", 13)}<span>개선품 사전 매칭: <strong class="mpc-code-num">${escapeHtmlSafe(formatPartNoDisplay(info.rel.newPartNo))}</strong></span></span>
-                    <button type="button" class="btn-mp-blue" style="padding:5px 10px; font-size:var(--text-sm);" data-action="swapCartEntryToImproved" data-idx="${idx}" data-new-pn="${escapeHtmlSafe(info.rel.newPartNo)}">개선품으로 변경</button>
+                    <span style="font-size:var(--text-footnote); font-weight:800; display:inline-flex; align-items:center; gap:4px;">${mpcIcon("bolt", 13)}<span>개선품 사전 매칭: <strong class="mpc-code-num">${escapeHtmlSafe(formatPartNoDisplay(info.rel.newPartNo))}</strong></span></span>
+                    <button type="button" class="btn-mp-blue" style="padding:5px 10px; font-size:var(--text-footnote);" data-action="swapCartEntryToImproved" data-idx="${idx}" data-new-pn="${escapeHtmlSafe(info.rel.newPartNo)}">개선품으로 변경</button>
                   </div>
                 ` : ""}
 
@@ -669,17 +667,17 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
           </div>
           <h3 class="mpc-detail-name-title">${escapeHtmlSafe(part.nameKo)}</h3>
         </div>
-        <button type="button" class="btn-mp-soft-blue" style="padding:7px 11px; min-height:36px; font-size:var(--text-sm); flex-shrink:0;" data-action="copySinglePartNo" data-pn="${escapeHtmlSafe(dispPn)}">${mpcIcon("copy", 13)}<span>품번 복사</span></button>
+        <button type="button" class="btn-mp-soft-blue" style="padding:7px 11px; min-height:36px; font-size:var(--text-footnote); flex-shrink:0;" data-action="copySinglePartNo" data-pn="${escapeHtmlSafe(dispPn)}">${mpcIcon("copy", 13)}<span>품번 복사</span></button>
       `;
 
       bodyEl.innerHTML = `
         <div class="mpc-detail-immediate-body">
           <div class="pn-plate" style="margin-bottom:10px;">
             <div style="min-width:0; flex:1;">
-              <div style="font-size:var(--text-xs); font-weight:700; color:var(--text-muted); margin-bottom:2px;">부품명 상세</div>
-              <div style="font-size:var(--text-md); font-weight:700; color:var(--mp-grey-900); word-break:keep-all;">${escapeHtmlSafe(part.nameKo)}</div>
+              <div style="font-size:var(--text-footnote); font-weight:700; color:var(--text-muted); margin-bottom:2px;">부품명 상세</div>
+              <div style="font-size:var(--text-subhead); font-weight:700; color:var(--mp-grey-900); word-break:keep-all;">${escapeHtmlSafe(part.nameKo)}</div>
               ${part.hasImproved && part.oldPartNo && normalizePn(part.oldPartNo) !== normalizePn(part.improvedPartNo) ? `
-                <div style="font-size:var(--text-xs); color:var(--mp-grey-600); margin-top:4px;">
+                <div style="font-size:var(--text-footnote); color:var(--mp-grey-600); margin-top:4px;">
                   구형 품번: <span class="mpc-code-num" style="text-decoration:line-through;">${escapeHtmlSafe(formatPartNoDisplay(part.oldPartNo))}</span>
                 </div>
               ` : ""}
@@ -725,24 +723,22 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
         </div>
       `;
 
-      const detailModalOpen = document.getElementById("detailModal");
-      if (detailModalOpen) detailModalOpen.classList.add("open");
+      { const _el = document.getElementById("detailModal"); if (_el) _el.classList.add("open"); }
     }
 
     export function openMechanicSummaryModal() {
       const body = document.getElementById("mechanicSummaryModalBody");
       if (!body) return;
       const car = getActiveCarObj();
-      const vinInp = document.getElementById("vinInput");
-      const vin = (vinInp ? vinInp.value : "").trim() || (car ? car.vin : "");
+      const vin = (document.getElementById("vinInput") ? document.getElementById("vinInput").value : "").trim() || (car ? car.vin : "");
 
       if (store.cart.length === 0) {
-        body.innerHTML = `<div style="padding:22px; text-align:center; color:var(--mp-grey-600); font-size:var(--text-md);">대리점 제시 목록에 담긴 부품이 없습니다.</div>`;
+        body.innerHTML = `<div style="padding:22px; text-align:center; color:var(--mp-grey-600); font-size:var(--text-footnote);">대리점 제시 목록에 담긴 부품이 없습니다.</div>`;
       } else {
         body.innerHTML = `
           <div style="background:var(--mpc-tile-bg); border:1.5px solid var(--mpc-border); border-radius:14px; padding:12px 14px; margin-bottom:12px;">
-            <div style="font-size:var(--text-md); font-weight:900; color:var(--mp-grey-900);">${escapeHtmlSafe(car ? car.name : "내 차량")} (${Number(car ? car.currentKm : 0).toLocaleString()} km)</div>
-            <div style="font-family:monospace; font-size:var(--text-sm); color:var(--mp-blue-dark); margin-top:2px;">VIN: ${escapeHtmlSafe(vin || "미입력")}</div>
+            <div style="font-size:var(--text-subhead); font-weight:900; color:var(--mp-grey-900);">${escapeHtmlSafe(car ? car.name : "내 차량")} (${Number(car ? car.currentKm : 0).toLocaleString()} km)</div>
+            <div style="font-family:monospace; font-size:var(--text-footnote); color:var(--mp-blue-dark); margin-top:2px;">VIN: ${escapeHtmlSafe(vin || "미입력")}</div>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
             ${store.cart.map((c, idx) => {
@@ -750,11 +746,11 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
               return `
                 <div style="border:1px solid var(--mpc-border); border-radius:12px; padding:10px 12px; background:var(--mpc-tile-bg);">
                   <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <span style="font-size:var(--text-md); font-weight:800; color:var(--mp-grey-900);">${idx + 1}. ${escapeHtmlSafe(info.name)}</span>
+                    <span style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-900);">${idx + 1}. ${escapeHtmlSafe(info.name)}</span>
                     <span class="mp-badge-blue">수량 ${c.qty || 1}개</span>
                   </div>
-                  <div style="font-family:monospace; font-size:var(--text-md); font-weight:900; color:var(--mp-blue-dark); margin-top:3px;">품번: ${escapeHtmlSafe(info.dispPn)}</div>
-                  ${c.memo ? `<div style="font-size:var(--text-xs); color:var(--mp-grey-600); margin-top:3px;">메모: ${escapeHtmlSafe(c.memo)}</div>` : ""}
+                  <div style="font-family:monospace; font-size:var(--text-subhead); font-weight:900; color:var(--mp-blue-dark); margin-top:3px;">품번: ${escapeHtmlSafe(info.dispPn)}</div>
+                  ${c.memo ? `<div style="font-size:var(--text-footnote); color:var(--mp-grey-600); margin-top:3px;">메모: ${escapeHtmlSafe(c.memo)}</div>` : ""}
                 </div>
               `;
             }).join("")}
@@ -765,21 +761,18 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
           </button>
         `;
       }
-      const mechOpen = document.getElementById("mechanicSummaryModal");
-      if (mechOpen) mechOpen.classList.add("open");
+      { const _el = document.getElementById("mechanicSummaryModal"); if (_el) _el.classList.add("open"); }
     }
 
     export function closeMechanicSummaryModal() {
-      const mechClose = document.getElementById("mechanicSummaryModal");
-      if (mechClose) mechClose.classList.remove("open");
+      { const _el = document.getElementById("mechanicSummaryModal"); if (_el) _el.classList.remove("open"); }
     }
 
     export function openPhoneBriefModal() {
       const body = document.getElementById("phoneBriefModalBody");
       if (!body) return;
       const car = getActiveCarObj();
-      const vinInp = document.getElementById("vinInput");
-      const vin = (vinInp ? vinInp.value : "").trim() || (car ? car.vin : "");
+      const vin = (document.getElementById("vinInput") ? document.getElementById("vinInput").value : "").trim() || (car ? car.vin : "");
 
       body.innerHTML = `
         <div class="mpc-brief-vin-card">
@@ -806,14 +799,12 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
           `;
         }).join("")}
       `;
-      const briefOpenEl = document.getElementById("phoneBriefModal");
-      if (briefOpenEl) briefOpenEl.classList.add("open");
+      { const _el = document.getElementById("phoneBriefModal"); if (_el) _el.classList.add("open"); }
       if (typeof syncKeepScreenAwake === "function") syncKeepScreenAwake();
     }
 
     export function closePhoneBriefModal() {
-      const briefCloseEl = document.getElementById("phoneBriefModal");
-      if (briefCloseEl) briefCloseEl.classList.remove("open");
+      { const _el = document.getElementById("phoneBriefModal"); if (_el) _el.classList.remove("open"); }
       if (typeof syncKeepScreenAwake === "function") syncKeepScreenAwake();
     }
 

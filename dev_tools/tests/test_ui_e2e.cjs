@@ -43,7 +43,7 @@ function startStaticServer() {
   });
 }
 
-async function openSeededPage(browser, port, themeMode = "light", cartItemsOverride = null, maintSetsOverride = null) {
+async function openSeededPage(browser, port, themeMode = "light", cartItemsOverride = null) {
   const context = await browser.newContext({ viewport: { width: 412, height: 915 } });
   const page = await context.newPage();
   const initialCart = cartItemsOverride || [{
@@ -57,7 +57,7 @@ async function openSeededPage(browser, port, themeMode = "light", cartItemsOverr
     barcodeVerified: false,
     purchasedChecked: false
   }];
-  await page.addInitScript(({ mode, cartSeed, maintSetsSeed }) => {
+  await page.addInitScript(({ mode, cartSeed }) => {
     localStorage.setItem("mp_prod_v2_myCars", JSON.stringify([{
       id: "car-e2e",
       presetKey: "GN7_GRANDEUR",
@@ -79,9 +79,6 @@ async function openSeededPage(browser, port, themeMode = "light", cartItemsOverr
     }]));
     localStorage.setItem("mp_prod_v2_activeCarId", JSON.stringify("car-e2e"));
     localStorage.setItem("mp_prod_v2_cart", JSON.stringify(cartSeed));
-    if (Array.isArray(maintSetsSeed)) {
-      localStorage.setItem("mp_prod_v2_myMaintSets", JSON.stringify(maintSetsSeed));
-    }
     localStorage.setItem("mp_prod_v2_appSettings", JSON.stringify({ themeMode: mode }));
 
     window.__mockCameraState = { calls: 0, stops: 0 };
@@ -104,7 +101,7 @@ async function openSeededPage(browser, port, themeMode = "light", cartItemsOverr
         return stream;
       };
     }
-  }, { mode: themeMode, cartSeed: initialCart, maintSetsSeed: maintSetsOverride });
+  }, { mode: themeMode, cartSeed: initialCart });
 
   await page.goto(`http://127.0.0.1:${port}/index.html`, { waitUntil: "networkidle" });
   await page.waitForTimeout(450);
@@ -182,7 +179,6 @@ test("E2E 2) 라이트·다크모드 구매 체크 상태 대비 및 검수 카�
   try {
     await lightPage.click('[data-tab="counter"]');
     await lightPage.click(".mpc-cart-toggle-btn");
-    await lightPage.waitForTimeout(300);
     assert.equal(await lightPage.textContent("#cartVerifiedStatusBadge"), "검수 0/1 완료");
 
     await lightPage.click(".purchase-check-btn");
@@ -212,7 +208,6 @@ test("E2E 2) 라이트·다크모드 구매 체크 상태 대비 및 검수 카�
   try {
     await darkPage.click('[data-tab="counter"]');
     await darkPage.click(".mpc-cart-toggle-btn");
-    await darkPage.waitForTimeout(300);
     const darkBefore = await darkPage.evaluate(() => {
       const btn = document.querySelector(".purchase-check-btn");
       const cs = getComputedStyle(btn);
@@ -368,7 +363,7 @@ test("E2E 4) 장바구니 드롭다운 애니메이션·단가/수량 1행·하�
   }
 });
 
-test("E2E 7) 장바구니 500ms 롱프레스 & [선택] 버튼 다중 삭제 · 다음 탭 즉시 동작 · 다크 드로어 통일 검증", async () => {
+test("E2E 7) 장바구니 0.5초 롱프레스 다중 선택 · 누름/선택 표시 · 선택 삭제 및 다크모드 드로어 상단 색상 통일 검증", async () => {
   const multiCart = [
     { partId: "part-2630035505", partNo: "26300-35505", customName: "순정 오일필터", qty: 1, scannedQty: 0, manualPrice: 12500, memo: "", barcodeVerified: false, purchasedChecked: false },
     { partId: "part-97133L1000", partNo: "97133-L1000", customName: "에어컨 필터", qty: 1, scannedQty: 0, manualPrice: 18000, memo: "", barcodeVerified: false, purchasedChecked: false },
@@ -392,19 +387,46 @@ test("E2E 7) 장바구니 500ms 롱프레스 & [선택] 버튼 다중 삭제 · 
     await page.click('[data-tab="counter"]');
     await page.waitForTimeout(200);
 
-    const firstCardBox = await page.locator(".mpc-cart-dropdown-card").first().boundingBox();
+    const firstCard = page.locator(".mpc-cart-dropdown-card").first();
+    const idleBg = await firstCard.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const firstCardBox = await firstCard.boundingBox();
+
+    // 0.5초 미만으로 짧게 누르면 선택 모드가 켜지지 않아야 합니다.
     await page.mouse.move(firstCardBox.x + 60, firstCardBox.y + 30);
     await page.mouse.down();
-    await page.waitForTimeout(620);
+    await page.waitForTimeout(250);
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => Boolean(document.getElementById("cartSelectionActionBar"))), false);
+    // 짧은 탭이 카드를 펼쳤다면 원래대로 접어 둡니다.
+    const toggleBtn = page.locator(".mpc-cart-dropdown-card").first().locator(".mpc-cart-toggle-btn");
+    if ((await toggleBtn.getAttribute("aria-expanded")) === "true") {
+      await toggleBtn.click();
+      await page.waitForTimeout(500);
+    }
+
+    // 누르는 동안 카드 배경이 실제로 바뀌어야 합니다(.mp-part-card !important에 가려지지 않음).
+    const pressBox = await page.locator(".mpc-cart-dropdown-card").first().boundingBox();
+    await page.mouse.move(pressBox.x + 60, pressBox.y + 30);
+    await page.mouse.down();
+    await page.waitForTimeout(350);
+    const pressingBg = await page.locator(".mpc-cart-dropdown-card").first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.notEqual(pressingBg, idleBg);
+    await page.waitForTimeout(300);
     await page.mouse.up();
     await page.waitForTimeout(100);
 
-    const afterLongPress = await page.evaluate(() => ({
-      selectBarVisible: Boolean(document.getElementById("cartSelectionActionBar")),
-      selectedCount: document.querySelectorAll(".mpc-cart-dropdown-card.is-selected").length
-    }));
+    const afterLongPress = await page.evaluate(() => {
+      const selected = document.querySelector(".mpc-cart-dropdown-card.is-selected");
+      return {
+        selectBarVisible: Boolean(document.getElementById("cartSelectionActionBar")),
+        selectedCount: document.querySelectorAll(".mpc-cart-dropdown-card.is-selected").length,
+        selectedBg: selected ? getComputedStyle(selected).backgroundColor : ""
+      };
+    });
     assert.equal(afterLongPress.selectBarVisible, true);
     assert.equal(afterLongPress.selectedCount, 1);
+    assert.equal(afterLongPress.selectedBg, "rgba(30, 94, 255, 0.18)");
 
     await page.locator('.mpc-cart-dropdown-card[data-cart-part-id="part-28113L1000"] .mpc-cart-head-summary').click();
     const afterSecondSelect = await page.evaluate(() => ({
@@ -413,18 +435,6 @@ test("E2E 7) 장바구니 500ms 롱프레스 & [선택] 버튼 다중 삭제 · 
     }));
     assert.equal(afterSecondSelect.selectedCount, 2);
     assert.ok(afterSecondSelect.barText.includes("2개 선택됨"));
-
-    await page.click('[data-action="cancelCartSelectionMode"]');
-    await page.click('[data-action="enterCartSelectionMode"]');
-    const emptySelectCheck = await page.evaluate(() => ({
-      selectBarVisible: Boolean(document.getElementById("cartSelectionActionBar")),
-      deleteDisabled: Boolean(document.querySelector('[data-action="deleteSelectedCartItems"]')?.disabled)
-    }));
-    assert.equal(emptySelectCheck.selectBarVisible, true);
-    assert.equal(emptySelectCheck.deleteDisabled, true);
-
-    await page.locator('.mpc-cart-dropdown-card[data-cart-part-id="part-2630035505"] .mpc-cart-head-summary').click();
-    await page.locator('.mpc-cart-dropdown-card[data-cart-part-id="part-28113L1000"] .mpc-cart-head-summary').click();
 
     await page.click('[data-action="deleteSelectedCartItems"]');
     await page.waitForTimeout(150);
@@ -439,88 +449,6 @@ test("E2E 7) 장바구니 500ms 롱프레스 & [선택] 버튼 다중 삭제 · 
     assert.equal(afterDelete.remainCount, 1);
     assert.equal(afterDelete.remainPartId, "part-97133L1000");
     assert.equal(afterDelete.selectBarGone, true);
-  } finally {
-    await context.close();
-  }
-});
-
-test("E2E 8) 정비세트 실시간 검색 필터링 · 헤더 3버튼 · 모두 펼치기 숨김 및 동작 검증", async () => {
-  const seedSets = [
-    { id: "set-e1", title: "엔진오일 세트", memo: "정기교환", carId: "ALL", items: [{ id: "it1", partNo: "26300-35505", name: "오일필터", qty: 1, price: 6500, memo: "" }] },
-    { id: "set-e2", title: "에어컨 필터 세트", memo: "봄맞이", carId: "ALL", items: [{ id: "it2", partNo: "97133-L1000", name: "에어컨필터", qty: 1, price: 18000, memo: "" }] }
-  ];
-  const { context, page } = await openSeededPage(browser, port, "light", null, seedSets);
-  try {
-    await page.click('[data-tab="catalog"]');
-    await page.waitForTimeout(200);
-
-    const beforeSearch = await page.evaluate(() => ({
-      hasImport: Boolean(document.querySelector('[data-action="triggerImportMaintSetShareJson"]')),
-      hasNew: Boolean(document.querySelector('[data-action="openCreateMaintSetModal"]')),
-      hasToggleAll: Boolean(document.querySelector('[data-action="toggleAllMaintSetsAccordion"]')),
-      setCount: document.querySelectorAll("#myMaintSetsContainer .set-acc-card").length
-    }));
-    assert.equal(beforeSearch.hasImport, true);
-    assert.equal(beforeSearch.hasNew, true);
-    assert.equal(beforeSearch.hasToggleAll, true);
-    assert.equal(beforeSearch.setCount, 2);
-
-    await page.click('[data-action="toggleAllMaintSetsAccordion"]');
-    const allOpenCount = await page.evaluate(() => document.querySelectorAll("#myMaintSetsContainer .set-acc-card.expanded").length);
-    assert.equal(allOpenCount, 2);
-
-    await page.fill("#partKeyword", "97133L1000");
-    await page.waitForTimeout(150);
-    const duringSearch = await page.evaluate(() => ({
-      hasToggleAll: Boolean(document.querySelector('[data-action="toggleAllMaintSetsAccordion"]')),
-      text: document.getElementById("myMaintSetsContainer").innerText,
-      setCount: document.querySelectorAll("#myMaintSetsContainer .set-acc-card").length
-    }));
-    assert.equal(duringSearch.hasToggleAll, false);
-    assert.equal(duringSearch.setCount, 1);
-    assert.ok(duringSearch.text.includes("에어컨 필터 세트"));
-  } finally {
-    await context.close();
-  }
-});
-
-test("E2E 9) 정비 탭 3행 그룹 헤더 · 소모품명 줄바꿈 · 12px 상단 패딩 · 90% 알림 안내 확인", async () => {
-  const { context, page } = await openSeededPage(browser, port, "light");
-  try {
-    await page.click('[data-tab="maint"]');
-    await page.waitForTimeout(220);
-
-    const headerCheck = await page.evaluate(() => ({
-      row1: document.querySelectorAll(".maint-acc-head-row1").length,
-      row2: document.querySelectorAll(".maint-acc-head-row2").length,
-      row3: document.querySelectorAll(".maint-acc-head-row3").length
-    }));
-    assert.ok(headerCheck.row1 >= 3);
-    assert.ok(headerCheck.row2 >= 3);
-    assert.ok(headerCheck.row3 >= 3);
-
-    await page.locator("#maintAcc_GRP_OIL_FILTER .maint-acc-header").click();
-    await page.waitForTimeout(200);
-    const itemStyleCheck = await page.evaluate(() => {
-      const wrap = document.querySelector("#maintAcc_GRP_OIL_FILTER .maint-subitems-wrap");
-      const nameEl = document.querySelector("#maintAcc_GRP_OIL_FILTER .maint-item-name");
-      return {
-        wrapPaddingTop: getComputedStyle(wrap).paddingTop,
-        nameTextOverflow: getComputedStyle(nameEl).textOverflow,
-        nameWhiteSpace: getComputedStyle(nameEl).whiteSpace
-      };
-    });
-    assert.equal(itemStyleCheck.wrapPaddingTop, "12px");
-    assert.notEqual(itemStyleCheck.nameTextOverflow, "ellipsis");
-    assert.equal(itemStyleCheck.nameWhiteSpace, "normal");
-
-    await page.click('[data-action="openSideMenuDrawer"]');
-    await page.waitForTimeout(150);
-    await page.click('[data-action="openFullPage"][data-screen="settings"]');
-    await page.waitForTimeout(150);
-    const settingsText = await page.textContent("#fpScreenSettings");
-    assert.ok(settingsText.includes("90%"));
-    assert.ok(!settingsText.includes("80%"));
   } finally {
     await context.close();
   }

@@ -17,30 +17,34 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
       if (el) el.classList.toggle("expanded", Boolean(expandedMaintSetMap[setId]));
     }
 
-function getFilteredMaintSets() {
+    // 현재 차량의 세트와, 그중 검색어에 맞아 화면에 보이는 세트
+    function getVisibleMaintSets() {
       const car = getActiveCarObj();
-      const kwEl = document.getElementById("partKeyword");
-      const kw = kwEl ? kwEl.value.trim().toLowerCase() : "";
-      const kwCompact = kw.replace(/[\s-]/g, "");
+      const kw = (document.getElementById("partKeyword") ? document.getElementById("partKeyword").value : "").trim().toLowerCase();
       const carSets = store.myMaintSets.filter(s => store.currentPresetKey === "ALL" || !s.carId || s.carId === "ALL" || (car && s.carId === car.id));
-      if (!kw) return { car, kw: "", carSets, sets: carSets };
-      const sets = carSets.filter(s => {
-        if (String(s.title || "").toLowerCase().includes(kw) || String(s.memo || "").toLowerCase().includes(kw)) return true;
-        return Array.isArray(s.items) && s.items.some(it => {
-          const p = String(it.partNo || "").toLowerCase();
-          const pCompact = p.replace(/[\s-]/g, "");
-          const n = String(it.name || "").toLowerCase();
-          const m = String(it.memo || "").toLowerCase();
-          return p.includes(kw) || (kwCompact && pCompact.includes(kwCompact)) || n.includes(kw) || m.includes(kw);
-        });
+      const filteredSets = carSets.filter(s => {
+        if (!kw) return true;
+        const matchTitle = (s.title || "").toLowerCase().includes(kw) || (s.memo || "").toLowerCase().includes(kw);
+        const matchItems = (s.items || []).some(it =>
+          (it.partNo || "").toLowerCase().includes(kw) ||
+          (it.name || "").toLowerCase().includes(kw) ||
+          (it.memo || "").toLowerCase().includes(kw)
+        );
+        return matchTitle || matchItems;
       });
-      return { car, kw, carSets, sets };
+      return { car, kw, carSets, filteredSets };
     }
 
+    function areAllMaintSetsOpen(sets) {
+      return sets.length > 0 && sets.every(s => Boolean(expandedMaintSetMap[s.id]));
+    }
+
+    // [모두 펼치기 / 모두 접기]: 버튼 글자와 같은 기준(화면에 보이는 세트)으로 펼치고 접습니다.
+    // 검색 중에는 결과 세트가 모두 펼쳐져 보이므로 버튼을 표시하지 않습니다.
     export function toggleAllMaintSetsAccordion() {
-      const { sets: targetSets } = getFilteredMaintSets();
-      const allOpen = targetSets.length > 0 && targetSets.every(s => Boolean(expandedMaintSetMap[s.id]));
-      targetSets.forEach(s => { expandedMaintSetMap[s.id] = !allOpen; });
+      const { filteredSets } = getVisibleMaintSets();
+      const allOpen = areAllMaintSetsOpen(filteredSets);
+      filteredSets.forEach(s => { expandedMaintSetMap[s.id] = !allOpen; });
       renderMyMaintSetsView();
     }
 
@@ -48,7 +52,7 @@ function getFilteredMaintSets() {
       const container = document.getElementById("myMaintSetsContainer");
       const headerBar = document.getElementById("maintSetsHeaderBar");
       if (!container) return;
-      const { car, kw, carSets, sets: filteredSets } = getFilteredMaintSets();
+      const { car, kw, carSets, filteredSets } = getVisibleMaintSets();
 
       // 첫 세트가 있고 아무 것도 펼침 상태가 설정되지 않았다면 첫 세트만 기본 펼침
       if (carSets.length > 0 && Object.keys(expandedMaintSetMap).length === 0) {
@@ -56,19 +60,20 @@ function getFilteredMaintSets() {
       }
 
       if (headerBar) {
-        const hasSearchKw = Boolean(kw);
-        const allOpen = filteredSets.length > 0 && filteredSets.every(s => Boolean(expandedMaintSetMap[s.id]));
+        const allOpen = areAllMaintSetsOpen(filteredSets);
         headerBar.innerHTML = `
-          <div class="set-sec-head-top">
-            <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-              <span style="font-size:var(--text-base); font-weight:900; color:var(--mp-grey-900); white-space:nowrap;">내 정비 세트</span>
-              <span class="bento-chip">${filteredSets.length}개</span>
-            </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+            <span style="font-size:var(--text-body); font-weight:900; color:var(--mp-grey-900); white-space:nowrap;">내 정비 세트</span>
+            <span class="bento-chip">${filteredSets.length}개</span>
           </div>
           <div class="set-sec-actions">
-            <button type="button" class="btn-mp-light" style="min-height:36px; padding:6px 12px; font-size:var(--text-sm); font-weight:700; border-radius:var(--radius-pill); white-space:nowrap; flex-shrink:0;" data-action="triggerImportMaintSetShareJson" aria-label="공유받은 정비 세트 파일 불러오기">불러오기</button>
-            <button type="button" class="btn-mp-soft-blue" style="min-height:36px; padding:6px 12px; font-size:var(--text-sm); font-weight:700; border-radius:var(--radius-pill); white-space:nowrap; flex-shrink:0;" data-action="openCreateMaintSetModal">+ 새 세트</button>
-            ${!hasSearchKw && filteredSets.length >= 2 ? `<button type="button" class="btn-mp-light set-toggle-all-btn ${allOpen ? "is-open" : ""}" data-action="toggleAllMaintSetsAccordion" aria-expanded="${allOpen ? "true" : "false"}"><span>${allOpen ? "모두 접기" : "모두 펼치기"}</span><span class="set-toggle-all-chev" aria-hidden="true">${mpcIcon("chevronDown", 13)}</span></button>` : ""}
+            <button type="button" class="btn-mp-light" style="min-height:34px; padding:6px 12px; font-size:var(--text-footnote); font-weight:800; border-radius:var(--radius-pill);" data-action="triggerImportMaintSetShareJson" aria-label="공유받은 정비 세트 파일 불러오기">불러오기</button>
+            <button type="button" class="btn-mp-soft-blue" style="min-height:34px; padding:6px 12px; font-size:var(--text-footnote); font-weight:800; border-radius:var(--radius-pill);" data-action="openCreateMaintSetModal">+ 새 세트</button>
+            ${!kw && filteredSets.length >= 2 ? `
+            <button type="button" class="set-expand-all-btn${allOpen ? " is-open" : ""}" data-action="toggleAllMaintSetsAccordion" aria-expanded="${allOpen ? "true" : "false"}">
+              <span>${allOpen ? "모두 접기" : "모두 펼치기"}</span>
+              <span class="set-expand-all-chev">${svgSpriteIcon("chev-down", 14)}</span>
+            </button>` : ""}
           </div>
         `;
       }
@@ -82,21 +87,21 @@ function getFilteredMaintSets() {
                 <span class="mpc-empty-car-plus">+</span>
               </span>
             </div>
-            <div style="font-size:var(--text-base); font-weight:800; color:var(--mp-grey-900);">저장된 내 정비 세트가 없습니다</div>
-            <p style="font-size:var(--text-sm); color:var(--mp-grey-600); margin:6px 0 14px; line-height:1.55; word-break:keep-all;">
+            <div style="font-size:var(--text-body); font-weight:800; color:var(--mp-grey-900);">저장된 내 정비 세트가 없습니다</div>
+            <p style="font-size:var(--text-footnote); color:var(--mp-grey-600); margin:6px 0 14px; line-height:1.55; word-break:keep-all;">
               <strong style="white-space:nowrap;">[+ 새 세트]</strong>로 정비 세트를 만들거나,<br/>
               <strong style="white-space:nowrap;">[클립보드 인식 · 품번 등록]</strong>으로 품번을 저장해 두세요.<br/>
               다른 분이 공유한 세트 파일(JSON)도 불러올 수 있어요.
             </p>
             <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-              <button type="button" class="btn-mp-light" style="padding:10px 14px; font-size:var(--text-sm); font-weight:800;" data-action="openCreateMaintSetModal">
+              <button type="button" class="btn-mp-light" style="padding:10px 14px; font-size:var(--text-footnote); font-weight:800;" data-action="openCreateMaintSetModal">
                 + 새 세트 만들기
               </button>
-              <button type="button" class="btn-mp-blue" style="padding:10px 16px; font-size:var(--text-sm); display:inline-flex; align-items:center; gap:5px;" data-action="openPartCaptureOcrModal">
+              <button type="button" class="btn-mp-blue" style="padding:10px 16px; font-size:var(--text-footnote); display:inline-flex; align-items:center; gap:5px;" data-action="openPartCaptureOcrModal">
                 ${mpcIcon("clipboard", 14)}
                 <span>품번 등록하기</span>
               </button>
-              <button type="button" class="btn-mp-light" style="padding:10px 14px; font-size:var(--text-sm); font-weight:800;" data-action="triggerImportMaintSetShareJson">
+              <button type="button" class="btn-mp-light" style="padding:10px 14px; font-size:var(--text-footnote); font-weight:800;" data-action="triggerImportMaintSetShareJson">
                 공유 세트 불러오기
               </button>
             </div>
@@ -111,7 +116,7 @@ function getFilteredMaintSets() {
         const totalEst = items.reduce((acc, it) => acc + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0);
 
         const itemsHtml = items.length === 0
-          ? `<div style="font-size:var(--text-xs); color:var(--mp-grey-500); padding:14px 8px; text-align:center;">이 세트에 등록된 품번이 없습니다. 아래 [+ 품번 추가]로 등록해 주세요.</div>`
+          ? `<div style="font-size:var(--text-footnote); color:var(--mp-grey-500); padding:14px 8px; text-align:center;">이 세트에 등록된 품번이 없습니다. 아래 [+ 품번 추가]로 등록해 주세요.</div>`
           : items.map((it, idx) => {
               const norm = normalizePn(it.partNo);
               return `
@@ -119,19 +124,19 @@ function getFilteredMaintSets() {
                   <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                     <div style="min-width:0; flex:1; cursor:pointer;" data-action="openDetailModal" data-part-id="${escapeHtmlSafe(it.partId || norm)}">
                       <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
-                        <span class="mpc-code-num" style="font-size:var(--text-base); font-weight:900; color:var(--mp-blue-dark); letter-spacing:0.03em;">${escapeHtmlSafe(formatPartNoDisplay(it.partNo))}</span>
+                        <span class="mpc-code-num" style="font-size:var(--text-body); font-weight:900; color:var(--mp-blue-dark); letter-spacing:0.03em;">${escapeHtmlSafe(formatPartNoDisplay(it.partNo))}</span>
                         <span class="mp-badge-grey">×${it.qty || 1}개</span>
                         ${it.origPartNo ? `<span class="mp-badge-green">구형 ${escapeHtmlSafe(formatPartNoDisplay(it.origPartNo))}</span>` : ""}
                       </div>
-                      <div style="font-size:var(--text-md); font-weight:800; color:var(--mp-grey-900); margin-top:3px;">${escapeHtmlSafe(it.name || "순정부품")}</div>
-                      <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:2px;">
+                      <div style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-900); margin-top:3px;">${escapeHtmlSafe(it.name || "순정부품")}</div>
+                      <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:2px;">
                         ${escapeHtmlSafe(it.targetCar || (car ? car.name : '내 차량'))}${it.price > 0 ? ` · 단가 ${formatPrice(it.price)}` : ""}
                       </div>
-                      ${it.memo ? `<div style="font-size:var(--text-xs); color:var(--mp-blue-dark); margin-top:3px; display:flex; align-items:flex-start; gap:4px;">${mpcIcon("note", 12, "color:currentColor; margin-top:1px;")}<span>${escapeHtmlSafe(it.memo)}</span></div>` : ""}
+                      ${it.memo ? `<div style="font-size:var(--text-footnote); color:var(--mp-blue-dark); margin-top:3px; display:flex; align-items:flex-start; gap:4px;">${mpcIcon("note", 12, "color:currentColor; margin-top:1px;")}<span>${escapeHtmlSafe(it.memo)}</span></div>` : ""}
                     </div>
                     <div style="display:flex; flex-direction:column; gap:12px; flex-shrink:0;">
-                      <button type="button" class="btn-mp-soft-blue" style="padding:7px 11px; font-size:var(--text-sm); white-space:nowrap;" data-action="addSingleSetItemToCounter" data-set-id="${escapeHtmlSafe(setObj.id)}" data-idx="${idx}">+ 담기</button>
-                      <button type="button" class="btn-mp-light" style="padding:7px 11px; font-size:var(--text-sm); color:var(--mp-red);" data-action="deleteItemFromMaintSet" data-set-id="${escapeHtmlSafe(setObj.id)}" data-idx="${idx}">삭제</button>
+                      <button type="button" class="btn-mp-soft-blue" style="min-height:36px; padding:6px 10px; font-size:var(--text-footnote); white-space:nowrap;" data-action="addSingleSetItemToCounter" data-set-id="${escapeHtmlSafe(setObj.id)}" data-idx="${idx}">+ 담기</button>
+                      <button type="button" class="btn-mp-light" style="min-height:36px; padding:6px 10px; font-size:var(--text-footnote); color:var(--mp-red);" data-action="deleteItemFromMaintSet" data-set-id="${escapeHtmlSafe(setObj.id)}" data-idx="${idx}">삭제</button>
                     </div>
                   </div>
                 </div>
@@ -143,15 +148,15 @@ function getFilteredMaintSets() {
             <div class="set-acc-head" data-action="toggleMaintSetAccordion" data-set-id="${escapeHtmlSafe(setObj.id)}">
               <div style="min-width:0; flex:1;">
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                  <span style="font-size:var(--text-base); font-weight:900; color:var(--mp-grey-900);">${escapeHtmlSafe(setObj.title)}</span>
+                  <span style="font-size:var(--text-body); font-weight:900; color:var(--mp-grey-900);">${escapeHtmlSafe(setObj.title)}</span>
                   <span class="bento-chip">${items.length}종</span>
                 </div>
-                <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:3px; white-space:normal; word-break:keep-all;">
+                <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                   ${totalEst > 0 ? `예상 ${formatPrice(totalEst)}` : (items.length > 0 ? escapeHtmlSafe(items.slice(0, 2).map(x => x.name || x.partNo).join(" · ")) : "등록된 품번 없음")}${setObj.memo ? ` · ${escapeHtmlSafe(setObj.memo)}` : ""}
                 </div>
               </div>
               <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-                <button type="button" class="btn-mp-blue" style="padding:6px 10px; font-size:var(--text-sm); white-space:nowrap; display:inline-flex; align-items:center; gap:4px;" data-action="addWholeMaintSetToCounter" data-set-id="${escapeHtmlSafe(setObj.id)}">${mpcIcon("cart", 13)}<span>담기</span></button>
+                <button type="button" class="btn-mp-blue" style="padding:6px 10px; font-size:var(--text-footnote); white-space:nowrap; display:inline-flex; align-items:center; gap:4px;" data-action="addWholeMaintSetToCounter" data-set-id="${escapeHtmlSafe(setObj.id)}">${mpcIcon("cart", 13)}<span>담기</span></button>
                 <span class="set-acc-chev">${svgSpriteIcon("chev-down", 15)}</span>
               </div>
             </div>
@@ -160,14 +165,14 @@ function getFilteredMaintSets() {
               <div class="set-acc-inner">
                 <div class="set-acc-body">
                   ${itemsHtml}
-                  <div style="display:flex; gap:8px; margin-top:11px;">
-                    <button type="button" class="btn-mp-light" style="flex:1; padding:9px; min-height:40px; font-size:var(--text-sm); font-weight:600;" data-action="openPartCaptureOcrModal" data-set-id="${escapeHtmlSafe(setObj.id)}">
+                  <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:11px;">
+                    <button type="button" class="btn-mp-light" style="flex:1 1 170px; padding:9px; min-height:40px; font-size:var(--text-footnote); font-weight:600;" data-action="openPartCaptureOcrModal" data-set-id="${escapeHtmlSafe(setObj.id)}">
                       + 이 세트에 품번 추가
                     </button>
-                    <button type="button" class="btn-mp-light" style="padding:9px 12px; min-height:40px; font-size:var(--text-sm); font-weight:600;" data-action="exportMaintSetShareJson" data-set-id="${escapeHtmlSafe(setObj.id)}" aria-label="'${escapeHtmlSafe(setObj.title)}' 세트를 JSON 파일로 공유">
+                    <button type="button" class="btn-mp-light" style="padding:9px 12px; min-height:40px; font-size:var(--text-footnote); font-weight:600;" data-action="exportMaintSetShareJson" data-set-id="${escapeHtmlSafe(setObj.id)}" aria-label="'${escapeHtmlSafe(setObj.title)}' 세트를 JSON 파일로 공유">
                       공유
                     </button>
-                    <button type="button" class="btn-mp-light" style="padding:9px 12px; min-height:40px; font-size:var(--text-sm); font-weight:600; color:var(--mp-red);" data-action="deleteMaintSetGroup" data-set-id="${escapeHtmlSafe(setObj.id)}">
+                    <button type="button" class="btn-mp-light" style="padding:9px 12px; min-height:40px; font-size:var(--text-footnote); font-weight:600; color:var(--mp-red);" data-action="deleteMaintSetGroup" data-set-id="${escapeHtmlSafe(setObj.id)}">
                       세트 삭제
                     </button>
                   </div>
@@ -185,22 +190,20 @@ function getFilteredMaintSets() {
       if (inp && !inp.value.trim()) {
         inp.value = `${car ? car.name.split(" ")[1] || car.name : "내 차"} 정비 세트`;
       }
-      const setModalOpen = document.getElementById("createMaintSetModal");
-      if (setModalOpen) setModalOpen.classList.add("open");
+      { const _el = document.getElementById("createMaintSetModal"); if (_el) _el.classList.add("open"); }
     }
 
     export function closeCreateMaintSetModal() {
-      const setModalClose = document.getElementById("createMaintSetModal");
-      if (setModalClose) setModalClose.classList.remove("open");
+      { const _el = document.getElementById("createMaintSetModal"); if (_el) _el.classList.remove("open"); }
     }
 
     export function confirmCreateMaintSet() {
       const titleEl = document.getElementById("newSetTitleInput");
       const catEl = document.getElementById("newSetCategorySelect");
       const memoEl = document.getElementById("newSetMemoInput");
-      const title = (titleEl ? titleEl.value : "").trim();
-      const cat = (catEl ? catEl.value : "").trim() || "내 정비 세트";
-      const memo = (memoEl ? memoEl.value : "").trim();
+      const title = (titleEl && titleEl.value ? titleEl.value : "").trim();
+      const cat = (catEl && catEl.value ? catEl.value : "").trim() || "내 정비 세트";
+      const memo = (memoEl && memoEl.value ? memoEl.value : "").trim();
       if (!title) {
         showToast("세트 이름을 입력해 주세요");
         return;
@@ -392,7 +395,7 @@ function getFilteredMaintSets() {
         const isSel = opt === curVal;
         return `
           <button type="button" class="mpc-acc-select-opt ${isSel ? "selected" : ""}" data-action="selectRegPartSourceOption" data-opt="${escapeHtmlSafe(opt)}">
-            <span style="font-size:var(--text-sm); font-weight:800;">${escapeHtmlSafe(opt)}</span>
+            <span style="font-size:var(--text-footnote); font-weight:800;">${escapeHtmlSafe(opt)}</span>
             <span class="mpc-acc-opt-check" aria-hidden="true">${isSel ? svgSpriteIcon("check", 11, 3.2) : ""}</span>
           </button>
         `;
@@ -409,7 +412,7 @@ function getFilteredMaintSets() {
       const car = getActiveCarObj();
       const carLabel = car ? car.name : "공통";
       const carSets = store.myMaintSets.filter(s => store.currentPresetKey === "ALL" || !s.carId || s.carId === "ALL" || (car && s.carId === car.id));
-      const targetId = preferredSetId || (inp.value && carSets.some(s => s.id === inp.value) ? inp.value : (store.selectedSetFilterId !== "ALL" && carSets.some(s => s.id === store.selectedSetFilterId) ? store.selectedSetFilterId : (carSets[0] ? carSets[0].id : "")));
+      const targetId = preferredSetId || (inp.value && carSets.some(s => s.id === inp.value) ? inp.value : (store.selectedSetFilterId !== "ALL" && carSets.some(s => s.id === store.selectedSetFilterId) ? store.selectedSetFilterId : ((carSets[0] && carSets[0].id) || "")));
 
       inp.value = targetId;
       const activeSet = carSets.find(s => s.id === targetId) || carSets[0];
@@ -432,8 +435,8 @@ function getFilteredMaintSets() {
           return `
             <button type="button" class="mpc-acc-select-opt ${isSel ? "selected" : ""}" data-action="selectRegTargetSetOption" data-set-id="${escapeHtmlSafe(s.id)}">
               <div style="min-width:0; flex:1;">
-                <div style="font-size:var(--text-md); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtmlSafe(s.title)} <span style="font-size:var(--text-xs); opacity:0.78;">(${cnt}종)</span></div>
-                <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtmlSafe(carLabel)}</div>
+                <div style="font-size:var(--text-footnote); font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtmlSafe(s.title)} <span style="font-size:var(--text-footnote); opacity:0.78;">(${cnt}종)</span></div>
+                <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtmlSafe(carLabel)}</div>
               </div>
               <span class="mpc-acc-opt-check" aria-hidden="true">${isSel ? svgSpriteIcon("check", 11, 3.2) : ""}</span>
             </button>
@@ -451,14 +454,13 @@ function getFilteredMaintSets() {
       if (!box) return;
       box.style.display = (box.style.display === "none") ? "block" : "none";
       if (box.style.display === "block") {
-        const inlineInp = document.getElementById("inlineNewSetNameInput");
-        if (inlineInp && typeof inlineInp.focus === "function") inlineInp.focus();
+        { const _el = document.getElementById("inlineNewSetNameInput"); if (_el) _el.focus(); }
       }
     }
 
     export function createInlineSetFromPartModal() {
       const inp = document.getElementById("inlineNewSetNameInput");
-      const name = (inp ? inp.value : "").trim();
+      const name = (inp && inp.value ? inp.value : "").trim();
       if (!name) {
         showToast("새 세트 이름을 입력해 주세요");
         return;
@@ -486,8 +488,7 @@ function getFilteredMaintSets() {
       populateTargetSetSelectDropdown(preferredSetId);
       const srcSel = document.getElementById("regPartSourceSelect");
       if (srcSel && !srcSel.value) srcSel.value = "공식 WPC 직접 조회";
-      const ocrOpen = document.getElementById("partCaptureOcrModal");
-      if (ocrOpen) ocrOpen.classList.add("open");
+      { const _el = document.getElementById("partCaptureOcrModal"); if (_el) _el.classList.add("open"); }
       // 설정에서 '클립보드 복사 품번 자동 인식'이 켜져 있으면 모달 오픈 시 자동 스캔
       if (store.appSettings.autoClipboard !== false) {
         setTimeout(() => {
@@ -499,8 +500,7 @@ function getFilteredMaintSets() {
     // Android 12+ 클립보드 토스트 UX 보호: 포커스 복귀 시 자동 폴링/읽기 제거 (사용자가 모달 열기/읽기 버튼을 누를 때만 단발성 호출)
 
     export function closePartCaptureOcrModal() {
-      const ocrClose = document.getElementById("partCaptureOcrModal");
-      if (ocrClose) ocrClose.classList.remove("open");
+      { const _el = document.getElementById("partCaptureOcrModal"); if (_el) _el.classList.remove("open"); }
     }
 
     let _pendingClipboardAsyncSilent = true;
@@ -582,7 +582,7 @@ function getFilteredMaintSets() {
 
       if (candidates.length === 0) {
         box.style.display = "block";
-        box.innerHTML = `<div style="font-size:var(--text-xs); color:var(--mp-grey-600);">추출된 10~11자리 모비스 품번이 없습니다. 아래 입력란에 직접 품번을 입력해 주세요.</div>`;
+        box.innerHTML = `<div style="font-size:var(--text-footnote); color:var(--mp-grey-600);">추출된 10~11자리 모비스 품번이 없습니다. 아래 입력란에 직접 품번을 입력해 주세요.</div>`;
         return;
       }
 
@@ -601,14 +601,14 @@ function getFilteredMaintSets() {
 
       box.style.display = "block";
       box.innerHTML = `
-        <div style="font-size:var(--text-xs); font-weight:800; color:var(--mp-blue-dark); margin-bottom:5px; display:flex; align-items:center; gap:5px;">
+        <div style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-blue-dark); margin-bottom:5px; display:flex; align-items:center; gap:5px;">
           ${mpcIcon("check", 13)}
           <span>클립보드 텍스트에서 품번 ${candidates.length}건 인식됨 (터치 시 자동 입력):</span>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           ${candidates.map(c => {
             const disp = formatPartNoDisplay(c);
-            return `<button type="button" class="mp-pill-action" style="font-family:monospace; font-size:var(--text-sm); padding:5px 10px;" data-action="selectClipboardCandidatePn" data-pn="${escapeHtmlSafe(disp)}">${escapeHtmlSafe(disp)}</button>`;
+            return `<button type="button" class="mp-pill-action" style="font-family:monospace; font-size:var(--text-footnote); padding:5px 10px;" data-action="selectClipboardCandidatePn" data-pn="${escapeHtmlSafe(disp)}">${escapeHtmlSafe(disp)}</button>`;
           }).join("")}
         </div>
       `;
@@ -637,10 +637,10 @@ function getFilteredMaintSets() {
       const rel = store.IMPROVED_RELATIONS_DB[norm];
       if (rel && normalizePn(rel.newPartNo) !== norm) {
         box.innerHTML = `
-          <div class="mpc-alert-box mpc-alert-ok" style="border-radius:12px; padding:10px 12px; font-size:var(--text-xs);">
+          <div class="mpc-alert-box mpc-alert-ok" style="border-radius:12px; padding:10px 12px; font-size:var(--text-footnote);">
             <div style="font-weight:800; display:flex; align-items:center; gap:5px;">${mpcIcon("check", 14)}<span>내 개선품 사전에 등록된 구형 품번입니다!</span></div>
             <div style="margin-top:3px;">개선품 품번: <strong style="font-family:monospace;">${escapeHtmlSafe(formatPartNoDisplay(rel.newPartNo))}</strong> (${escapeHtmlSafe(rel.partName || "개선품")})</div>
-            <button type="button" class="btn-mp-green-lg" style="margin-top:6px; padding:6px 10px; font-size:var(--text-sm); width:auto;" data-action="applySupersessionInRegModal" data-old-pn="${escapeHtmlSafe(formatPartNoDisplay(norm))}" data-new-pn="${escapeHtmlSafe(formatPartNoDisplay(rel.newPartNo))}" data-part-name="${escapeHtmlSafe(rel.partName || "")}">
+            <button type="button" class="btn-mp-green-lg" style="margin-top:6px; padding:6px 10px; font-size:var(--text-footnote); width:auto;" data-action="applySupersessionInRegModal" data-old-pn="${escapeHtmlSafe(formatPartNoDisplay(norm))}" data-new-pn="${escapeHtmlSafe(formatPartNoDisplay(rel.newPartNo))}" data-part-name="${escapeHtmlSafe(rel.partName || "")}">
               개선품 품번으로 자동 전환하기
             </button>
           </div>
@@ -675,24 +675,15 @@ function getFilteredMaintSets() {
     }
 
     export function saveVerifiedPartToSet(alsoAddToCounter) {
-      const setSelEl = document.getElementById("regTargetSetSelect");
-      const rawPnEl = document.getElementById("regPartNoInput");
-      const rawOrigEl = document.getElementById("regOrigPartNoInput");
-      const qtyEl = document.getElementById("regPartQtyInput");
-      const nameEl = document.getElementById("regPartNameInput");
-      const sourceEl = document.getElementById("regPartSourceSelect");
-      const priceEl = document.getElementById("regPartPriceInput");
-      const memoEl = document.getElementById("regPartMemoInput");
-      const verifiedEl = document.getElementById("regUserVerifiedCheckbox");
-      const setId = setSelEl ? setSelEl.value : "";
-      const rawPn = (rawPnEl ? rawPnEl.value : "").trim();
-      const rawOrigPn = (rawOrigEl ? rawOrigEl.value : "").trim();
-      const qty = Math.min(99, Math.max(1, parseInt((qtyEl && qtyEl.value) || "1", 10) || 1));
-      const name = (nameEl ? nameEl.value : "").trim() || "사용자 등록 부품";
-      const sourceVal = (sourceEl && sourceEl.value) || "공식 WPC 직접 조회";
-      const price = clampCostValue(priceEl ? priceEl.value : "0");
-      const memo = (memoEl ? memoEl.value : "").trim();
-      const userVerified = Boolean(verifiedEl && verifiedEl.checked);
+      const setId = (document.getElementById("regTargetSetSelect") ? document.getElementById("regTargetSetSelect").value : "");
+      const rawPn = (document.getElementById("regPartNoInput") ? document.getElementById("regPartNoInput").value : "").trim();
+      const rawOrigPn = (document.getElementById("regOrigPartNoInput") ? document.getElementById("regOrigPartNoInput").value : "").trim();
+      const qty = Math.min(99, Math.max(1, parseInt((document.getElementById("regPartQtyInput") ? document.getElementById("regPartQtyInput").value : "") || "1", 10) || 1));
+      const name = (document.getElementById("regPartNameInput") ? document.getElementById("regPartNameInput").value : "").trim() || "사용자 등록 부품";
+      const sourceVal = (document.getElementById("regPartSourceSelect") ? document.getElementById("regPartSourceSelect").value : "") || "공식 WPC 직접 조회";
+      const price = clampCostValue(document.getElementById("regPartPriceInput") ? document.getElementById("regPartPriceInput").value : "0");
+      const memo = (document.getElementById("regPartMemoInput") ? document.getElementById("regPartMemoInput").value : "").trim();
+      const userVerifiedEl = document.getElementById("regUserVerifiedCheckbox"); const userVerified = Boolean(userVerifiedEl && userVerifiedEl.checked);
       const activeCar = getActiveCarObj();
       const targetCarText = formatTargetCarLabel(activeCar);
 
@@ -750,9 +741,14 @@ function getFilteredMaintSets() {
       }
 
       const pasteEl = document.getElementById("ocrPasteTextInput");
+      const pnEl = document.getElementById("regPartNoInput");
+      const origEl = document.getElementById("regOrigPartNoInput");
+      const nameEl = document.getElementById("regPartNameInput");
+      const priceEl = document.getElementById("regPartPriceInput");
+      const memoEl = document.getElementById("regPartMemoInput");
       if (pasteEl) pasteEl.value = "";
-      if (rawPnEl) rawPnEl.value = "";
-      if (rawOrigEl) rawOrigEl.value = "";
+      if (pnEl) pnEl.value = "";
+      if (origEl) origEl.value = "";
       if (nameEl) nameEl.value = "";
       if (priceEl) priceEl.value = "";
       if (memoEl) memoEl.value = "";

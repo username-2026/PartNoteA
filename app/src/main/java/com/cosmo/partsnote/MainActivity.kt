@@ -5,13 +5,14 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
 import android.view.Gravity
@@ -19,8 +20,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -34,6 +35,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.WebViewCompat
 import com.google.android.material.snackbar.Snackbar
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -55,18 +57,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var bridge: WebAppBridge
     private lateinit var documentCoordinator: NativeDocumentCoordinator
     private lateinit var cameraPermissionCoordinator: CameraPermissionCoordinator
+    private var webCanvasColor: Int = LIGHT_CANVAS_BG
+    private val rendererGoneHistory = ArrayDeque<Long>()
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val splashTimeoutRunnable = Runnable { isWebViewReady = true }
 
     private var lastBackPressedAt: Long = 0L
-    private var renderCrashRecoveryCount: Int = 0
-    private var lastRenderCrashAtMs: Long = 0L
-    private var isThemeDark: Boolean = false
-    private var lastBarsBottomPx: Int = 0
-    private var imeInsetsSeenOnApi30: Boolean = false
-    private var globalLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
-    private val visibleRect = Rect()
 
     @Volatile
     private var pendingMaintDeepLinkKey: String = ""
@@ -77,10 +74,11 @@ class MainActivity : AppCompatActivity() {
     private var lastImeVisible: Boolean = false
     @Volatile
     private var lastImeCssPx: Int = 0
+    private var legacyImeLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
+    private val legacyImeVisibleRect = Rect()
 
     companion object {
-        @Volatile
-        private var uncaughtHandlerInstalled: Boolean = false
+        private const val TAG = "PartsNote"
         private const val CAMERA_PERMISSION_REQ_CODE = 1001
         private const val NOTIF_PERMISSION_REQ_CODE = 1002
         private const val SPLASH_FALLBACK_TIMEOUT_MS = 900L
@@ -97,8 +95,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         setupSplashScreen()
         super.onCreate(savedInstanceState)
-        installUncaughtExceptionLogger()
-        recordDiagEvent("onCreate hasSavedState=${savedInstanceState != null}")
 
         setupEdgeToEdgeSystemBars()
         // 보안 규칙 준수: 릴리스 빌드(BuildConfig.DEBUG == false)에서는 WebView 원격 디버깅을 완전 비활성화
@@ -110,6 +106,7 @@ class MainActivity : AppCompatActivity() {
         setupNotificationsAndWorkers()
         captureNotificationDeepLink(intent)
 
+        Log.i(TAG, "WebView package: ${webViewPackageLabel()}")
         webView.loadUrl(WebViewConfigurator.APP_ENTRY_URL)
     }
 
@@ -154,7 +151,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun applySystemBarsTheme(isDark: Boolean) {
-        isThemeDark = isDark
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
             // 라이트 상단바(#F2F4F7)는 어두운 아이콘, 다크 상단바(#0B0D12)는 밝은 아이콘으로 테마에 맞춰 정확히 동기화
@@ -172,6 +168,7 @@ class MainActivity : AppCompatActivity() {
             if (::windowShell.isInitialized) windowShell.setBackgroundColor(navColor)
             if (::rootContainer.isInitialized) rootContainer.setBackgroundColor(navColor)
             if (::statusBarScrimView.isInitialized) statusBarScrimView.setBackgroundColor(statusBgColor)
+            webCanvasColor = canvasColor
             if (::webView.isInitialized) webView.setBackgroundColor(canvasColor)
         }
     }
@@ -189,11 +186,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupRootAndWebView() {
         val isSystemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        isThemeDark = isSystemDark
         val initialStatusBg = if (isSystemDark) DARK_STATUS_BAR_BG else LIGHT_STATUS_BAR_BG
         val initialNavBg = if (isSystemDark) DARK_NAV_BAR_BG else LIGHT_NAV_BAR_BG
         val initialCanvasBg = if (isSystemDark) DARK_CANVAS_BG else LIGHT_CANVAS_BG
 
+        // WebView는 자체 setPadding()을 무시하므로 부모 rootContainer(FrameLayout)에 시스템 바 패딩을 적용하고,
+        // 바깥 windowShell에 상단 상태바 스크림(#F2F4F7 / #0B0D12)을 분리 배치
         windowShell = FrameLayout(this).apply {
             setBackgroundColor(initialNavBg)
             layoutParams = ViewGroup.LayoutParams(
@@ -210,7 +208,8 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        webView = createWebViewInstance(initialCanvasBg)
+        webCanvasColor = initialCanvasBg
+        webView = createWebView(initialCanvasBg)
 
         statusBarScrimView = View(this).apply {
             setBackgroundColor(initialStatusBg)
@@ -232,22 +231,7 @@ class MainActivity : AppCompatActivity() {
             )
             val imeVisible = windowInsets.isVisible(WindowInsetsCompat.Type.ime())
             val ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime())
-            var effectiveImePx = if (imeVisible) (ime.bottom - bars.bottom).coerceAtLeast(0) else 0
-            lastBarsBottomPx = bars.bottom
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && (imeVisible || ime.bottom > 0)) {
-                imeInsetsSeenOnApi30 = true
-            }
-            val density = resources.displayMetrics.density.coerceAtLeast(1f)
-            if (effectiveImePx == 0) {
-                window.decorView.getWindowVisibleDisplayFrame(visibleRect)
-                val rootHeight = window.decorView.rootView.height
-                if (rootHeight > 0 && visibleRect.bottom in 1 until rootHeight) {
-                    val fallbackGap = (rootHeight - visibleRect.bottom - bars.bottom).coerceAtLeast(0)
-                    if (fallbackGap > (100 * density).roundToInt()) {
-                        effectiveImePx = fallbackGap
-                    }
-                }
-            }
+            val effectiveImePx = if (imeVisible) (ime.bottom - bars.bottom).coerceAtLeast(0) else 0
 
             // WebView 부모 FrameLayout에 시스템바 패딩을 적용하고 상단 스크림 높이를 bars.top과 일치화
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -257,104 +241,59 @@ class MainActivity : AppCompatActivity() {
                 statusBarScrimView.layoutParams = scrimLp
             }
 
+            val density = resources.displayMetrics.density.coerceAtLeast(1f)
             val imeCssPx = (effectiveImePx / density).roundToInt()
-            notifyWebKeyboardInset(imeCssPx > 0, imeCssPx)
+            notifyWebKeyboardInset(imeVisible && imeCssPx > 0, imeCssPx)
             WindowInsetsCompat.CONSUMED
         }
         ViewCompat.requestApplyInsets(rootContainer)
+        setupLegacyKeyboardInsetFallback()
+    }
 
+    private fun setupLegacyKeyboardInsetFallback() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return
         val listener = ViewTreeObserver.OnGlobalLayoutListener {
             if (isFinishing || isDestroyed || isInMultiWindowMode) return@OnGlobalLayoutListener
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && imeInsetsSeenOnApi30) {
-                return@OnGlobalLayoutListener
-            }
-            window.decorView.getWindowVisibleDisplayFrame(visibleRect)
+            window.decorView.getWindowVisibleDisplayFrame(legacyImeVisibleRect)
             val rootHeight = window.decorView.rootView.height
+            if (rootHeight <= 0) return@OnGlobalLayoutListener
+            val keypadHeight = rootHeight - legacyImeVisibleRect.bottom
             val density = resources.displayMetrics.density.coerceAtLeast(1f)
-            if (rootHeight > 0 && visibleRect.bottom in 1..rootHeight) {
-                val gap = (rootHeight - visibleRect.bottom - lastBarsBottomPx).coerceAtLeast(0)
-                val open = gap > (100 * density).roundToInt()
-                val imeCssPx = if (open) (gap / density).roundToInt() else 0
-                notifyWebKeyboardInset(open, imeCssPx)
-            }
+            val imeVisible = keypadHeight > (rootHeight * 0.15f)
+            val imeCssPx = if (imeVisible) (keypadHeight / density).roundToInt() else 0
+            notifyWebKeyboardInset(imeVisible && imeCssPx > 0, imeCssPx)
         }
-        globalLayoutListener = listener
+        legacyImeLayoutListener = listener
         window.decorView.viewTreeObserver.addOnGlobalLayoutListener(listener)
-    }
-
-    private fun recordDiagEvent(event: String, commitSync: Boolean = false) {
-        try {
-            Log.w("PartsNoteDiag", event)
-            applicationContext.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit(commit = commitSync) {
-                putString("lastLifecycleEvent", event.take(180))
-                putLong("lastLifecycleAt", System.currentTimeMillis())
-            }
-        } catch (_: Throwable) {
-        }
-    }
-
-    private fun installUncaughtExceptionLogger() {
-        if (uncaughtHandlerInstalled) return
-        uncaughtHandlerInstalled = true
-        val appCtx = applicationContext
-        val prevHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            try {
-                Log.e("PartsNoteCrash", "Uncaught exception on thread=${thread.name}", throwable)
-                Log.e("PartsNoteDiag", "uncaught thread=${thread.name}", throwable)
-                appCtx.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit(commit = true) {
-                    putLong("lastUncaughtAt", System.currentTimeMillis())
-                    putString("lastUncaughtClass", throwable.javaClass.name)
-                    putString("lastUncaughtMsg", (throwable.message ?: "").take(240))
-                    putString("lastUncaughtStack", Log.getStackTraceString(throwable).take(1500))
-                }
-            } catch (_: Throwable) {
-            }
-            prevHandler?.uncaughtException(thread, throwable)
-        }
     }
 
     fun hideSoftKeyboard() {
         runOnUiThread {
             if (isFinishing || isDestroyed) return@runOnUiThread
-            if (::webView.isInitialized) {
-                webView.clearFocus()
-            }
-            if (::rootContainer.isInitialized) {
-                rootContainer.isFocusableInTouchMode = true
-                rootContainer.requestFocus()
-            }
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager ?: return@runOnUiThread
             val token = currentFocus?.windowToken
                 ?: if (::webView.isInitialized) webView.windowToken else window.decorView.windowToken
             if (token != null) {
                 imm.hideSoftInputFromWindow(token, 0)
             }
-        }
-    }
-
-    private fun createWebViewInstance(canvasBg: Int): WebView {
-        return WebView(this).apply {
-            setBackgroundColor(canvasBg)
-            setLayerType(View.LAYER_TYPE_HARDWARE, null)
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        }
-    }
-
-    private fun dispatchWebKeyboardInset(visible: Boolean, imeCssPx: Int) {
-        if (::webView.isInitialized && !isFinishing && !isDestroyed) {
-            webView.post {
-                if (::webView.isInitialized && !isFinishing && !isDestroyed) {
-                    webView.evaluateJavascript(
-                        "window.onNativeKeyboardInset && window.onNativeKeyboardInset($visible, $imeCssPx);",
-                        null
-                    )
-                }
+            if (::webView.isInitialized) {
+                webView.clearFocus()
+            }
+            if (::rootContainer.isInitialized) {
+                rootContainer.isFocusable = true
+                rootContainer.isFocusableInTouchMode = true
+                rootContainer.requestFocus()
             }
         }
+    }
+
+    private fun createWebView(canvasColor: Int): WebView = WebView(this).apply {
+        setBackgroundColor(canvasColor)
+        setLayerType(View.LAYER_TYPE_HARDWARE, null)
+        layoutParams = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        )
     }
 
     private fun notifyWebKeyboardInset(visible: Boolean, imeCssPx: Int, force: Boolean = false) {
@@ -363,7 +302,16 @@ class MainActivity : AppCompatActivity() {
         if (!force && effectiveVisible == lastImeVisible && safePx == lastImeCssPx) return
         lastImeVisible = effectiveVisible
         lastImeCssPx = safePx
-        dispatchWebKeyboardInset(effectiveVisible, safePx)
+        if (::webView.isInitialized && !isFinishing && !isDestroyed) {
+            webView.post {
+                if (::webView.isInitialized && !isFinishing && !isDestroyed) {
+                    webView.evaluateJavascript(
+                        "window.onNativeKeyboardInset && window.onNativeKeyboardInset($effectiveVisible, $safePx);",
+                        null
+                    )
+                }
+            }
+        }
     }
 
     private fun setupCoordinatorsAndBridge() {
@@ -385,13 +333,13 @@ class MainActivity : AppCompatActivity() {
             externalUrlOpener = { url -> ExternalUrlPolicy.openSafeExternalUrl(this, url) }
         )
 
-        attachWebViewConfig(webView)
+        configureWebView()
     }
 
-    private fun attachWebViewConfig(targetWebView: WebView) {
+    private fun configureWebView() {
         WebViewConfigurator.configure(
             activity = this,
-            webView = targetWebView,
+            webView = webView,
             bridge = bridge,
             documentCoordinator = documentCoordinator,
             cameraPermissionCoordinator = cameraPermissionCoordinator,
@@ -400,65 +348,37 @@ class MainActivity : AppCompatActivity() {
                 if (lastImeVisible) notifyWebKeyboardInset(true, lastImeCssPx, force = true)
                 dispatchPendingMaintDeepLink()
             },
-            onRenderProcessGoneCallback = { didCrash, priority ->
-                recreateWebViewAfterRenderCrash(didCrash, priority)
-            }
+            onRendererGone = ::handleRenderProcessGone
         )
     }
 
-    private fun recreateWebViewAfterRenderCrash(didCrash: Boolean, priority: Int): Boolean {
-        if (isFinishing || isDestroyed) return false
-        val now = System.currentTimeMillis()
-        renderCrashRecoveryCount = if (now - lastRenderCrashAtMs <= 30_000L) {
-            renderCrashRecoveryCount + 1
-        } else {
-            1
-        }
-        lastRenderCrashAtMs = now
-        if (renderCrashRecoveryCount > 2) {
-            Log.e(
-                "PartsNoteActivity",
-                "Repeated WebView renderer crash ($renderCrashRecoveryCount, didCrash=$didCrash, priority=$priority)"
-            )
-            Log.e(
-                "PartsNoteDiag",
-                "renderer_crash_limit count=$renderCrashRecoveryCount didCrash=$didCrash priority=$priority"
-            )
-            return false
-        }
-        Log.e(
-            "PartsNoteActivity",
-            "Recovering WebView after renderer exit (attempt=$renderCrashRecoveryCount, didCrash=$didCrash, priority=$priority)"
+    private fun handleRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+        Log.w(
+            TAG,
+            "WebView renderer gone: didCrash=${detail.didCrash()}, " +
+                "priorityAtExit=${detail.rendererPriorityAtExit()}, webView=${webViewPackageLabel()}"
         )
-        Log.e(
-            "PartsNoteDiag",
-            "recreateWebViewAfterRenderCrash attempt=$renderCrashRecoveryCount didCrash=$didCrash priority=$priority"
-        )
-        isWebViewReady = false
-        lastImeVisible = false
-        lastImeCssPx = 0
-        if (::webView.isInitialized) {
-            try {
-                webView.removeJavascriptInterface("AndroidBridge")
-                webView.webViewClient = WebViewClient()
-                (webView.parent as? ViewGroup)?.removeView(webView)
-                webView.stopLoading()
-                webView.destroy()
-            } catch (e: Exception) {
-                Log.e("PartsNoteActivity", "Failed tearing down crashed WebView", e)
-            }
+        if (view !== webView || isFinishing || isDestroyed) return true
+        (view.parent as? ViewGroup)?.removeView(view)
+        view.destroy()
+
+        if (!RendererRecoveryPolicy.registerAndShouldRecover(rendererGoneHistory, SystemClock.elapsedRealtime())) {
+            finish()
+            return true
         }
-        val canvasBg = if (isThemeDark) DARK_CANVAS_BG else LIGHT_CANVAS_BG
-        val nextWebView = createWebViewInstance(canvasBg)
-        webView = nextWebView
-        rootContainer.addView(nextWebView, 0)
-        attachWebViewConfig(nextWebView)
-        mainHandler.post {
-            if (!isFinishing && !isDestroyed && ::webView.isInitialized) {
-                webView.loadUrl(WebViewConfigurator.APP_ENTRY_URL)
-            }
-        }
+
+        cameraPermissionCoordinator.cleanup()
+        webView = createWebView(webCanvasColor)
+        rootContainer.addView(webView, 0)
+        configureWebView()
+        webView.loadUrl(WebViewConfigurator.APP_ENTRY_URL)
+        Toast.makeText(this, getString(R.string.webview_reloaded_toast), Toast.LENGTH_LONG).show()
         return true
+    }
+
+    private fun webViewPackageLabel(): String {
+        val pkg = WebViewCompat.getCurrentWebViewPackage(this) ?: return "unknown"
+        return "${pkg.packageName} ${pkg.versionName}"
     }
 
     private fun setupBackPressHandler() {
@@ -469,15 +389,12 @@ class MainActivity : AppCompatActivity() {
                     "(window.handleAndroidHardwareBack && window.handleAndroidHardwareBack()) ? 'HANDLED' : 'EXIT'"
                 ) { result ->
                     if (isFinishing || isDestroyed) return@evaluateJavascript
-                    val trimmed = result?.trim()
-                    if (trimmed == "\"EXIT\"") {
+                    if (result != null && result.contains("EXIT")) {
                         val now = System.currentTimeMillis()
                         if (now - lastBackPressedAt <= BACK_EXIT_INTERVAL_MS) {
-                            recordDiagEvent("back_exit_confirmed", commitSync = true)
                             finish()
                         } else {
                             lastBackPressedAt = now
-                            recordDiagEvent("back_exit_first_press")
                             Toast.makeText(
                                 this@MainActivity,
                                 getString(R.string.back_press_exit_toast),
@@ -609,30 +526,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
-        recordDiagEvent("onPause isFinishing=$isFinishing")
         super.onPause()
         if (::webView.isInitialized) {
             webView.evaluateJavascript("window.flushPersistAllState && window.flushPersistAllState();", null)
             webView.onPause()
         }
-    }
-
-    override fun onStop() {
-        recordDiagEvent("onStop isFinishing=$isFinishing")
-        super.onStop()
-    }
-
-    override fun finish() {
-        val trace = Log.getStackTraceString(Throwable("finish_trace")).take(1200)
-        Log.w("PartsNoteDiag", "finish() called isFinishing=$isFinishing\n$trace")
-        try {
-            applicationContext.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit(commit = true) {
-                putLong("lastFinishAt", System.currentTimeMillis())
-                putString("lastFinishStack", trace)
-            }
-        } catch (_: Throwable) {
-        }
-        super.finish()
     }
 
     override fun onResume() {
@@ -647,7 +545,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        recordDiagEvent("onConfigurationChanged uiMode=${newConfig.uiMode}")
         if (::rootContainer.isInitialized) {
             ViewCompat.requestApplyInsets(rootContainer)
         }
@@ -658,27 +555,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onTrimMemory(level: Int) {
-        super.onTrimMemory(level)
-        Log.w("PartsNoteActivity", "onTrimMemory level=$level")
-        Log.w("PartsNoteDiag", "onTrimMemory level=$level")
-        try {
-            applicationContext.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit {
-                putInt("lastTrimMemoryLevel", level)
-                putLong("lastTrimMemoryAt", System.currentTimeMillis())
-            }
-        } catch (_: Throwable) {
-        }
-    }
-
     override fun onDestroy() {
-        recordDiagEvent("onDestroy isFinishing=$isFinishing isChangingConfig=$isChangingConfigurations", commitSync = true)
         mainHandler.removeCallbacks(splashTimeoutRunnable)
-        globalLayoutListener?.let { listener ->
-            val vto = window.decorView.viewTreeObserver
-            if (vto.isAlive) vto.removeOnGlobalLayoutListener(listener)
+        legacyImeLayoutListener?.let { listener ->
+            if (window.decorView.viewTreeObserver.isAlive) {
+                window.decorView.viewTreeObserver.removeOnGlobalLayoutListener(listener)
+            }
+            legacyImeLayoutListener = null
         }
-        globalLayoutListener = null
         if (::cameraPermissionCoordinator.isInitialized) {
             cameraPermissionCoordinator.cleanup()
         }

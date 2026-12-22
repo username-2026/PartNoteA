@@ -26,8 +26,8 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
     }
 
     export function compareLogsDesc(a, b) {
-      return String(b && b.date ? b.date : "").localeCompare(String(a && a.date ? a.date : "")) ||
-        ((Number(b ? b.km : 0) || 0) - (Number(a ? a.km : 0) || 0));
+      return String((b && b.date) || "").localeCompare(String((a && a.date) || "")) ||
+        ((Number(b && b.km) || 0) - (Number(a && a.km) || 0));
     }
 
     export function formatTargetCarLabel(car, fallback = "현재 선택 차량") {
@@ -71,13 +71,13 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
     }
 
     export function clampKmValue(raw) {
-      const n = parseInt(String(raw == null ? "0" : raw), 10);
+      const n = parseInt(String(raw != null ? raw : "0"), 10);
       if (isNaN(n) || n <= 0) return 0;
       return Math.min(MAX_KM_VALUE, n);
     }
 
     export function clampCostValue(raw) {
-      const cleaned = String(raw == null ? "0" : raw).replace(/[^0-9]/g, "");
+      const cleaned = String(raw != null ? raw : "0").replace(/[^0-9]/g, "");
       const n = parseInt(cleaned || "0", 10);
       if (isNaN(n) || n <= 0) return 0;
       return Math.min(MAX_COST_VALUE, n);
@@ -175,14 +175,6 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
       safeSaveJson("mp_prod_v2_cart", store.cart);
       safeSaveJson("mp_prod_v2_purchaseHistory", store.purchaseHistory);
       safeSaveJson("mp_prod_v2_appSettings", store.appSettings);
-      try {
-        if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.saveCriticalStateSync === "function") {
-          window.AndroidBridge.saveCriticalStateSync(
-            JSON.stringify(Array.isArray(store.myCars) ? store.myCars : []),
-            String(store.activeCarId || "")
-          );
-        }
-      } catch (_e) {}
     }
 
     export function persistAllStateToStorage(immediate = false) {
@@ -200,26 +192,7 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
     });
 
     export function loadPersistedStateFromStorage() {
-      let savedCars = safeLoadJson("mp_prod_v2_myCars", null);
-      let savedActiveId = safeLoadJson("mp_prod_v2_activeCarId", null);
-      if (!Array.isArray(savedCars) || savedCars.length === 0) {
-        try {
-          if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.loadCriticalStateSync === "function") {
-            const rawCritical = window.AndroidBridge.loadCriticalStateSync();
-            if (rawCritical) {
-              const parsedCritical = JSON.parse(rawCritical);
-              if (parsedCritical && Array.isArray(parsedCritical.myCars) && parsedCritical.myCars.length > 0) {
-                savedCars = parsedCritical.myCars;
-                safeSaveJson("mp_prod_v2_myCars", savedCars);
-                if (parsedCritical.activeCarId) {
-                  savedActiveId = String(parsedCritical.activeCarId);
-                  safeSaveJson("mp_prod_v2_activeCarId", savedActiveId);
-                }
-              }
-            }
-          }
-        } catch (_e) {}
-      }
+      const savedCars = safeLoadJson("mp_prod_v2_myCars", null);
       if (Array.isArray(savedCars) && savedCars.length > 0) {
         store.myCars = savedCars
           .filter(c => c && typeof c === "object" && !Array.isArray(c))
@@ -235,6 +208,7 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
             };
           });
       }
+      const savedActiveId = safeLoadJson("mp_prod_v2_activeCarId", null);
       if (savedActiveId && store.myCars.some(c => c.id === savedActiveId)) {
         store.activeCarId = savedActiveId;
       } else if (store.myCars.length > 0) {

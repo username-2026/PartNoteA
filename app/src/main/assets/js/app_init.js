@@ -8,19 +8,10 @@ import { getActiveCarObj, MAINT_CATALOG_ITEMS } from "./maint_catalog.js";
 import { openMaintDetailScreen } from "./maint_detail.js";
 import { mountAppModalsShell } from "./modals_shell.js";
 import { handleLeftToRightBackGesture, initKeepScreenAwakeWatchers, setupLeftToRightSwipeBackGesture } from "./navigation.js";
-import { store } from "./store.js";
 import { onNativeClipboardText } from "./tab_sets.js";
-import { flushPersistAllState, loadPersistedStateFromStorage, safeLoadJson } from "./utils_common.js";
+import { flushPersistAllState, loadPersistedStateFromStorage } from "./utils_common.js";
 import { updateAllViews } from "./view_sync.js";
 import { selectMyCar } from "./vin_and_garage.js";
-
-try {
-  const preSettings = safeLoadJson("mp_prod_v2_appSettings", null);
-  if (preSettings && typeof preSettings === "object" && preSettings.themeMode) {
-    store.appSettings.themeMode = preSettings.themeMode;
-  }
-  applyAppThemeMode();
-} catch (_e) {}
 
 function dismissSplashOverlaySafely() {
   const splash = document.getElementById("splashDoorOverlay");
@@ -65,26 +56,6 @@ window.onNativeKeyboardInset = onNativeKeyboardInset;
 window.onNativeJsonExportResult = onNativeJsonExportResult;
 window.onNativeJsonImportBase64 = onNativeJsonImportBase64;
 window.onNativeOpenMaintDetail = onNativeOpenMaintDetail;
-
-let _webErrorLoggerBound = false;
-if (!_webErrorLoggerBound && typeof window !== "undefined" && typeof window.addEventListener === "function") {
-  _webErrorLoggerBound = true;
-  const sendErrLog = (src, msg) => {
-    try {
-      if (window.AndroidBridge && typeof window.AndroidBridge.logWebError === "function") {
-        window.AndroidBridge.logWebError(src, msg);
-      }
-    } catch (_e) {}
-  };
-  window.addEventListener("error", (ev) => {
-    const loc = ev && ev.filename ? `${ev.filename}:${ev.lineno || 0}` : "window";
-    sendErrLog(loc, String((ev && ev.message) || "Unknown script error"));
-  });
-  window.addEventListener("unhandledrejection", (ev) => {
-    const r = ev && ev.reason ? (ev.reason.stack || ev.reason.message || String(ev.reason)) : "Unhandled rejection";
-    sendErrLog("promise", String(r));
-  });
-}
 
 // 최후의 안전장치: 어떤 상황에서도 초기 스플래시 오버레이가 영구 고정되지 않도록 보장
 setTimeout(dismissSplashOverlaySafely, 1800);

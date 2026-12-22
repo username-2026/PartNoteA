@@ -123,23 +123,17 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
         if (navEl) navEl.classList.toggle("active", t === resolvedTab);
       });
 
+      // v2.3.8: 탭 전환 시 화면 켜짐 유지 상태를 켜기/끄기 양방향 동기화
       try {
         syncKeepScreenAwake();
-      } catch (e) {
-        try {
-          if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.logWebError === "function") {
-            window.AndroidBridge.logWebError("switchTab:wake", String(e && e.message ? e.message : e));
-          }
-        } catch (_ignored) {}
+      } catch (err) {
+        console.error("switchTab error:", resolvedTab, err);
       }
+      // v2.6.0: 활성 탭 우선 부분 렌더링 — 더티 상태인 경우에만 해당 탭 1개를 즉시 렌더링 (불필요한 전체 5개 탭 재렌더링 제거)
       try {
         flushDirtyTabIfNeeded(resolvedTab);
-      } catch (e) {
-        try {
-          if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.logWebError === "function") {
-            window.AndroidBridge.logWebError("switchTab:render:" + resolvedTab, String(e && e.message ? e.message : e));
-          }
-        } catch (_ignored) {}
+      } catch (err) {
+        console.error("switchTab error:", resolvedTab, err);
       }
     }
 
@@ -148,8 +142,7 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
     export function shouldKeepScreenAwakeNow() {
       if (!store.appSettings || store.appSettings.keepScreenOn === false) return false;
       if (typeof document !== "undefined" && document.visibilityState === "hidden") return false;
-      const briefModal = document.getElementById("phoneBriefModal");
-      const briefOpen = Boolean(briefModal && briefModal.classList.contains("open"));
+      const briefEl = document.getElementById("phoneBriefModal"); const briefOpen = Boolean(briefEl && briefEl.classList.contains("open"));
       return store.currentTabName === "counter" || briefOpen;
     }
 
@@ -175,9 +168,7 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
         if (store.wakeLockSentinel && store.wakeLockSentinel.released) store.wakeLockSentinel = null;
         if (enable && "wakeLock" in navigator && !store.wakeLockSentinel) {
           store.wakeLockSentinel = await navigator.wakeLock.request("screen");
-          if (store.wakeLockSentinel && typeof store.wakeLockSentinel.addEventListener === "function") {
-            store.wakeLockSentinel.addEventListener("release", () => { store.wakeLockSentinel = null; });
-          }
+          if (typeof store.wakeLockSentinel.addEventListener === "function") store.wakeLockSentinel.addEventListener("release", () => { store.wakeLockSentinel = null; });
         } else if (!enable && store.wakeLockSentinel) {
           const s = store.wakeLockSentinel;
           store.wakeLockSentinel = null;
@@ -469,6 +460,9 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
       }
 
       function handleGestureStart(x, y, target) {
+        if (target && typeof target.closest === "function" && target.closest(".mp-bottom-bar, .mp-navbar")) {
+          return;
+        }
         resetSession();
         startX = x;
         startY = y;
@@ -558,8 +552,7 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
           }
         }
 
-        // 4순위: 5개 메인 탭 ViewPager (#tabPagerTrack) 실시간 피킹 & 중도 잡기 (하단 탭바·상단 내비 제외)
-        if (target && target.closest && target.closest(".mp-bottom-bar, .mp-navbar")) return;
+        // 4순위: 5개 메인 탭 ViewPager (#tabPagerTrack) 실시간 피킹 & 중도 잡기
         if (target && target.closest && target.closest(H_SCROLL_SEL)) return;
         const track = document.getElementById("tabPagerTrack");
         if (!track) return;

@@ -1,6 +1,6 @@
 /* 파츠노트 v2.3.7 - 바코드 스캔 검수 UI */
 import { updateAllViews } from "./view_sync.js";
-import { normalizePn, playBeepSound, showToast } from "./core_store.js";
+import { normalizePn, playScanFeedback, showToast } from "./core_store.js";
 import { mpcIcon } from "./icons.js";
 import { decodeOffline1DBarcodeFromImageData } from "./offline_barcode_engine.js";
 import { store } from "./store.js";
@@ -12,7 +12,7 @@ import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from ".
       const box = document.getElementById("barcodeQuickTestList");
       if (!box) return;
       if (store.cart.length === 0) {
-        box.innerHTML = `<div style="font-size:var(--text-xs); color:var(--mp-grey-500); text-align:center; padding:8px;">먼저 대리점 제시 목록에 부품을 담아주세요.</div>`;
+        box.innerHTML = `<div style="font-size:var(--text-footnote); color:var(--mp-grey-500); text-align:center; padding:8px;">먼저 대리점 제시 목록에 부품을 담아주세요.</div>`;
         return;
       }
       box.innerHTML = store.cart.map((c, idx) => {
@@ -24,10 +24,10 @@ import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from ".
         return `
           <div class="${done ? 'mpc-scan-row-ver' : 'mpc-scan-row-unver'}">
             <div style="min-width:0; flex:1;">
-              <div style="font-family:monospace; font-size:var(--text-md); font-weight:900; color:var(--mp-blue-dark);">${escapeHtmlSafe(info.dispPn)}</div>
-              <div style="font-size:var(--text-xs); color:var(--mp-grey-700);">${escapeHtmlSafe(info.name)} (${statusMeta})</div>
+              <div style="font-family:monospace; font-size:var(--text-footnote); font-weight:900; color:var(--mp-blue-dark);">${escapeHtmlSafe(info.dispPn)}</div>
+              <div style="font-size:var(--text-footnote); color:var(--mp-grey-700);">${escapeHtmlSafe(info.name)} (${statusMeta})</div>
             </div>
-            <button type="button" class="btn-mp-blue" style="padding:6px 10px; font-size:var(--text-sm); white-space:nowrap; background:${done ? 'var(--mp-green)' : 'var(--mp-blue)'};" data-action="scanOneCountForItem" data-idx="${idx}">
+            <button type="button" class="btn-mp-blue" style="padding:6px 10px; font-size:var(--text-footnote); white-space:nowrap; background:${done ? 'var(--mp-green)' : 'var(--mp-blue)'};" data-action="scanOneCountForItem" data-idx="${idx}">
               ${done ? "✓ 검수완료" : "+1 스캔 대조"}
             </button>
           </div>
@@ -55,11 +55,11 @@ import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from ".
         const q = Number(item.qty) || 1;
         item.scannedQty = Math.min(q, (Number(item.scannedQty) || 0) + 1);
         item.barcodeVerified = (item.scannedQty >= q);
-        playBeepSound("ok");
+        playScanFeedback("ok");
         if (alertBox) {
           alertBox.style.display = "block";
           alertBox.innerHTML = `
-            <div class="mpc-alert-box mpc-alert-ok is-anim" style="font-size:var(--text-sm); font-weight:800; display:flex; align-items:center; gap:6px;">
+            <div class="mpc-alert-box mpc-alert-ok scan-result-pop" style="font-size:var(--text-footnote); font-weight:800; display:flex; align-items:center; gap:6px;">
               ${mpcIcon("check-circle", 15)}
               <span>정품 품번 일치! [${escapeHtmlSafe(formatPartNoDisplay(clean))}] (${item.scannedQty}/${q}개 검수 완료)</span>
             </div>
@@ -74,12 +74,12 @@ import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from ".
       // 구형 품번 오수령 감지
       const oldMatchIdx = store.cart.findIndex(c => normalizePn(c.origPartNo) === clean || (store.IMPROVED_RELATIONS_DB[clean] && getCartEntryResolvedInfo(c).cleanPn === normalizePn(store.IMPROVED_RELATIONS_DB[clean].newPartNo)));
       if (oldMatchIdx >= 0) {
-        playBeepSound("warn");
+        playScanFeedback("warn");
         const targetInfo = getCartEntryResolvedInfo(store.cart[oldMatchIdx]);
         if (alertBox) {
           alertBox.style.display = "block";
           alertBox.innerHTML = `
-            <div class="mpc-alert-box mpc-alert-warn is-anim">
+            <div class="mpc-alert-box mpc-alert-warn scan-result-shake">
               <strong style="display:inline-flex; align-items:center; gap:5px;">${mpcIcon("warn", 14)} 구형 품번 수령 감지!</strong><br/>
               스캔된 품번(<strong>${escapeHtmlSafe(formatPartNoDisplay(clean))}</strong>)은 주문 목표 개선품(<strong>${escapeHtmlSafe(targetInfo.dispPn)}</strong>)의 <strong>변경 전 구형 품번</strong>입니다. 카운터에 개선품 재고를 확인해 보세요!
             </div>
@@ -88,11 +88,11 @@ import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from ".
         return;
       }
 
-      playBeepSound("err");
+      playScanFeedback("err");
       if (alertBox) {
         alertBox.style.display = "block";
         alertBox.innerHTML = `
-          <div class="mpc-alert-box mpc-alert-err is-anim">
+          <div class="mpc-alert-box mpc-alert-err scan-result-shake">
             <strong style="display:inline-flex; align-items:center; gap:5px;">${mpcIcon("x-circle", 14)} 목록 불일치 품번 (${escapeHtmlSafe(formatPartNoDisplay(clean))})</strong><br/>
             현재 대리점 제시 목록에 없는 품번입니다.
           </div>
@@ -139,15 +139,13 @@ import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from ".
       if (guide) guide.style.display = "flex";
       dismissStopCameraPrompt();
       renderBarcodeQuickTestList();
-      const modalOpenEl = document.getElementById("barcodeModal");
-      if (modalOpenEl) modalOpenEl.classList.add("open");
+      { const _el = document.getElementById("barcodeModal"); if (_el) _el.classList.add("open"); }
     }
 
     export function closeBarcodeScannerModal() {
       dismissStopCameraPrompt();
       stopRealCameraScan();
-      const modalCloseEl = document.getElementById("barcodeModal");
-      if (modalCloseEl) modalCloseEl.classList.remove("open");
+      { const _el = document.getElementById("barcodeModal"); if (_el) _el.classList.remove("open"); }
     }
 
     export async function startRealCameraScan() {
@@ -275,7 +273,7 @@ import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from ".
 
     export async function handleBarcodePhotoUploadScan(event) {
       const inputEl = event ? event.target : null;
-      const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+      const file = (inputEl && inputEl.files) ? inputEl.files[0] : undefined;
       if (!file) return;
       showToast("라벨 사진에서 바코드를 분석 중입니다...");
       let bmp = null;

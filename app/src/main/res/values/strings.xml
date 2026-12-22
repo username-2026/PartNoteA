@@ -7,6 +7,7 @@
     <string name="no_share_app_toast">공유할 수 있는 앱이 없습니다.</string>
     <string name="no_browser_app_toast">외부 브라우저를 열 수 없습니다.</string>
     <string name="clipboard_label">PartsNote</string>
+    <string name="webview_reloaded_toast">화면을 다시 불러왔어요. 입력 중이던 내용은 다시 입력해 주세요.</string>
 
     <!-- 알림 채널 및 로컬 푸시 텍스트 -->
     <string name="notif_channel_name">정비 · 주행거리 알림</string>

@@ -1,5 +1,5 @@
 ---
-version: "3.1.24"
+version: "3.1.3"
 name: Bento Pulse
 description: 토스·애플 위젯에서 영감을 얻은 벤토 그리드 기반 모바일 디자인 시스템. 크기가 다른 둥근 타일, 큰 숫자 타이포, 일렉트릭 블루 단일 포인트 색으로 내 차 정보·정비 주기·대리점 제시 품번을 한눈에 보여줍니다.
 colors:
@@ -15,7 +15,7 @@ colors:
   tile: "#FFFFFF"
   tile-sub: "#F6F7F9"
   tile-inset: "#EEF1F5"
-  line: "#CFD6E1"
+  line: "#DCE1E9"
   line-strong: "#D3D8E0"
   success-700: "#047857"
   success-50: "#E9F9F1"
@@ -23,11 +23,9 @@ colors:
   warning-50: "#FFF6E5"
   danger-600: "#BE123C"
   danger-50: "#FFEFF2"
-  dark-canvas: "#090B10"
-  dark-tile: "#181B24"
-  dark-tile-sub: "#232734"
-  dark-elevated: "#212531"
-  dark-accent: "#2E6BFF"
+  dark-canvas: "#0B0D12"
+  dark-tile: "#16181F"
+  dark-tile-sub: "#1E212A"
   dark-accent-text: "#8AB0FF"
 typography:
   display-num:
@@ -54,9 +52,19 @@ typography:
     fontSize: 15px
     fontWeight: 600
     lineHeight: 1.45
+  footnote:
+    fontFamily: Pretendard Variable
+    fontSize: 14px
+    fontWeight: 600
+    lineHeight: 1.45
+  caption:
+    fontFamily: Pretendard Variable
+    fontSize: 12px
+    fontWeight: 700
+    lineHeight: 1.3
   eyebrow:
     fontFamily: Pretendard Variable
-    fontSize: 13px
+    fontSize: 12px
     fontWeight: 800
     lineHeight: 1.2
     letterSpacing: -0.01em
@@ -107,12 +115,14 @@ components:
 - 캔버스 `#F2F4F7` 위에 순백 타일 `#FFFFFF`을 올리는 2단 표면 구조.
 - 포인트 색은 `#1E5EFF` 하나. 흰 글자 대비 5.1:1로 버튼·강조 타일에 사용합니다.
 - 상태 색: 정상(블루) · 임박(앰버 `#B45309`) · 초과(레드 `#BE123C`) · 검수 완료(그린 `#047857`).
-- 다크모드는 `#090B10` 캔버스 + `#181B24` 카드 + `#232734` 보조 타일 + `#212531` Elevated 시트 구조. 강조 텍스트는 `#8AB0FF`, 다크 버튼·포인트는 `#2E6BFF`(라이트 `#1E5EFF`)을 사용해 대비와 야간 눈부심을 함께 지킵니다.
+- 다크모드는 `#0B0D12` 캔버스 + `#16181F` 타일. 강조 텍스트는 `#8AB0FF`, 버튼 배경은 라이트와 동일한 `#1E5EFF`을 유지해 대비를 지킵니다.
 
 ## 3. Typography
-- 4단계 시맨틱 글꼴 토큰(`tokens.css` 기준 17px 루트): `--text-xs`(0.765rem·13px 보조 배지/라벨/Footnote), `--text-sm`(14px·소형 버튼 최소), `--text-md`(15px·본문/설명), `--text-base`(17px·입력창/제목/헤더). 모든 `<input>`·`<select>`·`<textarea>`는 17px(`var(--text-base)`) 이상을 유지합니다.
 - 핵심 수치(주행거리·합계 금액·소모율)는 `display-num`(34px · 900 · tnum)으로 크게.
-- 타일 상단에는 eyebrow 라벨(12~13px)로 맥락만 짧게 표시합니다.
+- 타일 상단에는 작은 eyebrow 라벨(12px · 800)로 맥락만 짧게 표시합니다.
+- 본문 이하 글자는 `tokens.css`의 4단계 토큰만 씁니다: `--text-caption` 12px(배지·라벨) · `--text-footnote` 14px(보조 설명·버튼 글자) · `--text-subhead` 15px(목록·카드 본문) · `--text-body` 17px(본문·타일 제목). `rem`이라 글자 크기 설정에 따라 함께 커집니다.
+- 글자를 크게 설정해도 말줄임(…) 대신 줄바꿈·2열 배치로 모든 글자를 보여 줍니다. 한글은 `word-break: keep-all`로 단어 중간에서 끊지 않습니다.
+- 제목 옆에 상태 배지·화살표가 붙는 카드(정비 그룹 머리 등)는 배지를 제목 아래 줄로 내려, 제목과 설명 글이 카드 전체 폭을 쓰게 합니다.
 - VIN·품번은 슬래시 제로(`.mpc-code-num`, `"tnum" 1, "zero" 1`)를 유지합니다.
 
 ## 4. Layout
@@ -124,7 +134,7 @@ components:
 ## 5. Elevation & Depth
 - 타일: 테두리 `#E5E8EE` 1px + `0 1px 2px / 0 6px 18px` 아주 옅은 그림자.
 - 플로팅 하단 탭바·바텀시트·다이얼로그만 진한 그림자를 사용합니다.
-- 120Hz 성능 규칙에 따라 `backdrop-filter` 블러와 무한 반복 애니메이션은 금지하며, 스캔 피드백·위저드 단계 이동·테마 View Transition(`0.36s`) 등 1회성 GPU 전환만 허용합니다.
+- 120Hz 성능 규칙에 따라 `backdrop-filter` 블러는 사용하지 않습니다.
 
 ## 6. Shapes
 - 반경 4단계: `10px`(칩·작은 버튼) · `14px`(버튼·입력) · `20px`(타일) · `28px`(시트·탭바) + `999px`(알약 칩·스위치).
@@ -135,10 +145,11 @@ components:
 - **pass-hero**: 대리점 제시용 블루 강조 타일(흰색 대형 VIN + 흰 버튼).
 - **pn-plate**: 품번 강조 인셋 박스(큰 슬래시 제로 품번 + 복사 버튼).
 - **floating-tab-bar**: 화면 하단에서 떠 있는 둥근 탭바, 활성 탭은 블루 소프트 알약.
+- **선택 칩**(차량·연료·정비 필터·차계부 분류): 선택 상태는 주 버튼과 같은 채움 파랑을 쓰지 않고 연한 파랑 바탕(`#EAF0FF`) + 파란 테두리·글자(`#0F45D9`)로 표시해, 한 색이 한 의미(누르면 실행)만 갖게 합니다.
 
 ## 8. Do's and Don'ts
 - Do: 한 타일에는 하나의 핵심 정보만. 숫자는 크게, 설명은 짧게.
-- Do: 모든 터치 영역 48dp(`48px`) 이상(`::after` 히트 확장 포함), 본문 대비 4.5:1 이상.
-- Do: 차명·금액·버튼·정비 항목명은 말줄임(`...`) 대신 자연스러운 줄바꿈(`word-break: keep-all`)으로 전체 내용을 보여줍니다.
+- Do: 모든 터치 영역 48dp(안드로이드 기준) 이상, 인접 버튼 간격 8px 이상, 본문 대비 4.5:1 이상.
 - Don't: 좌측 컬러 스파인·점선 절취선·실선 표제란 같은 장식 테두리.
 - Don't: 포인트 색 2개 이상 혼용, 무한 반복 애니메이션, 과도한 블러.
+- Do: 움직임은 결과·방향을 알려 줄 때만 한 번 재생(바코드 검수 결과 0.3초 강조 + 결과별 진동, 차량 등록 단계 옆 밀림, 테마 겹침 전환).

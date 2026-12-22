@@ -5,6 +5,7 @@ import { mpcIcon, svgSpriteIcon } from "./icons.js";
 import { renderHistoryCalendarAndList } from "./ledger_calendar.js";
 import { MAINT_CATALOG_ITEMS, MAINT_GROUPED_CATALOG, MAINT_NON_PERIODIC_ITEMS, computeMaintItemEval, ensureCarMaintAndSpecs, getActiveCarObj, getMaintSvgPath, renderMaintIconBadge } from "./maint_catalog.js";
 import { renderMaintDetailScreen } from "./maint_detail.js";
+import { mountAppModalsShell } from "./modals_shell.js";
 import { store } from "./store.js";
 import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, persistAllStateToStorage } from "./utils_common.js";
 
@@ -171,28 +172,57 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       return null;
     }
 
+    const HOME_CAR_REQUIRED_BANNER_HTML =
+      '<div class="home-car-required-banner" role="status">' +
+      '<span class="home-car-required-text">차량을 먼저 등록해 주세요. 등록 후 주행거리 저장과 단축 버튼이 적용돼요.</span>' +
+      '<button type="button" class="home-car-required-cta" data-action="openFullPage" data-screen="addcar">차량 등록 ›</button>' +
+      '</div>';
+
     function buildHomeCarRequiredBannerHtml() {
-      return `
-        <div class="home-car-required-banner" data-car-required-banner="1" role="status">
-          <span>차량을 먼저 등록해 주세요. 등록 후 주행거리 저장과 단축 버튼이 적용돼요.</span>
-          <button type="button" class="btn-mp-soft-blue" style="padding:6px 10px; min-height:32px; font-size:var(--text-xs); font-weight:800; flex-shrink:0;" data-action="openFullPage" data-screen="addcar">차량 등록 ›</button>
-        </div>
-      `;
+      return HOME_CAR_REQUIRED_BANNER_HTML;
+    }
+
+    function syncQuickKmChipsState(isUnreg) {
+      if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
+      document.querySelectorAll(".km-quick-chips .km-chip-btn").forEach(btn => {
+        if (btn.classList) btn.classList.toggle("is-unreg-chip", Boolean(isUnreg));
+        if (typeof btn.setAttribute === "function") {
+          btn.setAttribute("aria-disabled", isUnreg ? "true" : "false");
+        }
+      });
+    }
+
+    function syncMaintKmLabelImmediately(kmVal) {
+      const maintKmLabel = document.getElementById("maintCurrentKmLabel");
+      if (maintKmLabel) maintKmLabel.textContent = Number(kmVal || 0).toLocaleString() + " km";
+    }
+
+    function blurActiveHomeInput(ids) {
+      if (typeof document !== "undefined") {
+        const active = document.activeElement;
+        if (active && (!ids || ids.includes(active.id)) && typeof active.blur === "function") {
+          active.blur();
+        }
+      }
+      try {
+        if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.hideSoftKeyboard === "function") {
+          window.AndroidBridge.hideSoftKeyboard();
+        }
+      } catch (_e) {}
     }
 
     export function renderHomeKmDeltaBadge() {
       const wrap = document.getElementById("homeKmDeltaBadgeWrap");
-      const inp = document.getElementById("homeCurrentKmInput");
+      if (!wrap) return;
       const car = getActiveCarObj();
       if (!car) {
-        if (inp) store.pendingUnregisteredKm = String(inp.value || "").replace(/[^0-9]/g, "");
-        if (!wrap) return;
-        if (typeof wrap.querySelector !== "function" || !wrap.querySelector('[data-car-required-banner="1"]')) {
-          wrap.innerHTML = buildHomeCarRequiredBannerHtml();
+        const bannerHtml = buildHomeCarRequiredBannerHtml();
+        if (wrap.innerHTML.trim() !== bannerHtml) {
+          wrap.innerHTML = bannerHtml;
         }
         return;
       }
-      if (!wrap) return;
+      const inp = document.getElementById("homeCurrentKmInput");
       const rawVal = inp && inp.value !== "" ? parseInt(inp.value, 10) : Number(car.currentKm || 0);
       const info = computeKmMonthDelta(car, rawVal);
       if (!info) {
@@ -216,57 +246,35 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       wrap.innerHTML = `
         <div class="mpc-km-delta-row">
           <span class="mpc-km-delta-pill ${cls}" style="display:inline-flex; align-items:center; gap:4px;">${iconSvg}<span>${escapeHtmlSafe(text)}</span></span>
-          <span style="font-size:var(--text-xs); color:var(--text-muted); font-variant-numeric:tabular-nums;">기준 ${info.baseKm.toLocaleString()} km</span>
+          <span style="font-size:var(--text-footnote); color:var(--text-muted); font-variant-numeric:tabular-nums;">기준 ${info.baseKm.toLocaleString()} km</span>
         </div>
       `;
     }
 
-    function syncMaintKmLabelImmediately(kmVal) {
-      const maintKmLabel = document.getElementById("maintCurrentKmLabel");
-      if (maintKmLabel) maintKmLabel.textContent = Number(kmVal || 0).toLocaleString() + " km";
-    }
-
-    function blurActiveHomeInput(ids) {
-      if (typeof document !== "undefined") {
-        const active = document.activeElement;
-        if (active && (!ids || ids.includes(active.id)) && typeof active.blur === "function") {
-          active.blur();
-        }
-      }
-      try {
-        if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.hideSoftKeyboard === "function") {
-          window.AndroidBridge.hideSoftKeyboard();
-        }
-      } catch (_e) {}
-    }
-
-    function clearHomeTireNotice() {
-      const wrap = document.getElementById("homeTireNoticeWrap");
-      if (wrap) wrap.innerHTML = "";
-    }
+    const NO_CAR_TOAST = "먼저 차량을 등록해 주세요";
 
     export function saveHomeKmValue() {
       const car = getActiveCarObj();
       const inp = document.getElementById("homeCurrentKmInput");
+      const rawStr = inp ? String(inp.value || "").trim() : "";
+      const rawVal = rawStr ? parseInt(rawStr, 10) : NaN;
       if (!car) {
-        if (inp) store.pendingUnregisteredKm = String(inp.value || "").replace(/[^0-9]/g, "");
+        store.pendingHomeKm = (!isNaN(rawVal) && rawVal > 0) ? clampKmValue(rawVal) : 0;
         blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
         renderHomeKmDeltaBadge();
-        showToast("먼저 차량을 등록해 주세요");
+        showToast(NO_CAR_TOAST);
         return false;
       }
-      const rawStr = inp ? String(inp.value || "").trim() : "";
-      if (!rawStr || !/^\d+$/.test(rawStr)) {
+      if (!rawStr || !/^\d+$/.test(rawStr) || isNaN(rawVal) || rawVal < 0) {
         showToast("올바른 주행거리(km)를 입력해 주세요");
         return false;
       }
-      const rawVal = parseInt(rawStr, 10);
       const val = clampKmValue(rawVal);
       if (inp && rawVal > MAX_KM_VALUE) inp.value = val;
       const deltaBeforeSave = computeKmMonthDelta(car, val);
       recordMonthlyKmSnapshot(car, val);
       car.currentKm = val;
-      store.pendingUnregisteredKm = "";
+      store.pendingHomeKm = 0;
       persistAllStateToStorage();
       updateAllViews();
       syncMaintKmLabelImmediately(val);
@@ -284,7 +292,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       if (!car) {
         blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
         renderHomeKmDeltaBadge();
-        showToast("먼저 차량을 등록해 주세요");
+        showToast(NO_CAR_TOAST);
         return false;
       }
       ensureCarMaintAndSpecs(car);
@@ -293,7 +301,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       recordMonthlyKmSnapshot(car, nextKm);
       car.currentKm = nextKm;
       const inp = document.getElementById("homeCurrentKmInput");
-      if (inp) inp.value = car.currentKm;
+      if (inp) inp.value = String(car.currentKm);
       persistAllStateToStorage();
       updateAllViews();
       syncMaintKmLabelImmediately(car.currentKm);
@@ -309,15 +317,13 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       const car = getActiveCarObj();
       if (!car) {
         blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
-        clearHomeTireNotice();
-        showToast("먼저 차량을 등록해 주세요");
+        showToast(NO_CAR_TOAST);
         return false;
       }
       const sizeInp = document.getElementById("homeTireSizeInput");
       const psiInp = document.getElementById("homeTirePsiInput");
       if (sizeInp) car.tireSize = sizeInp.value.trim();
       if (psiInp) car.tirePsi = psiInp.value.trim();
-      clearHomeTireNotice();
       persistAllStateToStorage();
       updateAllViews();
       blurActiveHomeInput(["homeTireSizeInput", "homeTirePsiInput"]);
@@ -326,32 +332,21 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       return true;
     }
 
-    function syncQuickKmChipsState(hasCar) {
-      if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
-      const chips = document.querySelectorAll(".km-quick-chips .km-chip-btn");
-      if (chips && typeof chips.forEach === "function") {
-        chips.forEach(btn => {
-          if (btn.classList) btn.classList.toggle("is-unreg-chip", !hasCar);
-          if (typeof btn.setAttribute === "function") btn.setAttribute("aria-disabled", hasCar ? "false" : "true");
-        });
-      }
-    }
-
     export function renderHomeSpecsAndKm() {
       const car = getActiveCarObj();
-      syncQuickKmChipsState(Boolean(car));
+      syncQuickKmChipsState(!car);
       if (!car) {
         const kmInp = document.getElementById("homeCurrentKmInput");
         const tireInp = document.getElementById("homeTireSizeInput");
         const psiInp = document.getElementById("homeTirePsiInput");
-        if (kmInp) kmInp.value = store.pendingUnregisteredKm ? String(store.pendingUnregisteredKm) : "";
+        if (kmInp) kmInp.value = store.pendingHomeKm > 0 ? String(store.pendingHomeKm) : "";
         renderHomeKmDeltaBadge();
         if (tireInp) tireInp.value = "";
         if (psiInp) psiInp.value = "";
         const grid = document.getElementById("homeSpecsGridBox");
         if (grid) {
           grid.innerHTML = `
-            <div style="grid-column:1 / -1; text-align:center; padding:16px 10px; border-radius:var(--radius-md); background:var(--mpc-tile-bg); border:1px dashed var(--border-strong); font-size:var(--text-sm); color:var(--mp-grey-500); line-height:1.5;">
+            <div style="grid-column:1 / -1; text-align:center; padding:16px 10px; border-radius:var(--radius-md); background:var(--mpc-tile-bg); border:1px dashed var(--border-strong); font-size:var(--text-footnote); color:var(--mp-grey-500); line-height:1.5;">
               차량을 등록하면 내 차의 주행거리, 타이어 규격·공기압, 엔진·오일 제원을 기록하고 관리할 수 있어요.
             </div>
           `;
@@ -359,10 +354,9 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
         return;
       }
       ensureCarMaintAndSpecs(car);
-      clearHomeTireNotice();
 
       const kmInp = document.getElementById("homeCurrentKmInput");
-      if (kmInp) kmInp.value = car.currentKm;
+      if (kmInp) kmInp.value = String(car.currentKm);
       renderHomeKmDeltaBadge();
       const tireInp = document.getElementById("homeTireSizeInput");
       if (tireInp) tireInp.value = car.tireSize;
@@ -538,7 +532,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
 
           <div class="mpc-exp-total-row">
             <span class="mpc-exp-total-val">${ex.total.toLocaleString()}원</span>
-            <span style="font-size:var(--text-xs); font-weight:700; color:var(--mp-grey-500);">${periodLabel} 합계</span>
+            <span style="font-size:var(--text-footnote); font-weight:700; color:var(--mp-grey-500);">${periodLabel} 합계</span>
           </div>
 
           <div class="mpc-exp-stack-bar">
@@ -567,12 +561,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
 
     export function formatMaintAlertMetricText(evalItem) {
       if (!evalItem) return "";
-      const intervalKm = Math.max(1000, Number(evalItem.intervalKm) || 10000);
-      const kmRatio = (Number(evalItem.drivenKm) || 0) / intervalKm;
-      const dateRatio = typeof evalItem.dateRatio === "number"
-        ? evalItem.dateRatio
-        : (Number(evalItem.elapsedDays) || 0) / Math.max(1, Number(evalItem.totalDays) || 365);
-      const byDate = dateRatio >= kmRatio;
+      const byDate = Boolean(evalItem.byDate);
       const isOverdue = Number(evalItem.rawPct || 0) >= 100;
       if (byDate) {
         const days = isOverdue
@@ -631,27 +620,28 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
         return;
       }
       if (alerts.length === 0) {
-        const managedNum = Number(totalManagedCount || 0);
-        const neededNum = Number(totalNeededCount || 0);
-        const isUnrecorded = managedNum === 0;
-        const badgeCls = isUnrecorded ? "info" : "good";
-        const iconName = isUnrecorded ? "info" : "check";
-        const titleText = isUnrecorded
-          ? `정비 기록을 등록해 주세요 (${escapeHtmlSafe(activeFuel)})`
-          : `모든 정비 주기 항목 양호 (${escapeHtmlSafe(activeFuel)})`;
-        const subText = isUnrecorded
-          ? `기록 필요 ${neededNum}건 · 최근 교체 이력을 입력해 보세요`
-          : `관리 중 ${managedNum}건 · 교체 임박 품목 없음`;
+        const fuelText = escapeHtmlSafe(activeFuel);
+        let badgeHtml = `<div class="home-maint-icon-badge good">${svgSpriteIcon("check", 18)}</div>`;
+        let titleText = `모든 정비 주기 항목 양호 (${fuelText})`;
+        let subText = `관리 중 ${totalManagedCount}건 · 교체 임박 품목 없음`;
+        if (totalManagedCount === 0) {
+          badgeHtml = `<div class="home-maint-icon-badge neutral">${mpcIcon("clipboard-list", 18)}</div>`;
+          titleText = "정비 기록을 등록해 주세요";
+          subText = `${fuelText} · 기록 필요 ${totalNeededCount}건`;
+        } else if (totalNeededCount > 0) {
+          titleText = `관리 중 ${totalManagedCount}건 모두 양호 (${fuelText})`;
+          subText = `기록 필요 ${totalNeededCount}건 · 교체 임박 품목 없음`;
+        }
         homeAlertBox.innerHTML = `
           <div class="home-maint-unified-card" data-action="switchTab" data-tab="maint">
             <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
-              <div class="home-maint-icon-badge ${badgeCls}">${svgSpriteIcon(iconName, 18)}</div>
+              ${badgeHtml}
               <div style="min-width:0;">
-                <div style="font-size:var(--text-md); font-weight:800; color:var(--mp-grey-900);">${titleText}</div>
-                <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:1px;">${subText}</div>
+                <div style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-900);">${titleText}</div>
+                <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:1px;">${subText}</div>
               </div>
             </div>
-            <span style="font-size:var(--text-xs); font-weight:800; color:var(--mp-blue); white-space:nowrap; flex-shrink:0;">정비 탭 ›</span>
+            <span style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-blue); white-space:nowrap; flex-shrink:0;">정비 탭 ›</span>
           </div>
         `;
         return;
@@ -663,15 +653,15 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
             ${renderMaintIconBadge(topItem.def.key, "md", false)}
             <div style="min-width:0;">
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <span style="font-size:var(--text-md); font-weight:800; color:var(--mp-grey-900);">${escapeHtmlSafe(topItem.def.name)}</span>
-                <span class="maint-pct-pill ${topItem.tone}" style="font-size:var(--text-xs);">${topItem.rawPct}%</span>
+                <span style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-900);">${escapeHtmlSafe(topItem.def.name)}</span>
+                <span class="maint-pct-pill ${topItem.tone}" style="font-size:var(--text-caption);">${topItem.rawPct}%</span>
               </div>
-              <div style="font-size:var(--text-xs); color:var(--mp-grey-500); margin-top:2px;">
+              <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); margin-top:2px;">
                 ${topItem.elapsedLabel} / ${topItem.cycleLabel}${alerts.length > 1 ? ` · 외 ${alerts.length - 1}건` : ''}
               </div>
             </div>
           </div>
-          <span style="font-size:var(--text-xs); font-weight:800; color:var(--accent-primary-dark); white-space:nowrap; flex-shrink:0;">확인 ›</span>
+          <span style="font-size:var(--text-footnote); font-weight:800; color:var(--accent-primary-dark); white-space:nowrap; flex-shrink:0;">확인 ›</span>
         </div>
       `;
     }
@@ -698,7 +688,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       const isExpanded = Boolean(store.expandedMaintGroupMap[group.groupKey]);
       const previewNames = evals.map(e => e.def.name).join(" · ");
       const headerStatusHtml = worst
-        ? `<span class="maint-next-tag ${worst.tone}" style="font-size:var(--text-xs);">${escapeHtmlSafe(worst.nextDueLabel)}</span><span class="maint-pct-pill ${worst.tone}">${worst.rawPct}%</span>`
+        ? `<span class="maint-next-tag ${worst.tone}" style="font-size:var(--text-caption);">${escapeHtmlSafe(worst.nextDueLabel)}</span><span class="maint-pct-pill ${worst.tone}">${worst.rawPct}%</span>`
         : `<span class="maint-need-record-btn" style="pointer-events:none;">기록필요</span>`;
       const headerBarHtml = worst
         ? `<div class="maint-slim-track" style="margin:10px 0 0;"><div class="maint-slim-fill ${worst.tone}" style="width:${worst.barWidth}%;"></div></div>`
@@ -708,17 +698,17 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
         if (!ev.recorded) {
           return `
             <div class="maint-subitem-row" style="cursor:pointer;" data-action="openMaintDetailScreen" data-key="${escapeHtmlSafe(ev.def.key)}" data-np="0">
-              <div class="maint-subitem-flex">
-                <div class="maint-subitem-left">
+              <div class="maint-subitem-line">
+                <div class="maint-subitem-main">
                   ${renderMaintIconBadge(ev.def.key, "sm", false)}
-                  <div style="min-width:0; flex:1;">
-                    <div class="maint-item-name" style="font-size:var(--text-md);">${escapeHtmlSafe(ev.def.name)}</div>
-                    <div style="font-size:var(--text-xs); color:var(--text-muted); margin-top:1px;">${ev.def.defaultMonths}개월 · ${ev.def.defaultKm.toLocaleString()}km마다</div>
+                  <div style="min-width:0;">
+                    <div class="maint-item-name" style="font-size:var(--text-subhead);">${escapeHtmlSafe(ev.def.name)}</div>
+                    <div class="maint-item-sub" style="font-size:var(--text-footnote); color:var(--text-muted); margin-top:1px;">${ev.def.defaultMonths}개월 · ${ev.def.defaultKm.toLocaleString()}km마다</div>
                   </div>
                 </div>
                 <div class="maint-subitem-actions">
                   <button type="button" class="maint-need-record-btn" data-action="openMaintEditModal" data-key="${escapeHtmlSafe(ev.def.key)}">기록필요</button>
-                  <button type="button" class="btn-mp-light" style="padding:6px 9px; min-height:36px; font-size:var(--text-sm); color:var(--text-muted);" data-action="toggleHideMaintItem" data-key="${escapeHtmlSafe(ev.def.key)}">숨김</button>
+                  <button type="button" class="btn-mp-light" style="padding:6px 9px; min-height:36px; font-size:var(--text-footnote); color:var(--text-muted);" data-action="toggleHideMaintItem" data-key="${escapeHtmlSafe(ev.def.key)}">숨김</button>
                 </div>
               </div>
             </div>
@@ -729,11 +719,11 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
             <div class="maint-row-top" style="margin-bottom:6px;">
               <div style="display:flex; align-items:center; gap:8px;" class="maint-row-left">
                 ${renderMaintIconBadge(ev.def.key, "sm", false)}
-                <span class="maint-item-name" style="font-size:var(--text-md);">${escapeHtmlSafe(ev.def.name)}</span>
+                <span class="maint-item-name" style="font-size:var(--text-footnote);">${escapeHtmlSafe(ev.def.name)}</span>
               </div>
               <div class="maint-row-right">
-                <span class="maint-next-tag ${ev.tone}" style="font-size:var(--text-xs);">${escapeHtmlSafe(ev.nextDueLabel)}</span>
-                <span class="maint-pct-pill ${ev.tone}" style="font-size:var(--text-xs);">${ev.rawPct}%</span>
+                <span class="maint-next-tag ${ev.tone}" style="font-size:var(--text-caption);">${escapeHtmlSafe(ev.nextDueLabel)}</span>
+                <span class="maint-pct-pill ${ev.tone}" style="font-size:var(--text-caption);">${ev.rawPct}%</span>
               </div>
             </div>
             <div class="maint-slim-track" style="margin-bottom:5px;">
@@ -744,9 +734,9 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
               <span class="maint-meta-cycle">최근 ${escapeHtmlSafe(ev.rec.lastDate || "-")} · 주기 ${escapeHtmlSafe(ev.cycleLabel)}</span>
             </div>
             <div style="display:flex; justify-content:flex-end; gap:8px;">
-              <button type="button" class="btn-mp-blue" style="padding:7px 11px; min-height:36px; font-size:var(--text-sm);" data-action="quickMarkMaintDoneToday" data-key="${escapeHtmlSafe(ev.def.key)}">오늘 완료</button>
-              <button type="button" class="btn-mp-light" style="padding:7px 11px; min-height:36px; font-size:var(--text-sm);" data-action="openMaintEditModal" data-key="${escapeHtmlSafe(ev.def.key)}">주기·수정</button>
-              <button type="button" class="btn-mp-light" style="padding:7px 10px; min-height:36px; font-size:var(--text-sm); color:var(--text-muted);" data-action="toggleHideMaintItem" data-key="${escapeHtmlSafe(ev.def.key)}">숨김</button>
+              <button type="button" class="btn-mp-blue" style="padding:7px 11px; min-height:36px; font-size:var(--text-footnote);" data-action="quickMarkMaintDoneToday" data-key="${escapeHtmlSafe(ev.def.key)}">오늘 완료</button>
+              <button type="button" class="btn-mp-light" style="padding:7px 11px; min-height:36px; font-size:var(--text-footnote);" data-action="openMaintEditModal" data-key="${escapeHtmlSafe(ev.def.key)}">주기·수정</button>
+              <button type="button" class="btn-mp-light" style="padding:7px 10px; min-height:36px; font-size:var(--text-footnote); color:var(--text-muted);" data-action="toggleHideMaintItem" data-key="${escapeHtmlSafe(ev.def.key)}">숨김</button>
             </div>
           </div>
         `;
@@ -756,24 +746,18 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       return `
         <div class="maint-acc-card tone-${spineTone} ${isExpanded ? 'expanded' : ''}" id="maintAcc_${escapeHtmlSafe(group.groupKey)}">
           <div class="maint-acc-header" data-action="toggleMaintGroupAccordion" data-group="${escapeHtmlSafe(group.groupKey)}">
-            <div class="maint-acc-head-stack">
-              <div class="maint-acc-head-row1">
-                <div class="maint-acc-head-title-wrap">
-                  ${renderMaintIconBadge(group.groupKey, "sm", false)}
-                  <span class="maint-acc-title-text">${escapeHtmlSafe(group.title)}</span>
-                </div>
-                <span class="maint-acc-chevron">
-                  ${svgSpriteIcon("chev-down", 15, 2.5)}
-                </span>
-              </div>
-              <div class="maint-acc-head-row2">
-                <span class="maint-acc-head-meta">관리 ${recordedCount}/${evals.length}</span>
-                <div class="maint-acc-head-status">${headerStatusHtml}</div>
-              </div>
-              <div class="maint-acc-head-row3">
-                ${escapeHtmlSafe(previewNames)}
-              </div>
+            <div class="maint-acc-head-top">
+              ${renderMaintIconBadge(group.groupKey, "sm", false)}
+              <span class="maint-acc-title-text">${escapeHtmlSafe(group.title)}</span>
+              <span class="maint-acc-chevron">
+                ${svgSpriteIcon("chev-down", 15, 2.5)}
+              </span>
             </div>
+            <div class="maint-acc-head-row">
+              <span class="maint-acc-head-meta">관리 ${recordedCount}/${evals.length}</span>
+              <span class="maint-acc-head-status">${headerStatusHtml}</span>
+            </div>
+            <div class="maint-acc-head-desc">${escapeHtmlSafe(previewNames)}</div>
             ${headerBarHtml}
           </div>
           <div class="maint-acc-collapse">
@@ -792,26 +776,18 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       return `
         <div class="maint-acc-card tone-empty ${otherExp ? 'expanded' : ''}" id="maintAcc_GRP_NON_PERIODIC">
           <div class="maint-acc-header" data-action="toggleMaintGroupAccordion" data-group="GRP_NON_PERIODIC">
-            <div class="maint-acc-head-stack">
-              <div class="maint-acc-head-row1">
-                <div class="maint-acc-head-title-wrap">
-                  ${renderMaintIconBadge("GRP_NON_PERIODIC", "sm", false)}
-                  <span class="maint-acc-title-text">교체 주기가 없는 항목 · 기타 정비</span>
-                </div>
-                <span class="maint-acc-chevron">
-                  ${svgSpriteIcon("chev-down", 15, 2.5)}
-                </span>
-              </div>
-              <div class="maint-acc-head-row2">
-                <span class="maint-acc-head-meta">주기가 없는 정비</span>
-                <div class="maint-acc-head-status">
-                  <span class="maint-count-pill">총 ${totalOtherCount}회</span>
-                </div>
-              </div>
-              <div class="maint-acc-head-row3">
-                세차 · 광택/코팅 · 타이어 펑크 · 보증/외장/사고/일반수리
-              </div>
+            <div class="maint-acc-head-top">
+              ${renderMaintIconBadge("GRP_NON_PERIODIC", "sm", false)}
+              <span class="maint-acc-title-text">교체 주기가 없는 항목 · 기타 정비</span>
+              <span class="maint-acc-chevron">
+                ${svgSpriteIcon("chev-down", 15, 2.5)}
+              </span>
             </div>
+            <div class="maint-acc-head-row">
+              <span class="maint-acc-head-meta">항목 ${MAINT_NON_PERIODIC_ITEMS.length}종</span>
+              <span class="maint-acc-head-status"><span class="maint-count-pill">총 ${totalOtherCount}회</span></span>
+            </div>
+            <div class="maint-acc-head-desc">세차 · 광택/코팅 · 타이어 펑크 · 보증/외장/사고/일반수리</div>
           </div>
           <div class="maint-acc-collapse">
             <div class="maint-acc-inner">
@@ -821,19 +797,19 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
                   const lastLog = logs[0];
                   return `
                     <div class="maint-subitem-row" style="cursor:pointer;" data-action="openMaintDetailScreen" data-key="${escapeHtmlSafe(np.key)}" data-np="1">
-                      <div class="maint-subitem-flex">
-                        <div class="maint-subitem-left">
+                      <div class="maint-subitem-line">
+                        <div class="maint-subitem-main">
                           ${renderMaintIconBadge(np.key, "sm", false)}
-                          <div style="min-width:0; flex:1;">
-                            <div class="maint-item-name" style="font-size:var(--text-md);">${escapeHtmlSafe(np.name)}</div>
-                            <div style="font-size:var(--text-xs); color:var(--text-muted); margin-top:1px;">
+                          <div style="min-width:0;">
+                            <div class="maint-item-name" style="font-size:var(--text-subhead);">${escapeHtmlSafe(np.name)}</div>
+                            <div class="maint-item-sub" style="font-size:var(--text-footnote); color:var(--text-muted); margin-top:1px;">
                               ${lastLog ? `최근 ${escapeHtmlSafe(lastLog.date)} (${Number(lastLog.km || 0).toLocaleString()}km)` : "아직 기록 없음"}
                             </div>
                           </div>
                         </div>
                         <div class="maint-subitem-actions">
                           <span class="maint-count-pill">${logs.length}회</span>
-                          <button type="button" class="btn-mp-blue" style="padding:7px 11px; min-height:36px; font-size:var(--text-sm);" data-action="openMaintLogAddModal" data-key="${escapeHtmlSafe(np.key)}" data-np="1">+ 기록</button>
+                          <button type="button" class="btn-mp-blue" style="padding:7px 11px; min-height:36px; font-size:var(--text-footnote);" data-action="openMaintLogAddModal" data-key="${escapeHtmlSafe(np.key)}" data-np="1">+ 기록</button>
                         </div>
                       </div>
                     </div>
@@ -855,7 +831,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
               <div class="maint-section-title">숨겨진 정비 항목 (${hiddenItems.length})</div>
             </div>
             ${hiddenItems.length === 0 ? `
-              <div style="text-align:center; padding:18px 8px 20px; font-size:var(--text-sm); color:var(--mp-grey-500);">숨긴 항목이 없습니다.</div>
+              <div style="text-align:center; padding:18px 8px 20px; font-size:var(--text-footnote); color:var(--mp-grey-500);">숨긴 항목이 없습니다.</div>
             ` : hiddenItems.map(def => `
               <div class="maint-list-row" style="padding:11px 0;">
                 <div class="maint-row-top" style="margin-bottom:0;">
@@ -874,36 +850,28 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       return `
         <div class="maint-acc-card tone-empty ${hiddenExp ? 'expanded' : ''}" id="maintAcc_GRP_HIDDEN_BOTTOM">
           <div class="maint-acc-header" data-action="toggleMaintGroupAccordion" data-group="GRP_HIDDEN_BOTTOM">
-            <div class="maint-acc-head-stack">
-              <div class="maint-acc-head-row1">
-                <div class="maint-acc-head-title-wrap">
-                  ${renderMaintIconBadge("GRP_NON_PERIODIC", "sm", false)}
-                  <span class="maint-acc-title-text">숨겨진 정비 항목</span>
-                </div>
-                <span class="maint-acc-chevron">
-                  ${svgSpriteIcon("chev-down", 15, 2.5)}
-                </span>
-              </div>
-              <div class="maint-acc-head-row2">
-                <span class="maint-acc-head-meta">숨김 항목 목록</span>
-                <div class="maint-acc-head-status">
-                  <span class="maint-count-pill">${hiddenItems.length}건</span>
-                </div>
-              </div>
-              <div class="maint-acc-head-row3">
-                숨겨둔 소모품을 펼쳐서 언제든 다시 표시할 수 있어요
-              </div>
+            <div class="maint-acc-head-top">
+              ${renderMaintIconBadge("GRP_NON_PERIODIC", "sm", false)}
+              <span class="maint-acc-title-text">숨겨진 정비 항목</span>
+              <span class="maint-acc-chevron">
+                ${svgSpriteIcon("chev-down", 15, 2.5)}
+              </span>
             </div>
+            <div class="maint-acc-head-row">
+              <span class="maint-acc-head-meta">숨긴 항목</span>
+              <span class="maint-acc-head-status"><span class="maint-count-pill">${hiddenItems.length}건</span></span>
+            </div>
+            <div class="maint-acc-head-desc">숨겨둔 소모품을 펼쳐서 언제든 다시 표시할 수 있어요</div>
           </div>
           <div class="maint-acc-collapse">
             <div class="maint-acc-inner">
               <div class="maint-subitems-wrap">
                 ${hiddenItems.map(def => `
                   <div class="maint-subitem-row">
-                    <div class="maint-subitem-flex">
-                      <div class="maint-subitem-left">
+                    <div class="maint-subitem-line">
+                      <div class="maint-subitem-main">
                         ${renderMaintIconBadge(def.key, "sm", false)}
-                        <span class="maint-item-name" style="font-size:var(--text-md);">${escapeHtmlSafe(def.name)}</span>
+                        <span class="maint-item-name" style="font-size:var(--text-footnote);">${escapeHtmlSafe(def.name)}</span>
                       </div>
                       <div class="maint-subitem-actions">
                         <button type="button" class="maint-need-record-btn" data-action="toggleHideMaintItem" data-key="${escapeHtmlSafe(def.key)}">다시 표시</button>
@@ -933,9 +901,8 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
         .filter(g => g.fuels.includes(activeFuel))
         .flatMap(g => g.items.filter(it => it.fuels.includes(activeFuel) && !hiddenSet.has(it.key)).map(it => computeMaintItemEval(car, it)));
       const totalManaged = allVisibleEvals.filter(e => e.recorded);
-      const totalNeededCount = Math.max(0, allVisibleEvals.length - totalManaged.length);
       const alerts = totalManaged.filter(x => x.tone === "urgent" || x.tone === "soon").sort((a, b) => b.effectiveRatio - a.effectiveRatio);
-      renderHomeMaintAlertBanner(car, alerts, activeFuel, totalManaged.length, totalNeededCount);
+      renderHomeMaintAlertBanner(car, alerts, activeFuel, totalManaged.length, allVisibleEvals.length - totalManaged.length);
       syncMaintAlertsToAndroidNative(car, alerts);
     }
 
@@ -961,7 +928,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
                 </div>
               </div>
               <div style="font-size:1.02rem; font-weight:900; color:var(--mp-grey-900); margin-bottom:6px;">아직 등록된 차량이 없어요</div>
-              <div style="font-size:var(--text-sm); color:var(--mp-grey-500); line-height:1.55; margin-bottom:18px;">
+              <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); line-height:1.55; margin-bottom:18px;">
                 내 차량을 등록하면 연료 타입에 맞는 25종 소모품 주기와<br/>세차·정비 타임라인을 바로 기록하고 관리할 수 있어요.
               </div>
               <button type="button" class="mpc-cta-btn" data-action="openFullPage" data-screen="addcar">+ 내 차량 등록하기</button>
@@ -1027,7 +994,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       const accCards = [];
       if (store.maintFilterMode === "ALL" || store.maintFilterMode === "MANAGED" || store.maintFilterMode === "NEEDED") {
         if (groupBundles.length === 0) {
-          outHtml += `<div class="maint-section-block" style="text-align:center; padding:24px 14px; font-size:var(--text-sm); color:var(--mp-grey-500);">해당 조건에 맞는 정비 항목이 없습니다.</div>`;
+          outHtml += `<div class="maint-section-block" style="text-align:center; padding:24px 14px; font-size:var(--text-footnote); color:var(--mp-grey-500);">해당 조건에 맞는 정비 항목이 없습니다.</div>`;
         } else {
           groupBundles.forEach(b => accCards.push(renderMaintPeriodicGroupHtml(b)));
         }
@@ -1075,6 +1042,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
         intervalMonths: def.defaultMonths
       };
 
+      if (!document.getElementById("maintEditModal")) mountAppModalsShell();
       document.getElementById("maintEditKeyInput").value = maintKey;
       document.getElementById("maintEditModalTitle").textContent = def.name;
       const latestLog = (rec && Array.isArray(rec.logs) && rec.logs.length > 0) ? rec.logs[0] : null;
@@ -1088,7 +1056,12 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       if (plEl) plEl.value = latestLog && latestLog.place && latestLog.place !== "직접 입력 기록" ? latestLog.place : "";
       if (coEl) coEl.value = latestLog && Number(latestLog.cost) > 0 ? latestLog.cost : "";
       if (mmEl) mmEl.value = latestLog && latestLog.memo ? latestLog.memo : "";
-      document.getElementById("maintEditModal").classList.add("open");
+      const editModal = document.getElementById("maintEditModal");
+      if (editModal) {
+        const sb = typeof editModal.querySelector === "function" ? editModal.querySelector(".sheet-scroll-body") : null;
+        if (sb) sb.scrollTop = 0;
+        editModal.classList.add("open");
+      }
     }
 
     export function closeMaintEditModal() {
@@ -1113,12 +1086,9 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
 
       const newLastKm = clampKmValue(document.getElementById("maintEditLastKm").value);
       const newLastDate = document.getElementById("maintEditLastDate").value || getLocalTodayIso();
-      const placeInp = document.getElementById("maintEditPlaceInput");
-      const costInp = document.getElementById("maintEditCostInput");
-      const memoInp = document.getElementById("maintEditMemoInput");
-      const newPlace = (placeInp ? placeInp.value : "").trim() || "정비 기록";
-      const newCost = clampCostValue(costInp ? costInp.value : "0");
-      const newMemo = (memoInp ? memoInp.value : "").trim();
+      const newPlace = (document.getElementById("maintEditPlaceInput") ? document.getElementById("maintEditPlaceInput").value : "").trim() || "정비 기록";
+      const newCost = clampCostValue((document.getElementById("maintEditCostInput") ? document.getElementById("maintEditCostInput").value : ""));
+      const newMemo = (document.getElementById("maintEditMemoInput") ? document.getElementById("maintEditMemoInput").value : "").trim();
 
       const prevLogs = (car.maintRecords[key] && Array.isArray(car.maintRecords[key].logs))
         ? [...car.maintRecords[key].logs]
@@ -1148,7 +1118,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       car.maintRecords[key] = {
         recorded: true,
         logs: prevLogs,
-        lastKm: (latest && Number.isFinite(Number(latest.km))) ? Number(latest.km) : newLastKm,
+        lastKm: latest && Number.isFinite(Number(latest.km)) ? Number(latest.km) : newLastKm,
         lastDate: (latest && latest.date) ? latest.date : newLastDate,
         intervalKm: Math.max(1000, parseInt(document.getElementById("maintEditIntervalKm").value || String(def.defaultKm), 10) || def.defaultKm),
         intervalMonths: Math.max(1, parseInt(document.getElementById("maintEditIntervalMonths").value || String(def.defaultMonths), 10) || def.defaultMonths)

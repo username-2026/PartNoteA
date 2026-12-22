@@ -2,8 +2,9 @@
 import { updateAllViews } from "./view_sync.js";
 import { getLocalTodayIso, showToast } from "./core_store.js";
 import { renderHistoryCalendarAndList } from "./ledger_calendar.js";
-import { MAINT_CATALOG_ITEMS, MAINT_NON_PERIODIC_ITEMS, computeMaintItemEval, diffCalendarYmd, ensureCarMaintAndSpecs, formatCalendarYmdSpanKo, formatElapsedPeriodKo, getActiveCarObj, renderMaintIconBadge, shiftCalendarDays } from "./maint_catalog.js";
+import { MAINT_CATALOG_ITEMS, MAINT_NON_PERIODIC_ITEMS, computeMaintItemEval, ensureCarMaintAndSpecs, formatElapsedPeriodKo, formatPeriodKo, getActiveCarObj, renderMaintIconBadge } from "./maint_catalog.js";
 import { openMaintEditModal, renderHomeMaintAlertsAndTab, renderMaintExpenseSummaryCard, updateCarOdometerIfHigher } from "./maint_tab.js";
+import { mountAppModalsShell } from "./modals_shell.js";
 import { openFullPageWindow } from "./navigation.js";
 import { store } from "./store.js";
 import { executeClearAllCartItemsNow } from "./tab_counter.js";
@@ -15,25 +16,10 @@ import { deleteMyCar } from "./vin_and_garage.js";
     // =========================================================================
     let selectedWashTypeValue = "셀프세차";
 
-    export function formatRemainPeriodKo(remainDays, remainYmd, overdueYmd) {
-      const d = Math.round(Number(remainDays) || 0);
-      if (d === 0) return "오늘 교체 예정";
-      if (d < 0) {
-        let span = overdueYmd;
-        if (!span || typeof span !== "object") {
-          const now = new Date();
-          const today = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
-          span = diffCalendarYmd(shiftCalendarDays(today, d), today);
-        }
-        return `${formatCalendarYmdSpanKo(span)} 지났어요`;
-      }
-      let span = remainYmd;
-      if (!span || typeof span !== "object") {
-        const now = new Date();
-        const today = { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
-        span = diffCalendarYmd(today, shiftCalendarDays(today, d));
-      }
-      return `${formatCalendarYmdSpanKo(span)} 남음`;
+    export function formatRemainPeriodKo(remainDays, remainPeriod) {
+      if (remainDays === 0) return "오늘까지";
+      const period = remainPeriod || { years: 0, months: 0, days: Math.abs(remainDays) };
+      return remainDays < 0 ? `${formatPeriodKo(period)} 지났어요` : `${formatPeriodKo(period)} 남음`;
     }
 
     export function openMaintDetailScreen(itemKey, isNonPeriodic) {
@@ -114,7 +100,6 @@ import { deleteMyCar } from "./vin_and_garage.js";
 
       const intervalMonths = ev.intervalMonths || Math.max(1, Number(rec.intervalMonths) || def.defaultMonths);
       const intervalKm = ev.intervalKm || Math.max(1000, Number(rec.intervalKm) || def.defaultKm);
-      const elapsedDays = Number(ev.elapsedDays) || 0;
       const remainDays = Number(ev.remainDays) || 0;
       const datePct = ev.datePct || 1;
       const dateTone = ev.dateTone || "normal";
@@ -134,13 +119,11 @@ import { deleteMyCar } from "./vin_and_garage.js";
       const clampedPct = Math.min(100, Math.max(0, overallPct));
       const dashOffset = (circ * (1 - clampedPct / 100)).toFixed(1);
 
-      const headlineStatus = (remainDays < 0 || remainKm <= 0)
+      const headlineStatus = (remainDays <= 0 || remainKm <= 0)
         ? `<span class="mpc-text-urgent">교체 시기가 지났어요</span>`
-        : (remainDays === 0
-            ? `<span class="mpc-text-urgent">오늘 교체 예정이에요</span>`
-            : (datePct >= kmPct
-                ? escapeHtmlSafe(formatRemainPeriodKo(remainDays, ev.remainYmd, ev.overdueYmd))
-                : `${remainKm.toLocaleString()}km 남음`));
+        : (datePct >= kmPct
+            ? `${escapeHtmlSafe(formatRemainPeriodKo(remainDays, ev.remainPeriod))}`
+            : `${remainKm.toLocaleString()}km 남음`);
       const nextTargetKm = (Number(rec.lastKm) || 0) + intervalKm;
 
       return `
@@ -177,9 +160,9 @@ import { deleteMyCar } from "./vin_and_garage.js";
           <div class="mpc-telemetry-grid">
             <div class="mpc-telemetry-tile">
               <div class="mpc-tele-head"><span>기간 기준</span><span>${intervalMonths}개월 주기</span></div>
-              <div class="mpc-tele-val">${escapeHtmlSafe(formatElapsedPeriodKo(ev.elapsedYmd || elapsedDays))}</div>
+              <div class="mpc-tele-val">${escapeHtmlSafe(formatElapsedPeriodKo(ev.elapsedPeriod))}</div>
               <div class="mpc-tele-track"><div class="mpc-tele-fill ${dateTone}" style="width:${datePct}%;"></div></div>
-              <div class="mpc-tele-foot"><span>${escapeHtmlSafe(formatRemainPeriodKo(remainDays, ev.remainYmd, ev.overdueYmd))}</span><span>${datePct}%</span></div>
+              <div class="mpc-tele-foot"><span>${escapeHtmlSafe(formatRemainPeriodKo(remainDays, ev.remainPeriod))}</span><span>${datePct}%</span></div>
             </div>
             <div class="mpc-telemetry-tile">
               <div class="mpc-tele-head"><span>주행거리 기준</span><span>${(intervalKm / 1000).toFixed(0)}k km</span></div>
@@ -439,19 +422,19 @@ import { deleteMyCar } from "./vin_and_garage.js";
           <span class="mpc-tl-dot"></span>
           <div class="mpc-tl-meta-top">
             <span class="mpc-tl-date-km">${escapeHtmlSafe((lg.date || "-").replace(/-/g, "."))} · 누적 ${Number(lg.km || 0).toLocaleString()}km</span>
-            <button type="button" class="btn-mp-light" style="padding:4px 10px; min-height:38px; font-size:var(--text-sm); color:var(--mp-red);" data-action="requestDeleteMaintDetailLog" data-key="${escapeHtmlSafe(lg.itemKey)}" data-np="${lg.isNonPeriodic ? '1' : '0'}" data-idx="${lg.logIdx}" data-log-id="${escapeHtmlSafe(lg.logId || '')}" data-source="${escapeHtmlSafe(lg.source || '')}" data-raw-id="${escapeHtmlSafe(lg.rawId || '')}" data-car-id="${escapeHtmlSafe(lg.carId || '')}">삭제</button>
+            <button type="button" class="btn-mp-light" style="padding:4px 10px; min-height:38px; font-size:var(--text-footnote); color:var(--mp-red);" data-action="requestDeleteMaintDetailLog" data-key="${escapeHtmlSafe(lg.itemKey)}" data-np="${lg.isNonPeriodic ? '1' : '0'}" data-idx="${lg.logIdx}" data-log-id="${escapeHtmlSafe(lg.logId || '')}" data-source="${escapeHtmlSafe(lg.source || '')}" data-raw-id="${escapeHtmlSafe(lg.rawId || '')}" data-car-id="${escapeHtmlSafe(lg.carId || '')}">삭제</button>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;">
               <span class="mpc-tl-place">${escapeHtmlSafe(lg.place || (isCarWash ? "세차장 미입력" : "정비소 미입력"))}</span>
-              ${lg.washType ? `<span class="mp-badge-blue" style="font-size:var(--text-xs);">${escapeHtmlSafe(lg.washType)}</span>` : ""}
-              ${lg.source === "PURCHASE_HISTORY" && !lg.washType ? `<span class="mp-badge-grey" style="font-size:var(--text-xs);">달력 연동</span>` : ""}
+              ${lg.washType ? `<span class="mp-badge-blue" style="font-size:var(--text-caption);">${escapeHtmlSafe(lg.washType)}</span>` : ""}
+              ${lg.source === "PURCHASE_HISTORY" && !lg.washType ? `<span class="mp-badge-grey" style="font-size:var(--text-caption);">달력 연동</span>` : ""}
             </div>
             ${Number(lg.cost || 0) > 0 ? `<span class="mpc-tl-cost">${Number(lg.cost).toLocaleString()}원</span>` : ""}
           </div>
           ${lg.memo ? `<div class="mpc-tl-memo">${escapeHtmlSafe(lg.memo)}</div>` : ""}
           <div style="margin-top:6px; display:flex; justify-content:flex-end;">
-            <span style="font-size:var(--text-xs); font-weight:700; color:var(--mp-blue-dark);">달력에서 보기 ›</span>
+            <span style="font-size:var(--text-footnote); font-weight:700; color:var(--mp-blue-dark);">달력에서 보기 ›</span>
           </div>
         </div>
       `).join("");
@@ -524,15 +507,15 @@ import { deleteMyCar } from "./vin_and_garage.js";
         <div class="mpc-timeline-card">
           <div class="mpc-tl-header">
             <div style="display:flex; align-items:center; gap:7px;">
-              <span style="font-size:var(--text-base); font-weight:900; color:var(--mp-grey-900);">${isCarWash ? "세차 · 외장 타임라인" : "정비 타임라인"}</span>
-              <span class="mp-badge-blue" style="font-size:var(--text-xs);">${sorted.length}건</span>
+              <span style="font-size:var(--text-body); font-weight:900; color:var(--mp-grey-900);">${isCarWash ? "세차 · 외장 타임라인" : "정비 타임라인"}</span>
+              <span class="mp-badge-blue" style="font-size:var(--text-caption);">${sorted.length}건</span>
             </div>
-            ${totalCost > 0 ? `<span style="font-size:var(--text-xs); font-weight:800; color:var(--mp-grey-600); font-variant-numeric:tabular-nums;">누적 ${totalCost.toLocaleString()}원</span>` : ""}
+            ${totalCost > 0 ? `<span style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-600); font-variant-numeric:tabular-nums;">누적 ${totalCost.toLocaleString()}원</span>` : ""}
           </div>
 
           <div class="mpc-tl-body">
             ${sorted.length === 0 ? `
-              <div style="text-align:center; padding:26px 12px; margin:auto 0 14px; border-radius:14px; background:var(--mpc-tile-bg); border:1px dashed var(--mpc-border); font-size:var(--text-sm); color:var(--mp-grey-500); line-height:1.5;">
+              <div style="text-align:center; padding:26px 12px; margin:auto 0 14px; border-radius:14px; background:var(--mpc-tile-bg); border:1px dashed var(--mpc-border); font-size:var(--text-footnote); color:var(--mp-grey-500); line-height:1.5;">
                 아직 등록된 기록이 없습니다.<br/>아래 버튼으로 첫 기록을 남겨보세요.
               </div>
             ` : `
@@ -659,8 +642,7 @@ import { deleteMyCar } from "./vin_and_garage.js";
       mpcDpSlideDir = "";
       bindMpcDatePickerSwipe();
       renderMpcDatePicker();
-      const dpModal1 = document.getElementById("mpcDatePickerModal");
-      if (dpModal1) dpModal1.classList.add("open");
+      { const _el = document.getElementById("mpcDatePickerModal"); if (_el) _el.classList.add("open"); }
     }
 
     export function openMpcYearMonthJump(curYear, curMonth, onPicked) {
@@ -673,14 +655,12 @@ import { deleteMyCar } from "./vin_and_garage.js";
       mpcDpSlideDir = "";
       bindMpcDatePickerSwipe();
       renderMpcDatePicker();
-      const dpModal2 = document.getElementById("mpcDatePickerModal");
-      if (dpModal2) dpModal2.classList.add("open");
+      { const _el = document.getElementById("mpcDatePickerModal"); if (_el) _el.classList.add("open"); }
     }
 
     export function closeMpcDatePicker() {
       mpcDpMonthJumpCallback = null;
-      const dpModal3 = document.getElementById("mpcDatePickerModal");
-      if (dpModal3) dpModal3.classList.remove("open");
+      { const _el = document.getElementById("mpcDatePickerModal"); if (_el) _el.classList.remove("open"); }
     }
 
     export function toggleMpcDpView(targetMode) {
@@ -814,7 +794,7 @@ import { deleteMyCar } from "./vin_and_garage.js";
         const years = [];
         for (let y = maxDisplayY; y >= minY; y--) years.push(y);
         body.innerHTML = `
-          <div style="font-size:var(--text-xs); font-weight:700; color:var(--mp-grey-500); margin-bottom:8px; text-align:center;">연도를 위아래로 스크롤해 선택해 주세요 (${curY}년까지)</div>
+          <div style="font-size:var(--text-footnote); font-weight:700; color:var(--mp-grey-500); margin-bottom:8px; text-align:center;">연도를 위아래로 스크롤해 선택해 주세요 (${curY}년까지)</div>
           <div class="mpc-dp-picker-grid years-scroll" id="mpcDpYearScrollGrid">
             ${years.map(y => {
               const isFutureY = y > curY;
@@ -837,7 +817,7 @@ import { deleteMyCar } from "./vin_and_garage.js";
       if (mpcDpMode === "MONTH") {
         const months = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
         body.innerHTML = `
-          <div style="font-size:var(--text-xs); font-weight:700; color:var(--mp-grey-500); margin-bottom:8px; text-align:center;">${mpcDpViewYear}년 · 이동할 월을 선택해 주세요</div>
+          <div style="font-size:var(--text-footnote); font-weight:700; color:var(--mp-grey-500); margin-bottom:8px; text-align:center;">${mpcDpViewYear}년 · 이동할 월을 선택해 주세요</div>
           <div class="mpc-dp-picker-grid months">
             ${months.map(m => {
               const isFutureM = (mpcDpViewYear > curY) || (mpcDpViewYear === curY && m > curM);
@@ -897,6 +877,7 @@ import { deleteMyCar } from "./vin_and_garage.js";
         ? MAINT_NON_PERIODIC_ITEMS.find(x => x.key === itemKey)
         : MAINT_CATALOG_ITEMS.find(x => x.key === itemKey);
 
+      if (!document.getElementById("maintLogAddModal")) mountAppModalsShell();
       document.getElementById("maintLogKeyInput").value = itemKey;
       document.getElementById("maintLogIsNonPeriodicInput").value = isNP ? "1" : "0";
       document.getElementById("maintLogModalBadge").textContent = isCarWash ? "세차 이력 추가" : (isNP ? "기타 정비 기록" : "정비 이력 추가");
@@ -912,7 +893,12 @@ import { deleteMyCar } from "./vin_and_garage.js";
       document.getElementById("maintLogMemoInput").value = "";
       if (isCarWash) selectWashTypeChip("셀프세차");
 
-      document.getElementById("maintLogAddModal").classList.add("open");
+      const addModal = document.getElementById("maintLogAddModal");
+      if (addModal) {
+        const sb = typeof addModal.querySelector === "function" ? addModal.querySelector(".sheet-scroll-body") : null;
+        if (sb) sb.scrollTop = 0;
+        addModal.classList.add("open");
+      }
     }
 
     export function closeMaintLogAddModal() {
@@ -959,8 +945,8 @@ import { deleteMyCar } from "./vin_and_garage.js";
         const latest = logs[0];
         car.maintRecords[key] = {
           recorded: true,
-          lastKm: (latest && Number.isFinite(Number(latest.km))) ? Number(latest.km) : kmVal,
-          lastDate: (latest && latest.date) ? latest.date : dateVal,
+          lastKm: latest && Number.isFinite(Number(latest.km)) ? Number(latest.km) : kmVal,
+          lastDate: latest.date || dateVal,
           intervalKm: Number(prev.intervalKm) || (def ? def.defaultKm : 10000),
           intervalMonths: Number(prev.intervalMonths) || (def ? def.defaultMonths : 12),
           logs

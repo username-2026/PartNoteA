@@ -197,9 +197,9 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
     ];
 
 
-    export const APP_VERSION_SHORT = "3.1.24";
-    export const APP_VERSION_FULL = "3.1.24 (Build 3124)";
-    export const APP_VERSION_STRING = "3.1.24";
+    export const APP_VERSION_SHORT = "3.1.23";
+    export const APP_VERSION_FULL = "3.1.23 (Build 3123)";
+    export const APP_VERSION_STRING = "3.1.23";
 
     export function getLocalTodayIso(dateObj) {
       const d = dateObj instanceof Date ? dateObj : new Date();
@@ -229,8 +229,10 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
       if (!el) return;
       el.textContent = msg;
       el.classList.remove("toast-visible");
+      el.style.animation = "none";
       el.style.display = "block";
       void el.offsetWidth;
+      el.style.animation = "";
       el.classList.add("toast-visible");
       clearTimeout(_toastHideTimer);
       _toastHideTimer = setTimeout(() => {
@@ -241,42 +243,47 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
 
     let _beepAudioCtx = null;
 
-    const SCAN_SOUND_PROFILES = {
-      ok: { freqs: [1046.5], type: "sine", stepSec: 0.12, gain: 0.12, vibrate: [45] },
-      warn: { freqs: [784, 587], type: "triangle", stepSec: 0.09, gain: 0.13, vibrate: [60, 40, 60] },
-      err: { freqs: [330, 247], type: "sawtooth", stepSec: 0.11, gain: 0.1, vibrate: [90, 50, 110] }
+    // 바코드 검수 결과별 소리·진동: 결과마다 횟수와 길이를 달리해 화면을 보지 않아도 구분됩니다.
+    //  - ok   (품번 일치)      : 높은 음 1번 + 짧은 진동 1번
+    //  - warn (구형 품번 수령) : 중간 음 2번 + 짧은 진동 2번
+    //  - err  (목록에 없음)    : 낮은 음 1번(길게) + 긴 진동 1번
+    const SCAN_FEEDBACK = {
+      ok:   { tones: [{ hz: 1046.5, at: 0, dur: 0.12 }], vibrate: 40 },
+      warn: { tones: [{ hz: 784, at: 0, dur: 0.09 }, { hz: 784, at: 0.15, dur: 0.09 }], vibrate: [40, 80, 40] },
+      err:  { tones: [{ hz: 330, at: 0, dur: 0.26 }], vibrate: 220 }
     };
 
-    export function playBeepSound(kind = "ok") {
+    function vibrateSafe(pattern) {
+      try {
+        if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(pattern);
+      } catch (e) {}
+    }
+
+    export function playScanFeedback(kind = "ok") {
       if (!store.appSettings.scanSound) return;
-      const profile = SCAN_SOUND_PROFILES[kind] || SCAN_SOUND_PROFILES.ok;
+      const fx = SCAN_FEEDBACK[kind] || SCAN_FEEDBACK.ok;
+      vibrateSafe(fx.vibrate);
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) {
-          if (navigator.vibrate) navigator.vibrate(profile.vibrate);
-          return;
-        }
+        if (!AudioCtx) return;
         if (!_beepAudioCtx || _beepAudioCtx.state === "closed") {
           _beepAudioCtx = new AudioCtx();
         }
         if (_beepAudioCtx.state === "suspended" && typeof _beepAudioCtx.resume === "function") {
           _beepAudioCtx.resume().catch(() => {});
         }
-        const now = _beepAudioCtx.currentTime;
-        profile.freqs.forEach((freq, i) => {
+        const t0 = _beepAudioCtx.currentTime;
+        fx.tones.forEach(tone => {
           const osc = _beepAudioCtx.createOscillator();
           const gain = _beepAudioCtx.createGain();
-          const startAt = now + i * (profile.stepSec + 0.02);
-          osc.type = profile.type;
-          osc.frequency.setValueAtTime(freq, startAt);
-          gain.gain.setValueAtTime(profile.gain, startAt);
-          gain.gain.exponentialRampToValueAtTime(0.001, startAt + profile.stepSec);
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(tone.hz, t0 + tone.at);
+          gain.gain.setValueAtTime(0.12, t0 + tone.at);
           osc.connect(gain);
           gain.connect(_beepAudioCtx.destination);
-          osc.start(startAt);
-          osc.stop(startAt + profile.stepSec);
+          osc.start(t0 + tone.at);
+          osc.stop(t0 + tone.at + tone.dur);
         });
-        if (navigator.vibrate) navigator.vibrate(profile.vibrate);
       } catch (e) {}
     }
 
@@ -320,12 +327,12 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
 
     export function renderBrandEmblemSvg(brandKey) {
       if (brandKey === "genesis") {
-        return `<svg viewBox="0 0 92 28" width="84" height="26" fill="none" aria-hidden="true"><path d="M18 6.5h20l3 2.3M74 6.5H54l-3 2.3" stroke="#9A7648" stroke-width="1.6" stroke-linecap="round"/><polygon points="46,4.5 50.5,7.8 46,11.1 41.5,7.8" fill="#9A7648"/><text x="46" y="23.5" text-anchor="middle" fill="currentColor" font-family="var(--font-sans)" font-size="12" font-weight="700" letter-spacing="1.6">GENESIS</text></svg>`;
+        return `<svg viewBox="0 0 92 28" width="84" height="26" fill="none" aria-hidden="true"><path d="M18 6.5h20l3 2.3M74 6.5H54l-3 2.3" stroke="#9A7648" stroke-width="1.6" stroke-linecap="round"/><polygon points="46,4.5 50.5,7.8 46,11.1 41.5,7.8" fill="#9A7648"/><text x="46" y="23.5" text-anchor="middle" fill="currentColor" font-family="var(--font-sans)" font-size="10.5" font-weight="800" letter-spacing="2.4">GENESIS</text></svg>`;
       }
       if (brandKey === "kia") {
         return `<svg viewBox="0 0 68 28" width="62" height="26" fill="none" aria-hidden="true"><text x="34" y="18.5" text-anchor="middle" fill="currentColor" font-family="var(--font-sans)" font-size="15.5" font-weight="900" letter-spacing="3.5">KIA</text><rect x="20" y="22.5" width="28" height="2.2" rx="1.1" fill="var(--accent-primary)"/></svg>`;
       }
-      return `<svg viewBox="0 0 92 28" width="84" height="26" fill="none" aria-hidden="true"><text x="46" y="17.5" text-anchor="middle" fill="currentColor" font-family="var(--font-sans)" font-size="12" font-weight="700" letter-spacing="1.6">HYUNDAI</text><rect x="33" y="22" width="26" height="2.4" rx="1.2" fill="var(--accent-primary)"/></svg>`;
+      return `<svg viewBox="0 0 92 28" width="84" height="26" fill="none" aria-hidden="true"><text x="46" y="17.5" text-anchor="middle" fill="currentColor" font-family="var(--font-sans)" font-size="11.5" font-weight="800" letter-spacing="2">HYUNDAI</text><rect x="33" y="22" width="26" height="2.4" rx="1.2" fill="var(--accent-primary)"/></svg>`;
     }
 
     export function renderHomeHeroVisualSlot(carObj) {
@@ -407,12 +414,10 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
     }
 
     let _nativeImeManaged = false;
-    let _nativeImeReportedOpen = false;
     let _currentImeOpen = false;
     let _currentImeInsetPx = 0;
     let _kbScrollTimer = null;
-    let _kbScrollFollowTimer = null;
-    let _kbScrollFinalTimer = null;
+    let _kbScrollTimer2 = null;
     let _baselineViewportHeight = (typeof window !== "undefined" ? (window.innerHeight || 0) : 0);
 
     export function isKeyboardTextInput(el) {
@@ -428,7 +433,6 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
     }
 
     export function applyKeyboardInsetState(isOpen, imeInsetPx = 0) {
-      const wasOpen = _currentImeOpen;
       const open = Boolean(isOpen);
       const safePx = open ? Math.max(0, Math.round(Number(imeInsetPx) || 0)) : 0;
       _currentImeOpen = open;
@@ -449,21 +453,9 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
           clearTimeout(_kbScrollTimer);
           _kbScrollTimer = null;
         }
-        if (_kbScrollFollowTimer) {
-          clearTimeout(_kbScrollFollowTimer);
-          _kbScrollFollowTimer = null;
-        }
-        if (_kbScrollFinalTimer) {
-          clearTimeout(_kbScrollFinalTimer);
-          _kbScrollFinalTimer = null;
-        }
-        if (
-          wasOpen &&
-          typeof document !== "undefined" &&
-          isKeyboardTextInput(document.activeElement) &&
-          typeof document.activeElement.blur === "function"
-        ) {
-          document.activeElement.blur();
+        if (_kbScrollTimer2) {
+          clearTimeout(_kbScrollTimer2);
+          _kbScrollTimer2 = null;
         }
         return;
       }
@@ -475,24 +467,13 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
 
     export function onNativeKeyboardInset(isOpen, imeCssPx) {
       _nativeImeManaged = true;
-      _nativeImeReportedOpen = Boolean(isOpen) && Number(imeCssPx) > 0;
       applyKeyboardInsetState(Boolean(isOpen), Number(imeCssPx) || 0);
-    }
-
-    function applyScrollPosition(scrollParent, targetTop) {
-      if (typeof scrollParent.scrollTo === "function") {
-        try {
-          scrollParent.scrollTo({ top: targetTop, behavior: "auto" });
-          return;
-        } catch (_e) {}
-      }
-      scrollParent.scrollTop = targetTop;
     }
 
     export function ensureInputVisibleOnKeyboard(el, immediate = false) {
       if (!el || typeof el.getBoundingClientRect !== "function") return;
       const scrollParent = typeof el.closest === "function"
-        ? el.closest(".mpc-center-popup-scroll, .mpc-center-popup-card, .sheet-scroll-body, .fullpage-window-body, .tab-view")
+        ? el.closest(".sheet-scroll-body, .mpc-center-popup-body, .fullpage-window-body, .tab-view")
         : null;
       if (!scrollParent || typeof scrollParent.getBoundingClientRect !== "function") return;
 
@@ -501,51 +482,34 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
           if (typeof document !== "undefined" && document.activeElement && document.activeElement !== el) return;
           const elRect = el.getBoundingClientRect();
           const parentRect = scrollParent.getBoundingClientRect();
-          const isSheetBody = Boolean(
-            scrollParent.classList && (
-              scrollParent.classList.contains("sheet-scroll-body") ||
-              scrollParent.classList.contains("mpc-center-popup-scroll") ||
-              scrollParent.classList.contains("mpc-center-popup-card")
-            )
-          );
+          const isSheetBody = Boolean(scrollParent.classList && (scrollParent.classList.contains("sheet-scroll-body") || scrollParent.classList.contains("mpc-center-popup-body")));
           const visibleTop = parentRect.top + 12;
           const winH = (typeof window !== "undefined" && window.innerHeight) ? window.innerHeight : parentRect.bottom;
-          let visibleBottom;
-          if (immediate) {
-            visibleBottom = isSheetBody
-              ? (parentRect.bottom - 16)
-              : (Math.min(parentRect.bottom, winH - _currentImeInsetPx) - 20);
-          } else {
-            const vvH = (typeof window !== "undefined" && window.visualViewport && window.visualViewport.height)
-              ? Math.round(window.visualViewport.height)
-              : winH;
-            const imeFloor = _currentImeInsetPx > 0 ? Math.min(winH - _currentImeInsetPx, vvH) : vvH;
-            let stickyActionsH = 0;
-            if (isSheetBody && _currentImeOpen && typeof scrollParent.querySelector === "function") {
-              const actEl = scrollParent.querySelector(".mpc-center-popup-actions");
-              if (actEl && typeof actEl.getBoundingClientRect === "function") {
-                stickyActionsH = Math.round(actEl.getBoundingClientRect().height || 0);
-              }
-            }
-            visibleBottom = isSheetBody
-              ? (parentRect.bottom - Math.max(16, stickyActionsH + 12))
-              : (Math.min(parentRect.bottom, imeFloor) - 44);
-          }
+          const vvH = (typeof window !== "undefined" && window.visualViewport && window.visualViewport.height)
+            ? window.visualViewport.height
+            : winH;
+          const visibleBottom = isSheetBody
+            ? (parentRect.bottom - 16)
+            : immediate
+              ? (Math.min(parentRect.bottom, winH - _currentImeInsetPx) - 20)
+              : (Math.min(parentRect.bottom, winH - _currentImeInsetPx, vvH) - 36);
 
           if (visibleBottom <= visibleTop) return;
+          // 이미 안전한 가시 영역 안에 있는 상단 입력창은 불필요하게 스크롤하지 않음
+          if (elRect.top >= visibleTop && elRect.bottom <= visibleBottom) return;
 
-          const targetBottom = elRect.bottom;
-
-          if (elRect.top >= visibleTop && targetBottom <= visibleBottom) return;
-
-          if (targetBottom > visibleBottom) {
-            const delta = targetBottom - visibleBottom;
+          if (elRect.bottom > visibleBottom) {
+            const delta = elRect.bottom - visibleBottom;
             const targetTop = Math.max(0, (scrollParent.scrollTop || 0) + delta);
-            applyScrollPosition(scrollParent, targetTop);
+            if (typeof scrollParent.scrollTo === "function") {
+              scrollParent.scrollTo({ top: targetTop, behavior: immediate ? "smooth" : "auto" });
+            }
           } else if (elRect.top < visibleTop) {
             const delta = visibleTop - elRect.top;
             const targetTop = Math.max(0, (scrollParent.scrollTop || 0) - delta);
-            applyScrollPosition(scrollParent, targetTop);
+            if (typeof scrollParent.scrollTo === "function") {
+              scrollParent.scrollTo({ top: targetTop, behavior: immediate ? "smooth" : "auto" });
+            }
           }
         } catch (e) {}
       };
@@ -555,34 +519,24 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
         return;
       }
       if (_kbScrollTimer) clearTimeout(_kbScrollTimer);
-      if (_kbScrollFollowTimer) clearTimeout(_kbScrollFollowTimer);
-      if (_kbScrollFinalTimer) clearTimeout(_kbScrollFinalTimer);
+      if (_kbScrollTimer2) clearTimeout(_kbScrollTimer2);
       _kbScrollTimer = setTimeout(adjustScroll, 80);
-      _kbScrollFollowTimer = setTimeout(adjustScroll, 220);
-      _kbScrollFinalTimer = setTimeout(adjustScroll, 360);
+      _kbScrollTimer2 = setTimeout(adjustScroll, 220);
     }
 
     if (typeof window !== "undefined" && window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
       window.visualViewport.addEventListener("resize", () => {
-        const vv = window.visualViewport;
-        const winH = window.innerHeight || 0;
-        if (winH > _baselineViewportHeight) _baselineViewportHeight = winH;
-        const vvGap = Math.max(0, Math.round(winH - vv.height - (vv.offsetTop || 0)));
-        const winDrop = Math.max(0, Math.round(_baselineViewportHeight - winH));
         if (_nativeImeManaged) {
-          if (!_nativeImeReportedOpen && vvGap > 80) {
-            applyKeyboardInsetState(true, vvGap);
-            return;
-          }
-          if (!_nativeImeReportedOpen && _currentImeOpen && vvGap <= 40) {
-            applyKeyboardInsetState(false, 0);
-            return;
-          }
           if (_currentImeOpen && typeof document !== "undefined" && isKeyboardTextInput(document.activeElement)) {
             ensureInputVisibleOnKeyboard(document.activeElement);
           }
           return;
         }
+        const vv = window.visualViewport;
+        const winH = window.innerHeight || 0;
+        if (winH > _baselineViewportHeight) _baselineViewportHeight = winH;
+        const vvGap = Math.max(0, Math.round(winH - vv.height - (vv.offsetTop || 0)));
+        const winDrop = Math.max(0, Math.round(_baselineViewportHeight - winH));
         if (vvGap > 80) {
           applyKeyboardInsetState(true, vvGap);
         } else if (winDrop > 120) {

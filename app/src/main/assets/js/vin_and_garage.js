@@ -5,7 +5,7 @@ import { syncSettingsSwitches } from "./drawer_settings.js";
 import { svgSpriteIcon } from "./icons.js";
 import { getActiveCarObj } from "./maint_catalog.js";
 import { openDeleteConfirmModal } from "./maint_detail.js";
-import { updateCarOdometerIfHigher } from "./maint_tab.js";
+import { recordMonthlyKmSnapshot, updateCarOdometerIfHigher } from "./maint_tab.js";
 import { closeFullPageWindow } from "./navigation.js";
 import { store } from "./store.js";
 import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage } from "./utils_common.js";
@@ -119,14 +119,10 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
           sumEl.textContent = "차대번호 형식 확인 필요 (영문 I·O·Q 사용 불가)";
           sumEl.classList.remove("is-empty");
         } else {
-          const wmiDescEl = document.getElementById("segWmiDesc");
-          const vdsDescEl = document.getElementById("segVdsDesc");
-          const yearDescEl = document.getElementById("segYearDesc");
-          const plantDescEl = document.getElementById("segPlantDesc");
-          const wmiDescVal = wmiDescEl ? wmiDescEl.textContent : "";
-          const vdsDescVal = vdsDescEl ? vdsDescEl.textContent : "";
-          const yearDescVal = yearDescEl ? yearDescEl.textContent : "";
-          const plantDescVal = plantDescEl ? plantDescEl.textContent : "";
+          const wmiDescVal = (document.getElementById("segWmiDesc") ? document.getElementById("segWmiDesc").textContent : "") || "";
+          const vdsDescVal = (document.getElementById("segVdsDesc") ? document.getElementById("segVdsDesc").textContent : "") || "";
+          const yearDescVal = (document.getElementById("segYearDesc") ? document.getElementById("segYearDesc").textContent : "") || "";
+          const plantDescVal = (document.getElementById("segPlantDesc") ? document.getElementById("segPlantDesc").textContent : "") || "";
           const skipGenericVds = (vdsDescVal === "세부 사양 · WPC 확인");
           const skipUnknownPlant = plantDescVal.startsWith("미확인 공장");
           const parts = [
@@ -474,32 +470,7 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
     }
 
     let addCarWizardState = { step: 1, brand: "", model: null, year: null, fuelType: "가솔린", seg: "ALL", resolvedKey: "" };
-    let _isWizardTransitioning = false;
-    let _wizTransitionTimer = null;
-    let _wizAnimRafId = 0;
-    let _isSelectingWizardYear = false;
-
-    function releaseWizardTransitionLock() {
-      _isWizardTransitioning = false;
-      if (_wizTransitionTimer) {
-        clearTimeout(_wizTransitionTimer);
-        _wizTransitionTimer = null;
-      }
-      const yearGrid = document.getElementById("wizardYearGrid");
-      if (yearGrid && yearGrid.style) yearGrid.style.pointerEvents = "";
-      [1, 2, 3, 4].forEach(n => {
-        const el = document.getElementById("addCarStep" + n);
-        if (el && el.style) el.style.pointerEvents = "";
-      });
-    }
-
-    function logWizardBreadcrumb(step) {
-      try {
-        if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.logLifecycleBreadcrumb === "function") {
-          window.AndroidBridge.logLifecycleBreadcrumb(String(step || ""));
-        }
-      } catch (_e) {}
-    }
+    let _isRegisteringVehicle = false;
 
     function restoreAddCarSubmitBtn() {
       const btn = (typeof document !== "undefined" && typeof document.querySelector === "function")
@@ -525,12 +496,22 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         !(submitBtn && submitBtn.disabled);
     }
 
+    function syncRegisteredCarHeaderQuick(car) {
+      if (!car) return;
+      renderHeroVehTitle(car.name, car.specs);
+      const vehSpecsEl = document.getElementById("vehSpecs");
+      if (vehSpecsEl) vehSpecsEl.textContent = car.specs || "등록된 내 차량";
+      const vinInp = document.getElementById("vinInput");
+      if (vinInp) vinInp.value = car.vin || "";
+      const kmInp = document.getElementById("homeCurrentKmInput");
+      if (kmInp) kmInp.value = car.currentKm > 0 ? String(car.currentKm) : "";
+      const cVinEl = document.getElementById("counterVinText");
+      const cCarEl = document.getElementById("counterCarText");
+      if (cVinEl) cVinEl.textContent = car.vin || "차대번호 미입력";
+      if (cCarEl) cCarEl.textContent = car.name;
+    }
+
     export function resetAddCarWizard() {
-      if (_wizAnimRafId && typeof cancelAnimationFrame === "function") {
-        cancelAnimationFrame(_wizAnimRafId);
-        _wizAnimRafId = 0;
-      }
-      _isSelectingWizardYear = false;
       _isRegisteringVehicle = false;
       restoreAddCarSubmitBtn();
       addCarWizardState = { step: 1, brand: "", model: null, year: null, fuelType: "가솔린", seg: "ALL", resolvedKey: "" };
@@ -547,7 +528,6 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       filterWizardGlobalModels("");
       syncWizardSegmentChips("ALL");
       goAddCarWizardStep(1);
-      releaseWizardTransitionLock();
     }
 
     export function filterWizardGlobalModels(keyword) {
@@ -590,12 +570,10 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
     export function quickPickWizardModel(brandName, modelIdx) {
       addCarWizardState.brand = brandName;
       ["Hyundai", "Kia", "Genesis"].forEach(k => {
-        const b = document.getElementById("brandBtn" + k);
-        if (b) b.classList.remove("selected");
+        { const el = document.getElementById("brandBtn" + k); if (el) el.classList.remove("selected"); }
       });
       const idMap = { "현대": "brandBtnHyundai", "기아": "brandBtnKia", "제네시스": "brandBtnGenesis" };
-      const pickedBrandBtn = document.getElementById(idMap[brandName]);
-      if (pickedBrandBtn) pickedBrandBtn.classList.add("selected");
+      { const el = document.getElementById(idMap[brandName]); if (el) el.classList.add("selected"); }
       renderWizardModelGrid(brandName, "", "ALL");
       selectWizardModel(brandName, modelIdx);
     }
@@ -609,8 +587,7 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
 
     export function selectWizardSegment(seg) {
       syncWizardSegmentChips(seg || "ALL");
-      const searchInp = document.getElementById("wizardModelSearchInput");
-      const q = searchInp ? searchInp.value : "";
+      const q = (document.getElementById("wizardModelSearchInput") ? document.getElementById("wizardModelSearchInput").value : "") || "";
       if (addCarWizardState.brand) {
         renderWizardModelGrid(addCarWizardState.brand, q, addCarWizardState.seg);
       }
@@ -629,56 +606,19 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         showToast("먼저 연식을 선택해 주세요");
         return;
       }
-      if (_wizAnimRafId && typeof cancelAnimationFrame === "function") {
-        cancelAnimationFrame(_wizAnimRafId);
-        _wizAnimRafId = 0;
-      }
-      if (_wizTransitionTimer) {
-        clearTimeout(_wizTransitionTimer);
-        _wizTransitionTimer = null;
-      }
-      const prevStep = Number(addCarWizardState.step) || 1;
-      const isStepChange = stepNum !== prevStep;
+      const prevStep = addCarWizardState.step;
       addCarWizardState.step = stepNum;
-      if (isStepChange) {
-        _isWizardTransitioning = true;
-        const yearGrid = document.getElementById("wizardYearGrid");
-        if (yearGrid && yearGrid.style) yearGrid.style.pointerEvents = "none";
-      } else {
-        releaseWizardTransitionLock();
-      }
       [1, 2, 3, 4].forEach(n => {
         const el = document.getElementById("addCarStep" + n);
         const pill = document.getElementById("wizPill" + n);
-        if (el) {
-          el.classList.remove("wiz-anim-next", "wiz-anim-prev");
-          el.style.display = (n === stepNum) ? "flex" : "none";
-          if (el.style) el.style.pointerEvents = isStepChange ? "none" : "";
-          if (n === stepNum && isStepChange) {
-            const animCls = stepNum > prevStep ? "wiz-anim-next" : "wiz-anim-prev";
-            if (typeof requestAnimationFrame === "function") {
-              _wizAnimRafId = requestAnimationFrame(() => {
-                _wizAnimRafId = 0;
-                el.classList.add(animCls);
-              });
-            } else {
-              el.classList.add(animCls);
-            }
-          }
-        }
+        if (el) el.style.display = (n === stepNum) ? "flex" : "none";
+        if (el && el.classList) el.classList.remove("wiz-step-enter-fwd", "wiz-step-enter-back");
         if (pill) {
           pill.classList.remove("active", "done");
           if (n === stepNum) pill.classList.add("active");
           else if (n < stepNum) pill.classList.add("done");
         }
       });
-      if (isStepChange) {
-        _wizTransitionTimer = setTimeout(releaseWizardTransitionLock, 280);
-      }
-      if (stepNum !== prevStep && typeof document.querySelector === "function") {
-        const fpBody = document.querySelector("#fullPageWindow .fullpage-window-body");
-        if (fpBody) fpBody.scrollTop = 0;
-      }
       const chip = document.getElementById("addCarWizardSummaryChip");
       const labels = {
         1: "1 / 4 · 브랜드",
@@ -689,6 +629,23 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       if (chip) chip.textContent = labels[stepNum] || "";
       const fill = document.getElementById("addCarWizardProgressFill");
       if (fill) fill.style.width = `${stepNum * 25}%`;
+      if (prevStep !== stepNum) playWizardStepEnter(stepNum, stepNum > prevStep ? "fwd" : "back");
+    }
+
+    // 단계가 바뀔 때 새 단계만 옆에서 밀려 들어옵니다(다음: 오른쪽, 이전: 왼쪽).
+    // 화면이 바뀌는 중에 다시 누르면 클래스를 지웠다 붙여 처음부터 다시 재생합니다.
+    function playWizardStepEnter(stepNum, dir) {
+      const el = document.getElementById("addCarStep" + stepNum);
+      if (!el || !el.classList || typeof el.getBoundingClientRect !== "function") return;
+      const cls = dir === "fwd" ? "wiz-step-enter-fwd" : "wiz-step-enter-back";
+      void el.offsetWidth;
+      el.classList.add(cls);
+      const onEnd = (e) => {
+        if (e.target !== el) return; // 안쪽 요소의 애니메이션 종료는 무시
+        el.classList.remove("wiz-step-enter-fwd", "wiz-step-enter-back");
+        el.removeEventListener("animationend", onEnd);
+      };
+      el.addEventListener("animationend", onEnd);
     }
 
     export function renderWizardModelGrid(brandName, keyword = "", segFilter = addCarWizardState.seg || "ALL") {
@@ -709,7 +666,7 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         });
 
       if (filtered.length === 0) {
-        grid.innerHTML = `<div style="grid-column:1 / -1; text-align:center; padding:24px 12px; color:var(--text-muted); font-size:var(--text-md);">조건에 맞는 차종이 없습니다</div>`;
+        grid.innerHTML = `<div style="grid-column:1 / -1; text-align:center; padding:24px 12px; color:var(--text-muted); font-size:var(--text-subhead);">조건에 맞는 차종이 없습니다</div>`;
         return;
       }
 
@@ -719,7 +676,7 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         const displayEndYear = isOngoing ? liveCurrentYear : Math.min(m.endYear, liveCurrentYear);
         return `
           <button type="button" class="model-pick-btn" data-action="selectWizardModel" data-brand="${escapeHtmlSafe(brandName)}" data-idx="${idx}">
-            <div style="font-size:var(--text-md); font-weight:700; color:var(--mp-grey-900); line-height:1.3;">${escapeHtmlSafe(m.name)}</div>
+            <div style="font-size:var(--text-subhead); font-weight:700; color:var(--mp-grey-900); line-height:1.3;">${escapeHtmlSafe(m.name)}</div>
             <span class="wizard-model-year-pill">${m.startYear} ~ ${displayEndYear}${isOngoing ? '' : ' (단종)'}</span>
           </button>
         `;
@@ -732,7 +689,6 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
     }
 
     export function selectWizardBrand(brandName) {
-      logWizardBreadcrumb("wizard_brand:" + brandName);
       addCarWizardState.brand = brandName;
       addCarWizardState.model = null;
       addCarWizardState.year = null;
@@ -741,8 +697,7 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         if (btn) btn.classList.remove("selected");
       });
       const idMap = { "현대": "brandBtnHyundai", "기아": "brandBtnKia", "제네시스": "brandBtnGenesis" };
-      const selBrandBtn = document.getElementById(idMap[brandName]);
-      if (selBrandBtn) selBrandBtn.classList.add("selected");
+      { const el = document.getElementById(idMap[brandName]); if (el) el.classList.add("selected"); }
 
       const searchInp = document.getElementById("wizardModelSearchInput");
       if (searchInp) searchInp.value = "";
@@ -755,7 +710,6 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       const models = BRAND_MODELS_DB[brandName] || [];
       const model = models[modelIdx];
       if (!model) return;
-      logWizardBreadcrumb("wizard_model:" + (model.key || model.name));
       addCarWizardState.model = model;
       addCarWizardState.year = null;
 
@@ -783,63 +737,49 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
     }
 
     export function selectWizardYear(yearNum) {
-      if (_isSelectingWizardYear) return;
-      if (_isWizardTransitioning && addCarWizardState.step === 4) return;
       const currentYear = new Date().getFullYear();
       if (Number(yearNum) > currentYear) {
         showToast("아직 출시되지 않은 예정 연식은 선택할 수 없어요");
         return;
       }
-      _isSelectingWizardYear = true;
-      logWizardBreadcrumb("wizard_year:" + yearNum);
-      try {
-        addCarWizardState.year = yearNum;
-        const m = addCarWizardState.model;
-        const cleanModelName = m ? m.name.split("(")[0].trim() : "";
-        const nameInp = document.getElementById("newCarNameInput");
-        const vinInp = document.getElementById("newCarVinInput");
-        const summaryEl = document.getElementById("wizardSelectedSummaryText");
-        const resolvedGen = resolvePresetKeyByModelAndYear(m ? m.key : "", m ? m.name : "", yearNum, cleanModelName);
-        addCarWizardState.resolvedKey = resolvedGen.key;
-        const genSuffix = resolvedGen.gen && !cleanModelName.toUpperCase().includes(resolvedGen.gen.toUpperCase()) ? ` ${resolvedGen.gen}` : "";
-        if (nameInp) {
-          nameInp.value = `${addCarWizardState.brand} ${cleanModelName}${genSuffix} (${yearNum}년형)`;
-        }
-        if (summaryEl) {
-          summaryEl.textContent = `${addCarWizardState.brand} · ${cleanModelName}${genSuffix} · ${yearNum}년형`;
-        }
-        if (vinInp) {
-          vinInp.value = "";
-        }
-        onWizardVinInput("");
-
-        const mName = m ? m.name : "";
-        const yr = Number(yearNum) || 0;
-        let guessedFuel = "가솔린";
-        if (/아이오닉\s*[569]|EV3|EV4|EV5|EV6|EV9|GV60|일렉트릭|레이 EV|전동화|ST1|PV5|넥쏘/.test(mName)) {
-          guessedFuel = "전기차";
-        } else if (/니로|아이오닉\s*\(하이브리드/.test(mName) || (mName.includes("카니발") && yr >= 2024)) {
-          guessedFuel = "하이브리드";
-        } else if (
-          /모하비|베라크루즈|맥스크루즈|그랜드 스타렉스/.test(mName) ||
-          (mName.includes("카니발") && yr > 0 && yr <= 2023) ||
-          (/포터|봉고/.test(mName) && yr > 0 && yr <= 2023)
-        ) {
-          guessedFuel = "디젤";
-        }
-        selectWizardFuelType(guessedFuel);
-        goAddCarWizardStep(4);
-      } catch (err) {
-        releaseWizardTransitionLock();
-        try {
-          if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.logWebError === "function") {
-            const msg = err && err.stack ? err.stack : (err && err.message ? err.message : String(err));
-            window.AndroidBridge.logWebError("wizard:selectYear", msg);
-          }
-        } catch (_ignored) {}
-      } finally {
-        _isSelectingWizardYear = false;
+      addCarWizardState.year = yearNum;
+      const m = addCarWizardState.model;
+      const cleanModelName = m ? m.name.split("(")[0].trim() : "";
+      const nameInp = document.getElementById("newCarNameInput");
+      const vinInp = document.getElementById("newCarVinInput");
+      const summaryEl = document.getElementById("wizardSelectedSummaryText");
+      const resolvedGen = resolvePresetKeyByModelAndYear(m ? m.key : "", m ? m.name : "", yearNum, cleanModelName);
+      addCarWizardState.resolvedKey = resolvedGen.key;
+      const genSuffix = resolvedGen.gen && !cleanModelName.toUpperCase().includes(resolvedGen.gen.toUpperCase()) ? ` ${resolvedGen.gen}` : "";
+      if (nameInp) {
+        nameInp.value = `${addCarWizardState.brand} ${cleanModelName}${genSuffix} (${yearNum}년형)`;
       }
+      if (summaryEl) {
+        summaryEl.textContent = `${addCarWizardState.brand} · ${cleanModelName}${genSuffix} · ${yearNum}년형`;
+      }
+      // 차대번호는 절대 자동 생성하지 않고 빈칸 유지 (사용자가 직접 입력)
+      if (vinInp) {
+        vinInp.value = "";
+      }
+      onWizardVinInput("");
+
+      // 국내 실차 사양 기반 기본 연료 추정 (4단계에서 1탭 변경 가능)
+      const mName = m ? m.name : "";
+      const yr = Number(yearNum) || 0;
+      let guessedFuel = "가솔린";
+      if (/아이오닉\s*[569]|EV3|EV4|EV5|EV6|EV9|GV60|일렉트릭|레이 EV|전동화|ST1|PV5|넥쏘/.test(mName)) {
+        guessedFuel = "전기차";
+      } else if (/니로|아이오닉\s*\(하이브리드/.test(mName) || (mName.includes("카니발") && yr >= 2024)) {
+        guessedFuel = "하이브리드";
+      } else if (
+        /모하비|베라크루즈|맥스크루즈|그랜드 스타렉스/.test(mName) ||
+        (mName.includes("카니발") && yr > 0 && yr <= 2023) ||
+        (/포터|봉고/.test(mName) && yr > 0 && yr <= 2023)
+      ) {
+        guessedFuel = "디젤";
+      }
+      selectWizardFuelType(guessedFuel);
+      goAddCarWizardStep(4);
     }
 
     export function onWizardVinInput(rawVal) {
@@ -892,12 +832,9 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       if (matchedCar) {
         selectMyCar(matchedCar.id);
       } else {
-        const segVdsEl = document.getElementById("segVdsDesc");
-        const segYearEl = document.getElementById("segYearDesc");
-        const segPlantEl = document.getElementById("segPlantDesc");
-        const vdsDesc = (segVdsEl && segVdsEl.textContent) || "세부 사양 · WPC 확인";
-        const yearDesc = (segYearEl && segYearEl.textContent) || "미입력";
-        const plantDesc = (segPlantEl && segPlantEl.textContent) || "미입력";
+        const vdsDesc = (document.getElementById("segVdsDesc") ? document.getElementById("segVdsDesc").textContent : "") || "세부 사양 · WPC 확인";
+        const yearDesc = (document.getElementById("segYearDesc") ? document.getElementById("segYearDesc").textContent : "") || "미입력";
+        const plantDesc = (document.getElementById("segPlantDesc") ? document.getElementById("segPlantDesc").textContent : "") || "미입력";
         const inferredPreset = inferPresetKeyFromVin(raw, vdsDesc);
         store.currentPresetKey = inferredPreset;
 
@@ -920,11 +857,13 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       if (!bar) return;
       if (store.myCars.length === 0) {
         bar.classList.add("is-single-cta");
-        bar.innerHTML = `
+        if (!bar.innerHTML.includes("mpc-hero-addcar-cta")) {
+          bar.innerHTML = `
           <button type="button" class="btn-mp-primary-lg mpc-hero-addcar-cta" data-action="openFullPage" data-screen="addcar">
             + 내 차량 등록하기
           </button>
         `;
+        }
         const vehName = document.getElementById("vehName");
         const vehSpecs = document.getElementById("vehSpecs");
         const vinInp = document.getElementById("vinInput");
@@ -1043,8 +982,8 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
                 <span class="mpc-empty-car-plus">+</span>
               </span>
             </div>
-            <div style="font-size:var(--text-base); font-weight:800; color:var(--mp-grey-900);">등록된 차량이 없습니다</div>
-            <p style="font-size:var(--text-sm); color:var(--mp-grey-600); margin:6px 0 14px; line-height:1.55;">
+            <div style="font-size:var(--text-body); font-weight:800; color:var(--mp-grey-900);">등록된 차량이 없습니다</div>
+            <p style="font-size:var(--text-footnote); color:var(--mp-grey-600); margin:6px 0 14px; line-height:1.55;">
               오른쪽 위 <strong>+</strong> 버튼이나 아래 버튼을 눌러 내 차량을 추가해 보세요.
             </p>
             <button type="button" class="mpc-cta-btn" style="max-width:240px; margin:0 auto;" data-action="openFullPage" data-screen="addcar">+ 새 차량 추가하기</button>
@@ -1062,12 +1001,12 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
                 <div style="margin-bottom:4px;">
                   ${isCurrent ? `<span class="mp-badge-blue">현재 선택됨</span>` : `<span class="mp-badge-grey">터치해서 선택</span>`}
                 </div>
-                <div style="font-size:var(--text-base); font-weight:800; color:var(--mp-grey-900);">${escapeHtmlSafe(car.name)}</div>
-                <div style="font-family:monospace; font-size:var(--text-sm); font-weight:700; color:var(--mp-grey-600); margin-top:3px; font-variant-numeric:tabular-nums;">
+                <div style="font-size:var(--text-body); font-weight:800; color:var(--mp-grey-900);">${escapeHtmlSafe(car.name)}</div>
+                <div style="font-family:monospace; font-size:var(--text-footnote); font-weight:700; color:var(--mp-grey-600); margin-top:3px; font-variant-numeric:tabular-nums;">
                   ${escapeHtmlSafe(car.vin || "차대번호 미입력")}
                 </div>
               </div>
-              <button type="button" class="btn-mp-light" style="padding:7px 11px; font-size:var(--text-sm); color:var(--mp-red); flex-shrink:0;" data-action="requestDeleteMyCar" data-car-id="${escapeHtmlSafe(car.id)}">
+              <button type="button" class="btn-mp-light" style="padding:7px 11px; font-size:var(--text-footnote); color:var(--mp-red); flex-shrink:0;" data-action="requestDeleteMyCar" data-car-id="${escapeHtmlSafe(car.id)}">
                 삭제
               </button>
             </div>
@@ -1107,42 +1046,10 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       showToast("차량을 삭제했어요");
     }
 
-    let _isRegisteringVehicle = false;
-
-    export function syncPostAddCarScrollHint() {
-      const modal = document.getElementById("postAddCarSetupModal");
-      if (!modal || typeof modal.querySelector !== "function") return;
-      const card = modal.querySelector(".mpc-center-popup-card");
-      if (!card) return;
-      const scrollable = (card.scrollHeight || 0) > (card.clientHeight || 0) + 8;
-      const atBottom = !scrollable || ((card.scrollTop || 0) + (card.clientHeight || 0) >= (card.scrollHeight || 0) - 10);
-      if (card.classList) {
-        card.classList.toggle("is-scrollable", scrollable);
-        card.classList.toggle("at-bottom", atBottom);
-      }
-    }
-
-    function syncRegisteredCarHeaderQuick(car) {
-      if (!car) return;
-      const vinInp = document.getElementById("vinInput");
-      if (vinInp) vinInp.value = car.vin || "";
-      renderHeroVehTitle(car.name, car.specs);
-      const vehSpecsEl = document.getElementById("vehSpecs");
-      if (vehSpecsEl) {
-        vehSpecsEl.textContent = car.specs || (car.vin ? `차대번호 ${car.vin} 전용 맞춤 부품 목록이에요` : "등록된 내 차량");
-      }
-      const cVinEl = document.getElementById("counterVinText");
-      const cCarEl = document.getElementById("counterCarText");
-      if (cVinEl) cVinEl.textContent = car.vin || "차대번호 미입력";
-      if (cCarEl) cCarEl.textContent = car.name;
-    }
-
     export function registerNewVehicle() {
       if (_isRegisteringVehicle) return;
-      const newNameInp = document.getElementById("newCarNameInput");
-      const newVinInp = document.getElementById("newCarVinInput");
-      const nameVal = (newNameInp ? newNameInp.value : "").trim();
-      const vinVal = (newVinInp ? newVinInp.value : "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const nameVal = (document.getElementById("newCarNameInput") ? document.getElementById("newCarNameInput").value : "").trim();
+      const vinVal = (document.getElementById("newCarVinInput") ? document.getElementById("newCarVinInput").value : "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
 
       if (!nameVal) {
         showToast("차량 이름을 입력해 주세요");
@@ -1158,7 +1065,6 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       }
 
       _isRegisteringVehicle = true;
-      logWizardBreadcrumb("register_start");
       const submitBtn = (typeof document !== "undefined" && typeof document.querySelector === "function")
         ? document.querySelector('#addCarStep4 [data-action="registerNewVehicle"]')
         : null;
@@ -1179,6 +1085,7 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         );
         const preset = resolvedObj.key || inferPresetKeyFromVin(vinVal, nameVal);
         const yearStr = addCarWizardState && addCarWizardState.year ? `${addCarWizardState.year}년형` : "내 차량";
+        const initialKm = store.pendingHomeKm > 0 ? clampKmValue(store.pendingHomeKm) : 0;
 
         const newCar = {
           id: createUniqueId("car"),
@@ -1190,7 +1097,7 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
           customPhotoDataUrl: "",
           isSuv: (wizModel && wizModel.body === "suv") || nameVal.includes("싼타페") || nameVal.includes("투싼") || nameVal.includes("쏘렌토") || nameVal.includes("스포티지") || nameVal.includes("카니발") || nameVal.includes("GV"),
           fuelType: (addCarWizardState && addCarWizardState.fuelType) || "가솔린",
-          currentKm: 0,
+          currentKm: initialKm,
           tireSize: "",
           tirePsi: "",
           detailSpecs: {
@@ -1211,7 +1118,6 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         store.activeCarId = newCar.id;
         store.currentPresetKey = newCar.presetKey;
         persistAllStateToStorage(true);
-        logWizardBreadcrumb("register_saved:" + newCar.id);
 
         syncRegisteredCarHeaderQuick(newCar);
         openPostAddCarSetupModal(newCar);
@@ -1228,12 +1134,7 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         }
       } catch (err) {
         restoreAddCarSubmitBtn();
-        try {
-          if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.logWebError === "function") {
-            const msg = err && err.stack ? err.stack : (err && err.message ? err.message : String(err));
-            window.AndroidBridge.logWebError("wizard:register", msg);
-          }
-        } catch (_ignored) {}
+        console.error(err);
       } finally {
         _isRegisteringVehicle = false;
       }
@@ -1245,33 +1146,17 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       const titleEl = document.getElementById("postAddCarModalTitle");
       if (titleEl) titleEl.textContent = `${carObj ? carObj.name : "내 차량"} 등록 완료!`;
       const kmInp = document.getElementById("postAddCarKmInput");
-      if (kmInp) {
-        kmInp.value = (carObj && carObj.currentKm > 0)
-          ? String(carObj.currentKm)
-          : (store.pendingUnregisteredKm ? String(store.pendingUnregisteredKm) : "");
-      }
+      const prefillKm = (carObj && carObj.currentKm > 0) ? carObj.currentKm : store.pendingHomeKm;
+      if (kmInp) kmInp.value = prefillKm > 0 ? String(prefillKm) : "";
       const modal = document.getElementById("postAddCarSetupModal");
       if (modal) {
+        const body = typeof modal.querySelector === "function" ? modal.querySelector(".mpc-center-popup-body") : null;
+        if (body) body.scrollTop = 0;
         modal.classList.add("open");
-        const card = typeof modal.querySelector === "function" ? modal.querySelector(".mpc-center-popup-card") : null;
-        if (card) {
-          card.scrollTop = 0;
-          if (card.dataset && !card.dataset.scrollHintBound && typeof card.addEventListener === "function") {
-            card.dataset.scrollHintBound = "1";
-            card.addEventListener("scroll", syncPostAddCarScrollHint, { passive: true });
-          }
-        }
-        if (typeof requestAnimationFrame === "function") {
-          requestAnimationFrame(syncPostAddCarScrollHint);
-        } else {
-          syncPostAddCarScrollHint();
-        }
       }
-      logWizardBreadcrumb("post_modal_open");
     }
 
     export function finishPostAddCarSetup(allowNotifications) {
-      logWizardBreadcrumb("post_modal_finish:" + (allowNotifications ? "allow" : "skip"));
       const modal = document.getElementById("postAddCarSetupModal");
       if (modal) modal.classList.remove("open");
 
@@ -1279,14 +1164,14 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       store.pendingPostAddCarId = null;
       const car = store.myCars.find(c => c.id === targetId) || getActiveCarObj();
 
-      const postKmInp = document.getElementById("postAddCarKmInput");
-      const kmRaw = postKmInp ? postKmInp.value : "";
+      const kmRaw = (document.getElementById("postAddCarKmInput") ? document.getElementById("postAddCarKmInput").value : "") || "";
       const kmDigits = String(kmRaw).replace(/[^0-9]/g, "");
       const kmNum = kmDigits ? clampKmValue(kmDigits) : 0;
       if (car && kmNum > 0) {
-        updateCarOdometerIfHigher(car, kmNum);
+        recordMonthlyKmSnapshot(car, kmNum);
+        car.currentKm = kmNum;
       }
-      store.pendingUnregisteredKm = "";
+      store.pendingHomeKm = 0;
 
       store.appSettings.maintAlertNotify = Boolean(allowNotifications);
       persistAllStateToStorage(true);

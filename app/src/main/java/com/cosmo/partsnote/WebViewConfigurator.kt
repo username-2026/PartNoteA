@@ -3,14 +3,11 @@ package com.cosmo.partsnote
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
-import android.util.Log
 import android.view.View
-import android.webkit.ConsoleMessage
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
@@ -24,11 +21,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.content.edit
 import androidx.core.net.toUri
-import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewAssetLoader
-import androidx.webkit.WebViewFeature
 import com.google.android.material.snackbar.Snackbar
 import java.net.URI
 
@@ -162,6 +156,22 @@ class CameraPermissionCoordinator(
 }
 
 /**
+ * WebView 렌더러 프로세스 종료 시 화면 복구 허용 정책 (60초 안에 2번까지 복구, 3번째는 종료)
+ */
+object RendererRecoveryPolicy {
+    internal const val WINDOW_MS = 60_000L
+    internal const val MAX_RECOVERIES_IN_WINDOW = 2
+
+    internal fun registerAndShouldRecover(history: ArrayDeque<Long>, nowMs: Long): Boolean {
+        while (history.isNotEmpty() && nowMs - history.first() > WINDOW_MS) {
+            history.removeFirst()
+        }
+        history.addLast(nowMs)
+        return history.size <= MAX_RECOVERIES_IN_WINDOW
+    }
+}
+
+/**
  * WebView 보안 설정, WebViewAssetLoader, WebViewClient / WebChromeClient 조립 전담
  */
 object WebViewConfigurator {
@@ -176,7 +186,7 @@ object WebViewConfigurator {
         documentCoordinator: NativeDocumentCoordinator,
         cameraPermissionCoordinator: CameraPermissionCoordinator,
         onFirstPageFinished: () -> Unit,
-        onRenderProcessGoneCallback: ((Boolean, Int) -> Boolean)? = null
+        onRendererGone: (WebView, RenderProcessGoneDetail) -> Boolean
     ) {
         val assetLoader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(activity))
@@ -190,13 +200,6 @@ object WebViewConfigurator {
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        }
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-            WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, false)
-        }
-        @Suppress("DEPRECATION")
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
-            WebSettingsCompat.setForceDark(webView.settings, WebSettingsCompat.FORCE_DARK_OFF)
         }
 
         // 길게 누르기: 입력창(붙여넣기 메뉴)이 아닌 곳에서는 WebView 기본 롱프레스(선택·컨텍스트 메뉴·진동)를 소비합니다.
@@ -234,23 +237,9 @@ object WebViewConfigurator {
             }
 
             override fun onRenderProcessGone(
-                view: WebView?,
-                detail: RenderProcessGoneDetail?
-            ): Boolean {
-                val didCrash = detail?.didCrash() ?: false
-                val priority = detail?.rendererPriorityAtExit() ?: -1
-                Log.e("PartsNoteWebView", "onRenderProcessGone didCrash=$didCrash priority=$priority")
-                Log.e("PartsNoteDiag", "onRenderProcessGone didCrash=$didCrash priority=$priority")
-                try {
-                    activity.getSharedPreferences("partsnote_diag", Context.MODE_PRIVATE).edit(commit = true) {
-                        putLong("lastRenderCrashAt", System.currentTimeMillis())
-                        putBoolean("lastRenderDidCrash", didCrash)
-                        putInt("lastRenderPriority", priority)
-                    }
-                } catch (_: Exception) {
-                }
-                return onRenderProcessGoneCallback?.invoke(didCrash, priority) ?: false
-            }
+                view: WebView,
+                detail: RenderProcessGoneDetail
+            ): Boolean = onRendererGone(view, detail)
         }
 
         webView.webChromeClient = object : WebChromeClient() {
@@ -262,16 +251,6 @@ object WebViewConfigurator {
 
             override fun onPermissionRequest(request: PermissionRequest) {
                 cameraPermissionCoordinator.handleWebPermissionRequest(request)
-            }
-
-            override fun onConsoleMessage(consoleMessage: ConsoleMessage?): Boolean {
-                if (consoleMessage?.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                    Log.e(
-                        "PartsNoteWebConsole",
-                        "${consoleMessage.sourceId()}:${consoleMessage.lineNumber()} ${consoleMessage.message()}"
-                    )
-                }
-                return super.onConsoleMessage(consoleMessage)
             }
         }
     }

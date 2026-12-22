@@ -293,90 +293,60 @@ import { store } from "./store.js";
     }
 
 
-    function parseIsoDateParts(isoStr) {
-      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoStr || "").trim());
+    const DAY_MS = 86400000;
+
+    export function isoToDayNumber(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
       if (!m) return null;
-      const y = parseInt(m[1], 10);
-      const mon = parseInt(m[2], 10);
-      const d = parseInt(m[3], 10);
-      const dt = new Date(y, mon - 1, d);
-      if (dt.getFullYear() !== y || dt.getMonth() + 1 !== mon || dt.getDate() !== d) return null;
-      return { y, m: mon, d };
+      const y = Number(m[1]);
+      const mo = Number(m[2]) - 1;
+      const d = Number(m[3]);
+      const dt = new Date(Date.UTC(y, mo, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo || dt.getUTCDate() !== d) return null;
+      return dt.getTime() / DAY_MS;
     }
 
-    function getLocalTodayParts() {
-      const now = new Date();
-      return { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+    export function todayDayNumber(now = new Date()) {
+      return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / DAY_MS;
     }
 
-    function getDaysInMonth(year, month) {
-      return new Date(year, month, 0).getDate();
+    export function addCalendarMonths(dayNumber, months) {
+      const dt = new Date(dayNumber * DAY_MS);
+      const y = dt.getUTCFullYear();
+      const targetMonth = dt.getUTCMonth() + months;
+      const lastDay = new Date(Date.UTC(y, targetMonth + 1, 0)).getUTCDate();
+      return Date.UTC(y, targetMonth, Math.min(dt.getUTCDate(), lastDay)) / DAY_MS;
     }
 
-    function addCalendarMonths(parts, monthsToAdd) {
-      const totalMonths = parts.y * 12 + (parts.m - 1) + Number(monthsToAdd || 0);
-      const targetY = Math.floor(totalMonths / 12);
-      const targetM = (totalMonths % 12) + 1;
-      const targetD = Math.min(parts.d, getDaysInMonth(targetY, targetM));
-      return { y: targetY, m: targetM, d: targetD };
-    }
-
-    function diffCalendarDays(fromParts, toParts) {
-      const fromUtc = Date.UTC(fromParts.y, fromParts.m - 1, fromParts.d);
-      const toUtc = Date.UTC(toParts.y, toParts.m - 1, toParts.d);
-      return Math.round((toUtc - fromUtc) / 86400000);
-    }
-
-    export function shiftCalendarDays(parts, deltaDays) {
-      const dt = new Date(parts.y, parts.m - 1, parts.d + Math.round(Number(deltaDays) || 0));
-      return { y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() };
-    }
-
-    export function diffCalendarYmd(fromParts, toParts) {
-      if (!fromParts || !toParts || diffCalendarDays(fromParts, toParts) <= 0) {
-        return { years: 0, months: 0, days: 0 };
-      }
-      let totalMonths = (toParts.y - fromParts.y) * 12 + (toParts.m - fromParts.m);
-      let anchor = addCalendarMonths(fromParts, totalMonths);
-      if (diffCalendarDays(anchor, toParts) < 0) {
-        totalMonths -= 1;
-        anchor = addCalendarMonths(fromParts, totalMonths);
-      }
-      const days = Math.max(0, diffCalendarDays(anchor, toParts));
+    export function calendarPeriodBetween(fromDay, toDay) {
+      if (toDay <= fromDay) return { years: 0, months: 0, days: 0 };
+      const a = new Date(fromDay * DAY_MS);
+      const b = new Date(toDay * DAY_MS);
+      let months = (b.getUTCFullYear() - a.getUTCFullYear()) * 12 + (b.getUTCMonth() - a.getUTCMonth());
+      while (months > 0 && addCalendarMonths(fromDay, months) > toDay) months -= 1;
       return {
-        years: Math.floor(totalMonths / 12),
-        months: totalMonths % 12,
-        days
+        years: Math.floor(months / 12),
+        months: months % 12,
+        days: toDay - addCalendarMonths(fromDay, months)
       };
     }
 
-    export function formatCalendarYmdSpanKo(ymd) {
-      const years = Math.max(0, Number(ymd && ymd.years) || 0);
-      const months = Math.max(0, Number(ymd && ymd.months) || 0);
-      const days = Math.max(0, Number(ymd && ymd.days) || 0);
+    export function formatPeriodKo(period) {
+      const p = period || { years: 0, months: 0, days: 0 };
       const parts = [];
-      if (years > 0) parts.push(`${years}년`);
-      if (months > 0) parts.push(`${months}개월`);
-      if (days > 0 || parts.length === 0) parts.push(`${days}일`);
+      if (p.years > 0) parts.push(`${p.years}년`);
+      if (p.months > 0) parts.push(`${p.months}개월`);
+      if (p.days > 0 || parts.length === 0) parts.push(`${p.days}일`);
       return parts.join(" ");
     }
 
-    export function formatElapsedPeriodKo(daysOrYmd) {
-      if (daysOrYmd && typeof daysOrYmd === "object") {
-        const years = Number(daysOrYmd.years) || 0;
-        const months = Number(daysOrYmd.months) || 0;
-        const days = Number(daysOrYmd.days) || 0;
-        if (years <= 0 && months <= 0 && days <= 0) return "오늘 교체";
-        return `${formatCalendarYmdSpanKo({ years, months, days })} 경과`;
-      }
-      const total = Math.floor(Number(daysOrYmd) || 0);
-      if (total <= 0) return "오늘 교체";
-      const today = getLocalTodayParts();
-      const past = shiftCalendarDays(today, -total);
-      return `${formatCalendarYmdSpanKo(diffCalendarYmd(past, today))} 경과`;
+    export function formatElapsedPeriodKo(period) {
+      const p = period || { years: 0, months: 0, days: 0 };
+      if (p.years <= 0 && p.months <= 0 && p.days <= 0) return "오늘 교체";
+      return `${formatPeriodKo(p)} 경과`;
     }
 
-    export function computeMaintItemEval(car, def) {
+    export function computeMaintItemEval(car, def, now = new Date()) {
       const rec = car.maintRecords[def.key];
       if (!rec || !rec.recorded) {
         return { def, recorded: false, effectiveRatio: -1 };
@@ -390,36 +360,22 @@ import { store } from "./store.js";
       const remainKm = intervalKm - drivenKm;
       const kmRatio = drivenKm / intervalKm;
 
-      const todayParts = getLocalTodayParts();
-      const lastParts = parseIsoDateParts(rec.lastDate);
-      let totalDays = 1;
-      let elapsedDays = 0;
-      let remainDays = 0;
-      let dateRatio = 0;
-      let nextDateLabel = "";
-      let nextDueIso = "";
-      let elapsedYmd = { years: 0, months: 0, days: 0 };
-      let remainYmd = { years: 0, months: 0, days: 0 };
-      let overdueYmd = { years: 0, months: 0, days: 0 };
-
-      if (lastParts) {
-        // 말일 클램핑을 적용해 실제 달력 기준 교체 예정일과 일수를 계산합니다.
-        const dueParts = addCalendarMonths(lastParts, intervalMonths);
-        totalDays = Math.max(1, diffCalendarDays(lastParts, dueParts));
-        elapsedDays = Math.max(0, diffCalendarDays(lastParts, todayParts));
-        remainDays = diffCalendarDays(todayParts, dueParts);
-        dateRatio = elapsedDays / totalDays;
-        elapsedYmd = diffCalendarYmd(lastParts, todayParts);
-        remainYmd = remainDays > 0 ? diffCalendarYmd(todayParts, dueParts) : { years: 0, months: 0, days: 0 };
-        overdueYmd = remainDays < 0 ? diffCalendarYmd(dueParts, todayParts) : { years: 0, months: 0, days: 0 };
-        nextDueIso = `${dueParts.y}-${String(dueParts.m).padStart(2, "0")}-${String(dueParts.d).padStart(2, "0")}`;
-        nextDateLabel = `${String(dueParts.y).slice(2)}년 ${dueParts.m}월`;
-      } else {
-        const dueParts = addCalendarMonths(todayParts, intervalMonths);
-        totalDays = Math.max(1, diffCalendarDays(todayParts, dueParts));
-        remainDays = totalDays;
-        remainYmd = { years: Math.floor(intervalMonths / 12), months: intervalMonths % 12, days: 0 };
-      }
+      const todayDay = todayDayNumber(now);
+      const parsedLastDay = isoToDayNumber(rec.lastDate);
+      const lastDay = parsedLastDay === null ? todayDay : parsedLastDay;
+      const dueDay = addCalendarMonths(lastDay, intervalMonths);
+      const totalDays = Math.max(1, dueDay - lastDay);
+      const elapsedDays = Math.max(0, todayDay - lastDay);
+      const remainDays = totalDays - elapsedDays;
+      const elapsedPeriod = calendarPeriodBetween(lastDay, Math.max(lastDay, todayDay));
+      const remainPeriod = remainDays >= 0
+        ? calendarPeriodBetween(Math.max(lastDay, todayDay), dueDay)
+        : calendarPeriodBetween(dueDay, todayDay);
+      const dueDate = new Date(dueDay * DAY_MS);
+      const nextDateLabel = parsedLastDay === null
+        ? ""
+        : `${String(dueDate.getUTCFullYear()).slice(2)}년 ${dueDate.getUTCMonth() + 1}월`;
+      const dateRatio = elapsedDays / totalDays;
 
       const datePct = Math.min(100, Math.max(1, Math.round(dateRatio * 100)));
       const kmPct = Math.min(100, Math.max(1, Math.round(kmRatio * 100)));
@@ -435,7 +391,7 @@ import { store } from "./store.js";
       if (rawPct >= 95 || remainKm <= 0 || remainDays <= 0) tone = "urgent";
       else if (rawPct >= 80 || remainKm <= 1500 || remainDays <= 30) tone = "soon";
 
-      const elapsedLabel = byDate ? formatElapsedPeriodKo(elapsedYmd) : `${drivenKm.toLocaleString()}km 경과`;
+      const elapsedLabel = byDate ? formatElapsedPeriodKo(elapsedPeriod) : `${drivenKm.toLocaleString()}km 경과`;
       const cycleLabel = byDate ? `${intervalMonths}개월` : `${intervalKm.toLocaleString()}km`;
       const nextDueLabel = tone === "urgent"
         ? "정비 필요"
@@ -447,16 +403,14 @@ import { store } from "./store.js";
         recorded: true,
         intervalKm,
         intervalMonths,
-        totalDays,
         elapsedDays,
+        elapsedPeriod,
+        totalDays,
         drivenKm,
         remainKm,
         remainDays,
-        dateRatio,
-        elapsedYmd,
-        remainYmd,
-        overdueYmd,
-        nextDueIso,
+        remainPeriod,
+        byDate,
         datePct,
         kmPct,
         dateTone,

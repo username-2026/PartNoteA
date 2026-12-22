@@ -171,6 +171,20 @@ class PartsNoteNativePolicyTest {
     }
 
     @Test
+    fun rendererRecoveryPolicy_allowsTwoRecoveriesPerMinute() {
+        assertEquals(60_000L, RendererRecoveryPolicy.WINDOW_MS)
+        val history = ArrayDeque<Long>()
+        assertTrue(RendererRecoveryPolicy.registerAndShouldRecover(history, 0L))
+        assertTrue(RendererRecoveryPolicy.registerAndShouldRecover(history, 10_000L))
+        assertFalse(RendererRecoveryPolicy.registerAndShouldRecover(history, 20_000L))
+
+        assertTrue(RendererRecoveryPolicy.registerAndShouldRecover(history, 90_000L))
+        assertEquals(1, history.size)
+        assertTrue(RendererRecoveryPolicy.registerAndShouldRecover(history, 100_000L))
+        assertFalse(RendererRecoveryPolicy.registerAndShouldRecover(history, 110_000L))
+    }
+
+    @Test
     fun webAppBridge_exposesAsyncClipboardAndMaintAlertDetail() {
         val methods = WebAppBridge::class.java.declaredMethods.map { it.name }.toSet()
         assertTrue(methods.contains("requestClipboardTextAsync"))
