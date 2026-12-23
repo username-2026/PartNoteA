@@ -5,10 +5,10 @@ import { syncSettingsSwitches } from "./drawer_settings.js";
 import { svgSpriteIcon } from "./icons.js";
 import { getActiveCarObj } from "./maint_catalog.js";
 import { openDeleteConfirmModal } from "./maint_detail.js";
-import { recordMonthlyKmSnapshot, updateCarOdometerIfHigher } from "./maint_tab.js";
 import { closeFullPageWindow } from "./navigation.js";
 import { store } from "./store.js";
-import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage } from "./utils_common.js";
+import { clampKmValue, clearContainerInlineErrors, clearFieldInlineError, createUniqueId, escapeHtmlSafe, persistAllStateToStorage, setFieldInlineError, validateKmField } from "./utils_common.js";
+import { recordMonthlyKmSnapshot } from "./maint_tab.js";
 
 // VIN 해독용 공식 표준 코드 맵 (ISO 3779 / ISO 3780 및 현대·기아·제네시스 국내 기준)
     export const VIN_WMI_MAP = {
@@ -38,6 +38,182 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       "V": "2027년형(또는 1997)", "W": "2028년형(또는 1998)", "X": "2029년형(또는 1999)", "Y": "2030년형(또는 2000)"
     };
     const VIN_FORBIDDEN_YEAR_CHARS = new Set(["I", "O", "Q", "U", "Z", "0"]);
+    export const VIN_MIN_LENGTH = 10;
+    export const VIN_MAX_LENGTH = 17;
+
+    export function sanitizeVinInputValue(raw) {
+      const rawTrimmed = String(raw != null ? raw : "").trim();
+      const upper = rawTrimmed.toUpperCase();
+      let cleaned = "";
+      let hadForbiddenIOQ = false;
+      let hadInvalidChars = false;
+      for (let i = 0; i < upper.length; i++) {
+        const ch = upper.charAt(i);
+        if (ch === "I" || ch === "O" || ch === "Q") {
+          hadForbiddenIOQ = true;
+        } else if (/^[A-Z0-9]$/.test(ch)) {
+          if (cleaned.length < VIN_MAX_LENGTH) cleaned += ch;
+        } else {
+          hadInvalidChars = true;
+        }
+      }
+      return { cleaned, hadForbiddenIOQ, hadInvalidChars, rawTrimmed };
+    }
+
+    export function validateVinValue(raw, options) {
+      const allowEmpty = Boolean(options && options.allowEmpty);
+      const { cleaned, hadForbiddenIOQ, hadInvalidChars, rawTrimmed } = sanitizeVinInputValue(raw);
+      if (!rawTrimmed) {
+        return allowEmpty
+          ? { ok: true, value: "", empty: true, reason: "", message: "" }
+          : { ok: false, value: "", empty: true, reason: "EMPTY", message: "차대번호(10~17자리)를 입력해 주세요" };
+      }
+      if (hadInvalidChars) {
+        return {
+          ok: false,
+          value: cleaned,
+          empty: false,
+          reason: "INVALID_CHAR",
+          message: "차대번호는 영문과 숫자만 입력할 수 있어요 (한글·특수문자 불가)"
+        };
+      }
+      if (hadForbiddenIOQ) {
+        return {
+          ok: false,
+          value: cleaned,
+          empty: false,
+          reason: "FORBIDDEN_IOQ",
+          message: "차대번호에는 영문 I·O·Q를 사용할 수 없어요 (숫자 1·0 확인)"
+        };
+      }
+      if (cleaned.length < VIN_MIN_LENGTH || cleaned.length > VIN_MAX_LENGTH) {
+        return {
+          ok: false,
+          value: cleaned,
+          empty: false,
+          reason: "LENGTH",
+          message: "차대번호는 10~17자리로 입력해 주세요 (현재 " + cleaned.length + "자리)"
+        };
+      }
+      if (cleaned.length === VIN_MAX_LENGTH && VIN_FORBIDDEN_YEAR_CHARS.has(cleaned.charAt(9))) {
+        return {
+          ok: false,
+          value: cleaned,
+          empty: false,
+          reason: "INVALID_YEAR_CHAR",
+          message: "10번째 연식 코드에 사용할 수 없는 문자(" + cleaned.charAt(9) + ")가 포함되어 있어요"
+        };
+      }
+      return { ok: true, value: cleaned, empty: false, reason: "", message: "" };
+    }
+
+    export function setHomeVinInlineMsg(msg, tone) {
+      const box = (typeof document !== "undefined") ? document.getElementById("homeVinInlineMsg") : null;
+      const inp = (typeof document !== "undefined") ? document.getElementById("vinInput") : null;
+      if (box) {
+        if (!msg) {
+          box.textContent = "";
+          box.className = "wizard-vin-hint";
+          box.style.display = "none";
+        } else {
+          box.textContent = msg;
+          box.className = tone === "warn" ? "wizard-vin-hint is-warn" : (tone === "ok" ? "wizard-vin-hint is-ok" : "wizard-vin-hint");
+          box.style.display = "block";
+        }
+      }
+      if (inp) {
+        if (inp.classList) inp.classList.toggle("is-invalid", tone === "warn");
+        if (typeof inp.setAttribute === "function") inp.setAttribute("aria-invalid", tone === "warn" ? "true" : "false");
+      }
+    }
+
+    function buildVinValidSummaryText(v) {
+      const wmiDesc = VIN_WMI_MAP[v.substring(0, 3)] || (v.startsWith("K") ? "국내 완성차" : "해외/기타 완성차");
+      const yrChar = v.length >= 10 ? v.charAt(9) : "";
+      const yrDesc = VIN_YEAR_MAP[yrChar] || "";
+      const plantDesc = v.length >= 11 ? decodePlantCode(v.charAt(10), v.substring(0, 3)) : "";
+      const parts = [
+        wmiDesc,
+        yrDesc,
+        plantDesc && !plantDesc.startsWith("미확인") && plantDesc !== "미입력" ? plantDesc : ""
+      ].filter(Boolean);
+      return parts.length > 0
+        ? "확인됨 · " + parts.join(" · ") + " (" + v.length + "자리)"
+        : v.length + "자리 차대번호 입력 완료";
+    }
+
+    export function handleVinFieldInput(inputEl, hintEl, opts) {
+      const isHome = Boolean(opts && opts.isHome);
+      const isComposing = Boolean(opts && opts.isComposing);
+      const rawVal = (inputEl && typeof inputEl.value === "string")
+        ? inputEl.value
+        : String((opts && opts.fallbackVal) || "");
+
+      if (isComposing) {
+        const hasInvalidNow = /[^A-Za-z0-9]/.test(rawVal);
+        if (hasInvalidNow) {
+          const warnMsg = "차대번호는 영문과 숫자만 입력할 수 있어요 (한글·특수문자 불가)";
+          if (isHome) {
+            setHomeVinInlineMsg(warnMsg, "warn");
+          } else if (hintEl) {
+            hintEl.textContent = warnMsg;
+            hintEl.className = "wizard-vin-hint is-warn";
+          }
+          if (inputEl && inputEl.classList) inputEl.classList.add("is-invalid");
+        }
+        return rawVal;
+      }
+
+      const { cleaned, hadForbiddenIOQ, hadInvalidChars, rawTrimmed } = sanitizeVinInputValue(rawVal);
+      if (inputEl && !(opts && opts.skipMutate) && inputEl.value !== cleaned) {
+        inputEl.value = cleaned;
+      }
+
+      if (isHome) {
+        const clearBtn = (typeof document !== "undefined") ? document.getElementById("vinClearBtn") : null;
+        if (clearBtn) clearBtn.style.display = cleaned.length > 0 ? "inline-flex" : "none";
+      }
+
+      let msg = "";
+      let tone = "";
+      if (hadForbiddenIOQ) {
+        msg = "영문 I·O·Q는 사용할 수 없어 제외했어요 (숫자 1·0 확인) · " + cleaned.length + " / 10~17자리";
+        tone = "warn";
+      } else if (hadInvalidChars) {
+        msg = "한글·특수문자는 입력할 수 없어 제외했어요 (영문·숫자만 가능) · " + cleaned.length + " / 10~17자리";
+        tone = "warn";
+      } else if (!rawTrimmed || cleaned.length === 0) {
+        msg = isHome ? "" : "지금 모르시면 비워두고 등록한 뒤 홈 화면에서 입력하셔도 돼요";
+        tone = "";
+      } else if (cleaned.length < VIN_MIN_LENGTH) {
+        msg = cleaned.length + " / 10~17자리 입력 중 · 영문(I·O·Q 제외)·숫자로 10~17자리를 입력해 주세요";
+        tone = "";
+      } else {
+        const valid = validateVinValue(cleaned, { allowEmpty: false });
+        if (!valid.ok) {
+          msg = valid.message;
+          tone = "warn";
+        } else {
+          msg = buildVinValidSummaryText(cleaned);
+          tone = "ok";
+        }
+      }
+
+      if (isHome) {
+        setHomeVinInlineMsg(msg, tone);
+        decodeVinLive(cleaned);
+      } else {
+        if (hintEl) {
+          hintEl.textContent = msg;
+          hintEl.className = tone === "warn" ? "wizard-vin-hint is-warn" : (tone === "ok" ? "wizard-vin-hint is-ok" : "wizard-vin-hint");
+        }
+        if (inputEl) {
+          if (inputEl.classList) inputEl.classList.toggle("is-invalid", tone === "warn");
+          if (typeof inputEl.setAttribute === "function") inputEl.setAttribute("aria-invalid", tone === "warn" ? "true" : "false");
+        }
+      }
+      return cleaned;
+    }
     // 검증된 현대·기아 국내 공장 코드 (11번째 자리)
     export const VIN_PLANT_MAP = {
       "U": "울산공장", "A": "아산공장", "C": "전주공장",
@@ -68,9 +244,41 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       return "세부 사양 · WPC 확인";
     }
 
+    function resetVinSegments(summaryText, isEmptyState) {
+      const setSegEmpty = (codeId, descId) => {
+        const cEl = document.getElementById(codeId);
+        const dEl = document.getElementById(descId);
+        if (cEl) {
+          cEl.textContent = "미입력";
+          cEl.classList.add("is-empty");
+        }
+        if (dEl) dEl.textContent = "";
+      };
+      setSegEmpty("segWmi", "segWmiDesc");
+      setSegEmpty("segVds", "segVdsDesc");
+      setSegEmpty("segYear", "segYearDesc");
+      setSegEmpty("segPlant", "segPlantDesc");
+      const sumEl = document.getElementById("vinSummaryLineText");
+      if (sumEl) {
+        sumEl.textContent = summaryText;
+        sumEl.classList.toggle("is-empty", Boolean(isEmptyState));
+      }
+    }
+
     export function decodeVinLive(rawVin) {
-      const v = (rawVin || "").trim().toUpperCase();
-      const hasForbiddenVinChar = /[IOQ]/.test(v);
+      const raw = String(rawVin != null ? rawVin : "").trim().toUpperCase();
+      if (!raw) {
+        resetVinSegments("차대번호 미입력 · 터치하여 상세 보기", true);
+        return;
+      }
+
+      const check = validateVinValue(raw, { allowEmpty: false });
+      if (!check.ok) {
+        resetVinSegments(check.message, false);
+        return;
+      }
+
+      const v = check.value;
       const wmi = v.length >= 3 ? v.substring(0, 3) : "---";
       const vds = v.length >= 8 ? v.substring(3, 8) : "-----";
       const yearChar = v.length >= 10 ? v.charAt(9) : "-";
@@ -85,7 +293,7 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
 
       const yearDesc = yearChar === "-"
         ? "미입력"
-        : (VIN_YEAR_MAP[yearChar] || (VIN_FORBIDDEN_YEAR_CHARS.has(yearChar) ? "형식 오류(금지문자)" : "확인 불가"));
+        : (VIN_YEAR_MAP[yearChar] || (VIN_FORBIDDEN_YEAR_CHARS.has(yearChar) ? (v.length === 17 ? "형식 오류(금지문자)" : "구형/단축 VIN") : "확인 불가"));
       const plantDesc = decodePlantCode(plantChar, wmi);
 
       const setVinSeg = (codeId, descId, isEmpty, codeVal, descVal) => {
@@ -112,28 +320,20 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
 
       const sumEl = document.getElementById("vinSummaryLineText");
       if (sumEl) {
-        if (!v) {
-          sumEl.textContent = "차대번호 미입력 · 터치하여 상세 보기";
-          sumEl.classList.add("is-empty");
-        } else if (hasForbiddenVinChar) {
-          sumEl.textContent = "차대번호 형식 확인 필요 (영문 I·O·Q 사용 불가)";
-          sumEl.classList.remove("is-empty");
-        } else {
-          const wmiDescVal = (document.getElementById("segWmiDesc") ? document.getElementById("segWmiDesc").textContent : "") || "";
-          const vdsDescVal = (document.getElementById("segVdsDesc") ? document.getElementById("segVdsDesc").textContent : "") || "";
-          const yearDescVal = (document.getElementById("segYearDesc") ? document.getElementById("segYearDesc").textContent : "") || "";
-          const plantDescVal = (document.getElementById("segPlantDesc") ? document.getElementById("segPlantDesc").textContent : "") || "";
-          const skipGenericVds = (vdsDescVal === "세부 사양 · WPC 확인");
-          const skipUnknownPlant = plantDescVal.startsWith("미확인 공장");
-          const parts = [
-            wmiDescVal,
-            skipGenericVds ? "" : vdsDescVal,
-            yearDescVal,
-            skipUnknownPlant ? "" : plantDescVal
-          ].filter(t => t && t !== "미입력" && t !== "차대번호 입력 대기" && t !== "확인 불가");
-          sumEl.textContent = parts.length > 0 ? parts.join(" · ") : `${v} · 터치하여 상세 보기`;
-          sumEl.classList.remove("is-empty");
-        }
+        const wmiDescVal = (document.getElementById("segWmiDesc") ? document.getElementById("segWmiDesc").textContent : "") || "";
+        const vdsDescVal = (document.getElementById("segVdsDesc") ? document.getElementById("segVdsDesc").textContent : "") || "";
+        const yearDescVal = (document.getElementById("segYearDesc") ? document.getElementById("segYearDesc").textContent : "") || "";
+        const plantDescVal = (document.getElementById("segPlantDesc") ? document.getElementById("segPlantDesc").textContent : "") || "";
+        const skipGenericVds = (vdsDescVal === "세부 사양 · WPC 확인");
+        const skipUnknownPlant = plantDescVal.startsWith("미확인 공장");
+        const parts = [
+          wmiDescVal,
+          skipGenericVds ? "" : vdsDescVal,
+          yearDescVal,
+          skipUnknownPlant ? "" : plantDescVal
+        ].filter(t => t && t !== "미입력" && t !== "차대번호 입력 대기" && t !== "확인 불가" && t !== "구형/단축 VIN");
+        sumEl.textContent = parts.length > 0 ? parts.join(" · ") : `${v} · 터치하여 상세 보기`;
+        sumEl.classList.remove("is-empty");
       }
     }
 
@@ -524,7 +724,15 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       if (vinInp) vinInp.value = "";
       if (searchInp) searchInp.value = "";
       if (globalInp) globalInp.value = "";
-      if (vinHint) vinHint.textContent = "지금 모르시면 비워두고 등록한 뒤 홈 화면에서 입력하셔도 돼요";
+      if (vinHint) {
+        vinHint.textContent = "지금 모르시면 비워두고 등록한 뒤 홈 화면에서 입력하셔도 돼요";
+        vinHint.className = "wizard-vin-hint";
+      }
+      if (vinInp) {
+        if (vinInp.classList) vinInp.classList.remove("is-invalid");
+        if (typeof vinInp.setAttribute === "function") vinInp.setAttribute("aria-invalid", "false");
+        if (vinInp.dataset) vinInp.dataset.composing = "0";
+      }
       filterWizardGlobalModels("");
       syncWizardSegmentChips("ALL");
       goAddCarWizardStep(1);
@@ -782,31 +990,15 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       goAddCarWizardStep(4);
     }
 
-    export function onWizardVinInput(rawVal) {
-      const hint = document.getElementById("wizardVinLiveHint");
-      if (!hint) return;
-      const v = String(rawVal || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-      if (!v) {
-        hint.textContent = "지금 모르시면 비워두고 등록한 뒤 홈 화면에서 입력하셔도 돼요";
-        hint.className = "wizard-vin-hint";
-        return;
-      }
-      if (/[IOQ]/.test(v)) {
-        hint.textContent = "차대번호에는 영문 I·O·Q를 사용할 수 없어요 (숫자 1·0 확인)";
-        hint.className = "wizard-vin-hint is-warn";
-        return;
-      }
-      if (v.length < 17) {
-        hint.textContent = `${v.length} / 17자리 입력 중 · 17자리 입력 시 제조사·연식을 자동 확인해요`;
-        hint.className = "wizard-vin-hint";
-        return;
-      }
-      const wmiDesc = VIN_WMI_MAP[v.substring(0, 3)] || (v.startsWith("K") ? "국내 완성차" : "기타 제조사");
-      const yrDesc = VIN_YEAR_MAP[v.charAt(9)] || "";
-      const plantDesc = decodePlantCode(v.charAt(10), v.substring(0, 3));
-      const parts = [wmiDesc, yrDesc, plantDesc.startsWith("미확인") ? "" : plantDesc].filter(Boolean);
-      hint.textContent = parts.length > 0 ? `확인됨 · ${parts.join(" · ")}` : "17자리 차대번호 입력 완료";
-      hint.className = "wizard-vin-hint is-ok";
+    export function onWizardVinInput(rawVal, opts) {
+      const vinInp = (typeof document !== "undefined") ? document.getElementById("newCarVinInput") : null;
+      const hint = (typeof document !== "undefined") ? document.getElementById("wizardVinLiveHint") : null;
+      return handleVinFieldInput(vinInp, hint, {
+        isHome: false,
+        isComposing: Boolean(opts && opts.isComposing),
+        skipMutate: Boolean(opts && opts.skipMutate),
+        fallbackVal: rawVal
+      });
     }
 
     export function selectWizardFuelType(fuel) {
@@ -820,36 +1012,48 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
 
     export function handleVinSearch() {
       const vinInp = document.getElementById("vinInput");
-      const raw = String(vinInp ? vinInp.value : "").trim().toUpperCase();
-      if (!raw) {
-        showToast("17자리 차대번호를 입력해 주세요");
-        return;
+      const raw = String(vinInp ? vinInp.value : "").trim();
+      const check = validateVinValue(raw, { allowEmpty: false });
+      if (!check.ok) {
+        setHomeVinInlineMsg(check.message, "warn");
+        decodeVinLive(raw);
+        return false;
       }
-      if (vinInp) vinInp.value = raw;
-      decodeVinLive(raw);
 
-      const matchedCar = store.myCars.find(c => c && (c.vin || "").toUpperCase() === raw);
+      const validVin = check.value;
+      if (vinInp) vinInp.value = validVin;
+      decodeVinLive(validVin);
+      setHomeVinInlineMsg("확인됨 · 차대번호가 적용되었어요 (" + validVin.length + "자리)", "ok");
+
+      const matchedCar = store.myCars.find(c => c && (c.vin || "").toUpperCase() === validVin);
       if (matchedCar) {
         selectMyCar(matchedCar.id);
       } else {
         const vdsDesc = (document.getElementById("segVdsDesc") ? document.getElementById("segVdsDesc").textContent : "") || "세부 사양 · WPC 확인";
         const yearDesc = (document.getElementById("segYearDesc") ? document.getElementById("segYearDesc").textContent : "") || "미입력";
         const plantDesc = (document.getElementById("segPlantDesc") ? document.getElementById("segPlantDesc").textContent : "") || "미입력";
-        const inferredPreset = inferPresetKeyFromVin(raw, vdsDesc);
+        const inferredPreset = inferPresetKeyFromVin(validVin, vdsDesc);
         store.currentPresetKey = inferredPreset;
 
-        const isKia = raw.startsWith("KN");
-        const newTitle = `${isKia ? "기아" : "현대"} ${vdsDesc} (${yearDesc})`;
+        const isKia = validVin.startsWith("KN");
+        const isHyundai = validVin.startsWith("KM");
+        const brandPrefix = isKia ? "기아 " : (isHyundai ? "현대 " : "");
+        const yearSuffix = (yearDesc && yearDesc !== "미입력" && yearDesc !== "확인 불가" && yearDesc !== "구형/단축 VIN") ? " (" + yearDesc + ")" : "";
+        const newTitle = `${brandPrefix}${vdsDesc}${yearSuffix}`;
+        updateAllViews();
+        if (vinInp) vinInp.value = validVin;
+        decodeVinLive(validVin);
+        setHomeVinInlineMsg("확인됨 · 차대번호가 적용되었어요 (" + validVin.length + "자리)", "ok");
         renderHeroVehTitle(newTitle, yearDesc);
         const vehSpecsEl = document.getElementById("vehSpecs");
         const cVinEl = document.getElementById("counterVinText");
         const cCarEl = document.getElementById("counterCarText");
         if (vehSpecsEl) vehSpecsEl.textContent = `${plantDesc} 출고 · 해당 차종 전용 부품 목록으로 전환되었어요`;
-        if (cVinEl) cVinEl.textContent = raw;
+        if (cVinEl) cVinEl.textContent = validVin;
         if (cCarEl) cCarEl.textContent = newTitle;
-        updateAllViews();
         showToast(`${vdsDesc} 차량 전용 부품 목록을 불러왔어요`);
       }
+      return true;
     }
 
     export function renderMyCarsQuickBar() {
@@ -870,13 +1074,15 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
         const vinClearBtn = document.getElementById("vinClearBtn");
         const counterCar = document.getElementById("counterCarText");
         const counterVin = document.getElementById("counterVinText");
-        if (vehName) vehName.textContent = "내 차량을 등록해 주세요";
-        if (vehSpecs) vehSpecs.textContent = "브랜드·차종·연식을 선택하면 정비 주기와 순정 부품 관리가 시작돼요";
-        if (vinInp) vinInp.value = "";
-        if (vinClearBtn) vinClearBtn.style.display = "none";
-        if (typeof decodeVinLive === "function") decodeVinLive("");
-        if (counterCar) counterCar.textContent = "등록된 차량 없음";
-        if (counterVin) counterVin.textContent = "차대번호 미입력";
+        const hasTypedVin = Boolean(vinInp && String(vinInp.value || "").trim().length > 0);
+        if (!hasTypedVin) {
+          if (vehName) vehName.textContent = "내 차량을 등록해 주세요";
+          if (vehSpecs) vehSpecs.textContent = "브랜드·차종·연식을 선택하면 정비 주기와 순정 부품 관리가 시작돼요";
+          if (vinClearBtn) vinClearBtn.style.display = "none";
+          if (typeof decodeVinLive === "function") decodeVinLive("");
+          if (counterCar) counterCar.textContent = "등록된 차량 없음";
+          if (counterVin) counterVin.textContent = "차대번호 미입력";
+        }
       } else {
         bar.classList.remove("is-single-cta");
         const chipsHtml = store.myCars.map(car => `
@@ -939,7 +1145,10 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
 
       const vinInp = document.getElementById("vinInput");
       if (vinInp) vinInp.value = car.vin || "";
-      onVinInputChange(car.vin || "");
+      const clearBtn = document.getElementById("vinClearBtn");
+      if (clearBtn) clearBtn.style.display = (car.vin && car.vin.length > 0) ? "inline-flex" : "none";
+      setHomeVinInlineMsg("", "");
+      decodeVinLive(car.vin || "");
 
       renderHeroVehTitle(car.name, car.specs);
       const vehSpecsEl = document.getElementById("vehSpecs");
@@ -1049,20 +1258,28 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
     export function registerNewVehicle() {
       if (_isRegisteringVehicle) return;
       const nameVal = (document.getElementById("newCarNameInput") ? document.getElementById("newCarNameInput").value : "").trim();
-      const vinVal = (document.getElementById("newCarVinInput") ? document.getElementById("newCarVinInput").value : "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const vinInp = document.getElementById("newCarVinInput");
+      const rawVin = (vinInp ? vinInp.value : "").trim();
+      const vinHint = document.getElementById("wizardVinLiveHint");
 
       if (!nameVal) {
         showToast("차량 이름을 입력해 주세요");
         return;
       }
-      if (vinVal && /[IOQ]/.test(vinVal)) {
-        showToast("차대번호에는 영문 I·O·Q를 사용할 수 없어요");
+      const vinCheck = validateVinValue(rawVin, { allowEmpty: true });
+      if (!vinCheck.ok) {
+        if (vinHint) {
+          vinHint.textContent = vinCheck.message;
+          vinHint.className = "wizard-vin-hint is-warn";
+        }
+        if (vinInp) {
+          if (vinInp.classList) vinInp.classList.add("is-invalid");
+          if (typeof vinInp.setAttribute === "function") vinInp.setAttribute("aria-invalid", "true");
+          if (typeof vinInp.focus === "function") vinInp.focus();
+        }
         return;
       }
-      if (vinVal && vinVal.length > 0 && vinVal.length < 10) {
-        showToast("차대번호를 입력하시려면 10~17자리로 입력하거나 비워두고 등록해 주세요");
-        return;
-      }
+      const vinVal = vinCheck.value;
 
       _isRegisteringVehicle = true;
       const submitBtn = (typeof document !== "undefined" && typeof document.querySelector === "function")
@@ -1141,22 +1358,74 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
     }
 
 
+    export function syncPostAddCarScrollCue() {
+      const modal = (typeof document !== "undefined") ? document.getElementById("postAddCarSetupModal") : null;
+      const cue = (typeof document !== "undefined") ? document.getElementById("postAddCarScrollCue") : null;
+      if (!cue) return;
+      if (!modal || !modal.classList || !modal.classList.contains("open")) {
+        cue.style.display = "none";
+        return;
+      }
+      const body = typeof modal.querySelector === "function" ? modal.querySelector(".mpc-center-popup-body") : null;
+      if (!body) {
+        cue.style.display = "none";
+        return;
+      }
+      const hasOverflow = (body.scrollHeight - body.clientHeight) > 8;
+      const atBottom = (body.scrollTop + body.clientHeight) >= (body.scrollHeight - 8);
+      cue.style.display = (hasOverflow && !atBottom) ? "block" : "none";
+    }
+
     export function openPostAddCarSetupModal(carObj) {
       store.pendingPostAddCarId = carObj ? carObj.id : store.activeCarId;
       const titleEl = document.getElementById("postAddCarModalTitle");
       if (titleEl) titleEl.textContent = `${carObj ? carObj.name : "내 차량"} 등록 완료!`;
       const kmInp = document.getElementById("postAddCarKmInput");
       const prefillKm = (carObj && carObj.currentKm > 0) ? carObj.currentKm : store.pendingHomeKm;
+      clearFieldInlineError("postAddCarKmInput");
       if (kmInp) kmInp.value = prefillKm > 0 ? String(prefillKm) : "";
       const modal = document.getElementById("postAddCarSetupModal");
       if (modal) {
+        clearContainerInlineErrors(modal);
         const body = typeof modal.querySelector === "function" ? modal.querySelector(".mpc-center-popup-body") : null;
-        if (body) body.scrollTop = 0;
+        if (body) {
+          body.scrollTop = 0;
+          if (!body.dataset || body.dataset.cueScrollBound !== "1") {
+            if (body.dataset) body.dataset.cueScrollBound = "1";
+            if (typeof body.addEventListener === "function") {
+              body.addEventListener("scroll", syncPostAddCarScrollCue, { passive: true });
+            }
+          }
+        }
         modal.classList.add("open");
+        if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(syncPostAddCarScrollCue);
+        } else {
+          syncPostAddCarScrollCue();
+        }
       }
     }
 
-    export function finishPostAddCarSetup(allowNotifications) {
+    export function finishPostAddCarSetup(allowNotifications, skipValidation = false) {
+      const kmInp = document.getElementById("postAddCarKmInput");
+      const kmRaw = (kmInp ? kmInp.value : "") || "";
+      let kmNum = 0;
+      if (!skipValidation) {
+        const kmCheck = validateKmField(kmRaw, { allowEmpty: true });
+        if (!kmCheck.ok) {
+          setFieldInlineError(kmInp || "postAddCarKmInput", kmCheck.message);
+          if (kmInp && typeof kmInp.scrollIntoView === "function") {
+            kmInp.scrollIntoView({ block: "center", behavior: "auto" });
+          }
+          if (typeof syncPostAddCarScrollCue === "function") syncPostAddCarScrollCue();
+          return false;
+        }
+        clearFieldInlineError(kmInp || "postAddCarKmInput");
+        kmNum = kmCheck.value;
+      } else {
+        clearFieldInlineError("postAddCarKmInput");
+      }
+
       const modal = document.getElementById("postAddCarSetupModal");
       if (modal) modal.classList.remove("open");
 
@@ -1164,10 +1433,7 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
       store.pendingPostAddCarId = null;
       const car = store.myCars.find(c => c.id === targetId) || getActiveCarObj();
 
-      const kmRaw = (document.getElementById("postAddCarKmInput") ? document.getElementById("postAddCarKmInput").value : "") || "";
-      const kmDigits = String(kmRaw).replace(/[^0-9]/g, "");
-      const kmNum = kmDigits ? clampKmValue(kmDigits) : 0;
-      if (car && kmNum > 0) {
+      if (!skipValidation && car && kmNum > 0) {
         recordMonthlyKmSnapshot(car, kmNum);
         car.currentKm = kmNum;
       }
@@ -1199,10 +1465,11 @@ import { clampKmValue, createUniqueId, escapeHtmlSafe, persistAllStateToStorage 
             window.AndroidBridge.setMaintAlertEnabled(false);
           }
         } catch (e) {}
-        if (kmNum > 0) {
+        if (!skipValidation && kmNum > 0) {
           showToast(`주행거리 ${kmNum.toLocaleString()}km가 저장되었어요`);
         }
       }
+      return true;
     }
 
 

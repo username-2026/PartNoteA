@@ -5,6 +5,12 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
 
     export const MAX_KM_VALUE = 2000000;
     export const MAX_COST_VALUE = 100000000;
+    export const MIN_INTERVAL_KM = 1000;
+    export const MAX_INTERVAL_KM = 500000;
+    export const MIN_INTERVAL_MONTHS = 1;
+    export const MAX_INTERVAL_MONTHS = 120;
+    export const MIN_TIRE_PSI = 20;
+    export const MAX_TIRE_PSI = 65;
     export const FORBIDDEN_OBJECT_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
     let _uidSeq = 0;
@@ -83,6 +89,141 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
       return Math.min(MAX_COST_VALUE, n);
     }
 
+    export function validateKmField(raw, options) {
+      const allowEmpty = Boolean(options && options.allowEmpty);
+      const s = String(raw != null ? raw : "").trim().replace(/,/g, "");
+      if (!s) {
+        return allowEmpty
+          ? { ok: true, value: 0, empty: true, message: "" }
+          : { ok: false, value: 0, empty: true, message: "주행거리는 0 ~ 2,000,000 km 사이의 숫자로 입력해 주세요" };
+      }
+      if (!/^\d+$/.test(s)) {
+        return { ok: false, value: 0, empty: false, message: "주행거리는 0 ~ 2,000,000 km 사이의 숫자로 입력해 주세요" };
+      }
+      const n = Number(s);
+      if (!Number.isSafeInteger(n) || n < 0 || n > MAX_KM_VALUE) {
+        return { ok: false, value: 0, empty: false, message: "주행거리는 0 ~ 2,000,000 km 사이의 숫자로 입력해 주세요" };
+      }
+      return { ok: true, value: n, empty: false, message: "" };
+    }
+
+    export function validateCostField(raw, options) {
+      const allowEmpty = !options || options.allowEmpty !== false;
+      const s = String(raw != null ? raw : "").trim().replace(/,/g, "");
+      if (!s) {
+        return allowEmpty
+          ? { ok: true, value: 0, empty: true, message: "" }
+          : { ok: false, value: 0, empty: true, message: "금액은 0 ~ 100,000,000원(1억 원) 이하의 숫자로 입력해 주세요" };
+      }
+      if (!/^\d+$/.test(s)) {
+        return { ok: false, value: 0, empty: false, message: "금액은 0 ~ 100,000,000원(1억 원) 이하의 숫자로 입력해 주세요" };
+      }
+      const n = Number(s);
+      if (!Number.isSafeInteger(n) || n < 0 || n > MAX_COST_VALUE) {
+        return { ok: false, value: 0, empty: false, message: "금액은 0 ~ 100,000,000원(1억 원) 이하의 숫자로 입력해 주세요" };
+      }
+      return { ok: true, value: n, empty: false, message: "" };
+    }
+
+    export function validateIntervalKmField(raw) {
+      const s = String(raw != null ? raw : "").trim().replace(/,/g, "");
+      if (!/^\d+$/.test(s)) {
+        return { ok: false, value: 0, message: "교환 주기(거리)는 1,000 ~ 500,000 km 사이로 입력해 주세요" };
+      }
+      const n = Number(s);
+      if (!Number.isSafeInteger(n) || n < MIN_INTERVAL_KM || n > MAX_INTERVAL_KM) {
+        return { ok: false, value: 0, message: "교환 주기(거리)는 1,000 ~ 500,000 km 사이로 입력해 주세요" };
+      }
+      return { ok: true, value: n, message: "" };
+    }
+
+    export function validateIntervalMonthsField(raw) {
+      const s = String(raw != null ? raw : "").trim();
+      if (!/^\d+$/.test(s)) {
+        return { ok: false, value: 0, message: "교환 주기(기간)는 1 ~ 120개월 사이로 입력해 주세요" };
+      }
+      const n = Number(s);
+      if (!Number.isSafeInteger(n) || n < MIN_INTERVAL_MONTHS || n > MAX_INTERVAL_MONTHS) {
+        return { ok: false, value: 0, message: "교환 주기(기간)는 1 ~ 120개월 사이로 입력해 주세요" };
+      }
+      return { ok: true, value: n, message: "" };
+    }
+
+    export function validateTireSizeField(raw) {
+      const s = String(raw != null ? raw : "").trim().replace(/\s+/g, " ");
+      if (!s) return { ok: true, value: "", empty: true, message: "" };
+      if (!/^(?:P|LT)?\d{3}\/\d{2}(?:ZR|R|D|-)\d{2}(?:\s*\d{2,3}[A-Z])?$/i.test(s)) {
+        return { ok: false, value: s, empty: false, message: "타이어 규격 형식을 확인해 주세요 (예: 215/55R17)" };
+      }
+      return { ok: true, value: s.toUpperCase(), empty: false, message: "" };
+    }
+
+    export function validateTirePsiField(raw) {
+      const s = String(raw != null ? raw : "").trim();
+      if (!s) return { ok: true, value: "", empty: true, message: "" };
+      const m = s.match(/^(\d+(?:\.\d)?)\s*(?:psi)?$/i);
+      if (!m) {
+        return { ok: false, value: s, empty: false, message: "공기압은 20 ~ 65 psi 범위로 입력해 주세요 (예: 34psi)" };
+      }
+      const n = parseFloat(m[1]);
+      if (isNaN(n) || n < MIN_TIRE_PSI || n > MAX_TIRE_PSI) {
+        return { ok: false, value: s, empty: false, message: "공기압은 20 ~ 65 psi 범위로 입력해 주세요 (예: 34psi)" };
+      }
+      return { ok: true, value: m[1] + "psi", empty: false, message: "" };
+    }
+
+    function resolveInlineTargetEl(inputIdOrEl) {
+      if (!inputIdOrEl) return null;
+      if (typeof inputIdOrEl === "string") {
+        return (typeof document !== "undefined") ? document.getElementById(inputIdOrEl) : null;
+      }
+      return inputIdOrEl;
+    }
+
+    export function setFieldInlineError(inputIdOrEl, message, errorBoxId) {
+      const el = resolveInlineTargetEl(inputIdOrEl);
+      const errId = errorBoxId || (el && el.id ? (el.id + "Error") : "");
+      if (el) {
+        if (el.classList && typeof el.classList.add === "function") el.classList.add("is-invalid");
+        if (typeof el.setAttribute === "function") el.setAttribute("aria-invalid", "true");
+      }
+      if (errId && typeof document !== "undefined") {
+        const box = document.getElementById(errId);
+        if (box) {
+          box.textContent = String(message || "");
+          box.style.display = message ? "block" : "none";
+        }
+      }
+    }
+
+    export function clearFieldInlineError(inputIdOrEl, errorBoxId) {
+      const el = resolveInlineTargetEl(inputIdOrEl);
+      const errId = errorBoxId || (el && el.id ? (el.id + "Error") : "");
+      if (el) {
+        if (el.classList && typeof el.classList.remove === "function") el.classList.remove("is-invalid");
+        if (typeof el.setAttribute === "function") el.setAttribute("aria-invalid", "false");
+      }
+      if (errId && typeof document !== "undefined") {
+        const box = document.getElementById(errId);
+        if (box) {
+          box.textContent = "";
+          box.style.display = "none";
+        }
+      }
+    }
+
+    export function clearContainerInlineErrors(containerEl) {
+      if (!containerEl || typeof containerEl.querySelectorAll !== "function") return;
+      containerEl.querySelectorAll(".is-invalid").forEach(el => {
+        if (el.classList) el.classList.remove("is-invalid");
+        if (typeof el.setAttribute === "function") el.setAttribute("aria-invalid", "false");
+      });
+      containerEl.querySelectorAll(".field-inline-error").forEach(box => {
+        box.textContent = "";
+        box.style.display = "none";
+      });
+    }
+
     export function formatCommaNumber(raw) {
       const n = clampCostValue(raw);
       return n > 0 ? n.toLocaleString("ko-KR") : "";
@@ -90,13 +231,21 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
 
     export function formatCommaInputElement(inputEl) {
       if (!inputEl) return;
-      const digits = String(inputEl.value || "").replace(/[^0-9]/g, "");
+      const raw = String(inputEl.value || "");
+      if (/[^0-9,\s]/.test(raw)) return;
+      const digits = raw.replace(/[^0-9]/g, "");
       if (!digits) {
         inputEl.value = "";
         return;
       }
-      const clamped = clampCostValue(digits);
-      inputEl.value = clamped > 0 ? clamped.toLocaleString("ko-KR") : "";
+      const n = Number(digits);
+      if (!Number.isSafeInteger(n) || n <= 0) {
+        inputEl.value = n === 0 ? "" : raw;
+        return;
+      }
+      if (n <= MAX_COST_VALUE) {
+        inputEl.value = n.toLocaleString("ko-KR");
+      }
     }
 
 

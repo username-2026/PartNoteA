@@ -17,7 +17,8 @@ export function buildBottomSheetModal({
   closeAction = "",
   extraRightHtml = "",
   bodyId = "",
-  bodyHtml = ""
+  bodyHtml = "",
+  footerHtml = ""
 }) {
   const sheetStyle = tall ? ' style="max-height:92vh;"' : "";
   const headerInner = customHeaderId
@@ -32,6 +33,7 @@ export function buildBottomSheetModal({
             : `<button type="button" class="btn-mp-light" style="min-width:36px; min-height:36px; padding:6px 10px; border-radius:999px; flex-shrink:0;" data-action="${closeAction}" aria-label="닫기">✕</button>`}
         </div>`;
   const bodyAttr = bodyId ? ` id="${bodyId}"` : "";
+  const footerBlock = footerHtml ? `\n      <div class="sheet-fixed-footer">${footerHtml}</div>` : "";
   return `
   <div class="modal-backdrop" id="${id}" data-action="closeModalBg" data-modal="${id}">
     <div class="mp-sheet" role="dialog" aria-modal="true"${sheetStyle}>
@@ -39,7 +41,7 @@ export function buildBottomSheetModal({
         <div class="sheet-grabber"></div>
         ${headerInner}
       </div>
-      <div class="sheet-scroll-body"${bodyAttr}>${bodyHtml}</div>
+      <div class="sheet-scroll-body"${bodyAttr}>${bodyHtml}</div>${footerBlock}
     </div>
   </div>`;
 }
@@ -156,7 +158,8 @@ export function mountAppModalsShell() {
           </div>
           <div class="form-field-group">
             <label class="form-field-label" for="ledgerAddCostInput">지출 금액 (원)</label>
-            <input type="number" id="ledgerAddCostInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 55000" />
+            <input type="text" inputmode="numeric" id="ledgerAddCostInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 55000" />
+            <div id="ledgerAddCostInputError" class="field-inline-error" role="alert" style="display:none;"></div>
           </div>
         </div>
         <div class="form-field-group">
@@ -170,14 +173,15 @@ export function mountAppModalsShell() {
           </div>
           <div class="form-field-group">
             <label class="form-field-label" for="ledgerAddKmInput">주행거리 (km · 선택)</label>
-            <input type="number" id="ledgerAddKmInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 125000" />
+            <input type="text" inputmode="numeric" id="ledgerAddKmInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 125000" />
+            <div id="ledgerAddKmInputError" class="field-inline-error" role="alert" style="display:none;"></div>
           </div>
         </div>
         <div class="form-field-group">
           <label class="form-field-label" for="ledgerAddMemoInput">메모 (선택)</label>
           <input type="text" id="ledgerAddMemoInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 카드 결제 / 공임비 포함 / 리터당 1,680원" />
-        </div>
-        <button type="button" class="mpc-cta-btn" style="margin-top:6px;" data-action="saveLedgerAddModal">차계부 달력에 저장하기</button>`
+        </div>`,
+      footerHtml: `<button type="button" class="mpc-cta-btn" style="margin-top:0;" data-action="saveLedgerAddModal">차계부 달력에 저장하기</button>`
     }),
 
     // 5. 정비 항목 기록·주기 설정 모달
@@ -192,7 +196,8 @@ export function mountAppModalsShell() {
         <input type="hidden" id="maintEditKeyInput" />
         <div class="form-field-group">
           <label class="form-field-label" for="maintEditLastKm">마지막 교체 당시 차량 키로수 (km)</label>
-          <input type="number" id="maintEditLastKm" class="form-field-input" data-kb-scroll="1" placeholder="예: 118000" />
+          <input type="text" inputmode="numeric" id="maintEditLastKm" class="form-field-input" data-kb-scroll="1" placeholder="예: 118000" />
+          <div id="maintEditLastKmError" class="field-inline-error" role="alert" style="display:none;"></div>
         </div>
         <div class="form-field-group">
           <label class="form-field-label" for="maintEditLastDate">마지막 교체 날짜</label>
@@ -201,11 +206,13 @@ export function mountAppModalsShell() {
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="form-field-group">
             <label class="form-field-label" for="maintEditIntervalKm">교환주기 주행거리 (km)</label>
-            <input type="number" id="maintEditIntervalKm" class="form-field-input" data-kb-scroll="1" placeholder="예: 10000" />
+            <input type="text" inputmode="numeric" id="maintEditIntervalKm" class="form-field-input" data-kb-scroll="1" placeholder="예: 10000" />
+            <div id="maintEditIntervalKmError" class="field-inline-error" role="alert" style="display:none;"></div>
           </div>
           <div class="form-field-group">
             <label class="form-field-label" for="maintEditIntervalMonths">교환주기 기간 (개월)</label>
-            <input type="number" id="maintEditIntervalMonths" class="form-field-input" data-kb-scroll="1" placeholder="예: 12" />
+            <input type="text" inputmode="numeric" id="maintEditIntervalMonths" class="form-field-input" data-kb-scroll="1" placeholder="예: 12" />
+            <div id="maintEditIntervalMonthsError" class="field-inline-error" role="alert" style="display:none;"></div>
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:8px;">
@@ -215,14 +222,16 @@ export function mountAppModalsShell() {
           </div>
           <div class="form-field-group">
             <label class="form-field-label" for="maintEditCostInput">지출 금액 (원)</label>
-            <input type="number" id="maintEditCostInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 55000" />
+            <input type="text" inputmode="numeric" id="maintEditCostInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 55000" />
+            <div id="maintEditCostInputError" class="field-inline-error" role="alert" style="display:none;"></div>
           </div>
         </div>
         <div class="form-field-group">
           <label class="form-field-label" for="maintEditMemoInput">정비 메모 (선택)</label>
           <input type="text" id="maintEditMemoInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 순정 오일필터 지참 · 공임 포함" />
-        </div>
-        <div style="display:flex; gap:8px; margin-top:6px;">
+        </div>`,
+      footerHtml: `
+        <div style="display:flex; gap:8px;">
           <button type="button" class="btn-mp-secondary-lg" data-action="fillMaintEditWithToday">오늘·현재 키로수로 채우기</button>
           <button type="button" class="btn-mp-primary-lg" data-action="saveMaintEditModal">기록 저장</button>
         </div>`
@@ -320,10 +329,10 @@ export function mountAppModalsShell() {
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="form-field-group">
             <label class="form-field-label" for="regPartSourceSelect">품번 확인 출처</label>
-            <input type="hidden" id="regPartSourceSelect" value="공식 WPC 직접 조회" />
+            <input type="hidden" id="regPartSourceSelect" value="사용자 직접입력" />
             <div class="mpc-acc-select" id="regPartSourceAccordion">
               <button type="button" class="mpc-acc-select-head" style="padding:10px 11px;" data-action="toggleRegPartSourceAccordion">
-                <span id="regPartSourceAccTitle" style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">공식 WPC 직접 조회</span>
+                <span id="regPartSourceAccTitle" style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-900); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">사용자 직접입력</span>
                 <span class="mpc-acc-select-chevron" style="width:20px; height:20px;" aria-hidden="true">${svgSpriteIcon("chev-down", 12)}</span>
               </button>
               <div class="mpc-acc-select-collapse"><div class="mpc-acc-select-inner"><div class="mpc-acc-select-list" id="regPartSourceAccList"></div></div></div>
@@ -332,6 +341,7 @@ export function mountAppModalsShell() {
           <div class="form-field-group">
             <label class="form-field-label" for="regPartPriceInput">참고 단가 (선택, 원)</label>
             <input type="text" inputmode="numeric" id="regPartPriceInput" class="form-field-input" style="padding:11px 11px; font-size:var(--text-footnote);" value="" placeholder="예: 12,500" data-comma-input="1" data-kb-scroll="1" />
+            <div id="regPartPriceInputError" class="field-inline-error" role="alert" style="display:none;"></div>
           </div>
         </div>
         <div class="form-field-group">
@@ -339,9 +349,10 @@ export function mountAppModalsShell() {
           <input type="text" id="regPartMemoInput" class="form-field-input" style="padding:11px 13px; font-size:var(--text-footnote);" placeholder="예: 오일교환 시 드레인 와셔 함께 준비" data-kb-scroll="1" />
         </div>
         <label class="mpc-verify-check-box">
-          <input type="checkbox" id="regUserVerifiedCheckbox" checked style="margin-top:2px; width:17px; height:17px;" />
+          <input type="checkbox" id="regUserVerifiedCheckbox" style="margin-top:2px; width:17px; height:17px;" />
           <span>위 품번과 수량을 사용자가 직접 확인하였으며, 내 정비 세트에 저장합니다. (체크 해제 시 '최신 여부 미확인' 상태로 저장됩니다)</span>
-        </label>
+        </label>`,
+      footerHtml: `
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn-mp-secondary-lg" style="display:inline-flex; align-items:center; justify-content:center; gap:6px;" data-action="saveVerifiedPartToSet" data-also-cart="1">
             ${mpcIcon("cart", 15)}<span>세트 저장 + 제시 담기</span>
@@ -408,7 +419,8 @@ export function mountAppModalsShell() {
           </div>
           <div class="form-field-group">
             <label class="form-field-label" for="maintLogKmInput">당시 주행거리 (km)</label>
-            <input type="number" id="maintLogKmInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 124500" />
+            <input type="text" inputmode="numeric" id="maintLogKmInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 124500" />
+            <div id="maintLogKmInputError" class="field-inline-error" role="alert" style="display:none;"></div>
           </div>
         </div>
         <div class="form-field-group">
@@ -417,13 +429,14 @@ export function mountAppModalsShell() {
         </div>
         <div class="form-field-group">
           <label class="form-field-label" for="maintLogCostInput">결제 비용 (원)</label>
-          <input type="number" id="maintLogCostInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 85000" />
+          <input type="text" inputmode="numeric" id="maintLogCostInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 85000" />
+          <div id="maintLogCostInputError" class="field-inline-error" role="alert" style="display:none;"></div>
         </div>
         <div class="form-field-group">
           <label class="form-field-label" for="maintLogMemoInput">상세 메모 (선택)</label>
           <input type="text" id="maintLogMemoInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 모비스 순정부품 지참 / 하부세차 포함" />
-        </div>
-        <button type="button" class="btn-mp-primary-lg" style="width:100%; padding:14px; font-size:var(--text-body);" data-action="saveNewMaintLogEntry">기록 저장하기</button>`
+        </div>`,
+      footerHtml: `<button type="button" class="btn-mp-primary-lg" style="width:100%; padding:14px; font-size:var(--text-body);" data-action="saveNewMaintLogEntry">기록 저장하기</button>`
     }),
 
     // 10-2. 차계부 기록 상세보기 및 수정 모달
@@ -471,7 +484,8 @@ export function mountAppModalsShell() {
           </div>
           <div class="form-field-group">
             <label class="form-field-label" for="ledgerDetailCostInput">지출 금액 (원)</label>
-            <input type="number" id="ledgerDetailCostInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 55000" />
+            <input type="text" inputmode="numeric" id="ledgerDetailCostInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 55000" />
+            <div id="ledgerDetailCostInputError" class="field-inline-error" role="alert" style="display:none;"></div>
           </div>
         </div>
         <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:8px;">
@@ -481,14 +495,16 @@ export function mountAppModalsShell() {
           </div>
           <div class="form-field-group">
             <label class="form-field-label" for="ledgerDetailKmInput">주행거리 (km · 선택)</label>
-            <input type="number" id="ledgerDetailKmInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 125000" />
+            <input type="text" inputmode="numeric" id="ledgerDetailKmInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 125000" />
+            <div id="ledgerDetailKmInputError" class="field-inline-error" role="alert" style="display:none;"></div>
           </div>
         </div>
         <div class="form-field-group">
           <label class="form-field-label" for="ledgerDetailMemoInput">상세 메모 (선택)</label>
           <input type="text" id="ledgerDetailMemoInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 모비스 순정부품 지참 / 카드 결제" />
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 2fr; gap:8px; margin-top:8px;">
+        </div>`,
+      footerHtml: `
+        <div style="display:grid; grid-template-columns:1fr 2fr; gap:8px;">
           <button type="button" class="btn-mp-light" style="min-height:44px; font-size:var(--text-subhead); color:var(--mp-red);" data-action="deleteFromLedgerEntryDetailModal">삭제</button>
           <button type="button" class="mpc-cta-btn" style="min-height:44px; font-size:var(--text-subhead); margin-top:0;" data-action="saveLedgerEntryDetailModal">수정 내용 저장</button>
         </div>`
@@ -548,27 +564,29 @@ export function mountAppModalsShell() {
     </div>`,
 
     // 15. 차량 등록 직후 주행거리·알림 초기 설정 모달
-    `<div class="modal-backdrop mpc-center-popup-backdrop" id="postAddCarSetupModal" data-action="finishPostAddCarSetup" data-allow="0" data-self-only="1">
+    `<div class="modal-backdrop mpc-center-popup-backdrop" id="postAddCarSetupModal" data-action="finishPostAddCarSetup" data-allow="0" data-skip="1" data-self-only="1">
       <div class="mpc-center-popup-card" role="dialog" aria-modal="true">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-shrink:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-shrink:0;">
           <span class="mp-badge-blue">차량 등록 완료 · 초기 설정</span>
-          <button type="button" class="btn-mp-light" style="padding:5px 9px; font-size:var(--text-footnote);" data-action="finishPostAddCarSetup" data-allow="0">건너뛰기</button>
+          <button type="button" class="btn-mp-light" style="padding:5px 9px; font-size:var(--text-footnote);" data-action="finishPostAddCarSetup" data-allow="0" data-skip="1">건너뛰기</button>
         </div>
         <div class="mpc-center-popup-body">
-          <h3 id="postAddCarModalTitle" style="font-size:1.05rem; font-weight:900; color:var(--mp-grey-900); margin-bottom:6px; line-height:1.35;">내 차량이 등록되었어요!</h3>
-          <p style="font-size:var(--text-footnote); color:var(--mp-grey-500); line-height:1.5; margin-bottom:14px;">현재 주행거리와 정비 알림을 설정해 두시면 소모품 교체 시기를 자동으로 챙겨드려요.</p>
-          <div class="form-field-group" style="margin-bottom:14px;">
+          <h3 id="postAddCarModalTitle" style="font-size:1.05rem; font-weight:900; color:var(--mp-grey-900); margin-bottom:4px; line-height:1.3; word-break:keep-all;">내 차량이 등록되었어요!</h3>
+          <p style="font-size:var(--text-footnote); color:var(--mp-grey-500); line-height:1.45; margin-bottom:10px; word-break:keep-all;">주행거리와 알림을 설정하면 소모품 교체 시기를 챙겨드려요.</p>
+          <div class="form-field-group" style="margin-bottom:10px;">
             <label class="form-field-label" for="postAddCarKmInput">현재 주행거리 (km · 선택)</label>
             <div style="display:flex; align-items:center; gap:8px;">
-              <input type="number" id="postAddCarKmInput" class="form-field-input" inputmode="numeric" placeholder="예: 85000" style="font-size:1rem; font-weight:800; font-variant-numeric:tabular-nums;" />
+              <input type="text" inputmode="numeric" id="postAddCarKmInput" class="form-field-input" placeholder="예: 85000" style="font-size:1rem; font-weight:800; font-variant-numeric:tabular-nums;" />
               <span style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-600); flex-shrink:0;">km</span>
             </div>
+            <div id="postAddCarKmInputError" class="field-inline-error" role="alert" style="display:none;"></div>
           </div>
-          <div style="padding:12px 13px; border-radius:14px; background:var(--mpc-tile-bg, #F4F7FB); border:1px solid var(--mpc-border, rgba(15,23,42,0.08));">
-            <div style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-900); margin-bottom:4px; display:flex; align-items:center; gap:5px;">${mpcIcon("bell", 14, "color:var(--mpc-cobalt-600);")}<span>정비 필요항목 · 주간 주행거리 알림</span></div>
-            <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); line-height:1.45;">알림을 허용하시면 소모품 교체 임박(소모율 90%) 시기와 주간 주행거리 입력 시점을 푸시 알림으로 알려드려요.</div>
+          <div class="post-addcar-notif-box">
+            <div style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-900); margin-bottom:3px; display:flex; align-items:center; gap:5px;">${mpcIcon("bell", 14, "color:var(--mpc-cobalt-600);")}<span>소모품 90% 임박 · 주간 주행거리 알림</span></div>
+            <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); line-height:1.42; word-break:keep-all;">소모율 90% 도달 시기와 주간 주행거리 입력 시점을 푸시 알림으로 알려드려요.</div>
           </div>
         </div>
+        <div id="postAddCarScrollCue" class="mpc-popup-scroll-cue" style="display:none;">아래로 스크롤해 알림 안내 확인 ↓</div>
         <div class="mpc-center-popup-footer">
           <button type="button" class="mpc-cta-btn" style="margin-top:0;" data-action="finishPostAddCarSetup" data-allow="1">알림 허용하고 시작하기</button>
           <button type="button" class="btn-mp-light" style="width:100%; padding:12px; font-size:var(--text-footnote); font-weight:800;" data-action="finishPostAddCarSetup" data-allow="0">알림 없이 주행거리만 저장</button>
@@ -589,6 +607,21 @@ export function mountAppModalsShell() {
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn-mp-light" style="flex:1; padding:12px; font-size:var(--text-subhead); font-weight:800; border-radius:12px;" data-action="closeDeleteConfirmModal">취소</button>
           <button type="button" id="mpcDeleteConfirmOkBtn" class="mpc-danger-solid-btn" data-action="executePendingDeleteAction">삭제하기</button>
+        </div>
+      </div>
+    </div>`,
+
+    // 17. 차량 현재 주행거리 상향 확인 모달 (정비·차계부 입력 시)
+    `<div class="modal-backdrop" id="mpcOdometerConfirmModal" style="align-items:center; justify-content:center; padding:18px; z-index:270;" data-action="cancelOdometerConfirmModal" data-self-only="1">
+      <div class="mpc-confirm-box" role="dialog" aria-modal="true" data-stop-click="1">
+        <div style="display:flex; align-items:center; gap:9px; margin-bottom:10px;">
+          <span class="bento-chip">주행거리 확인</span>
+          <div id="mpcOdometerConfirmTitle" style="font-size:1rem; font-weight:900; color:var(--mp-grey-900);">차량 주행거리도 함께 바꿀까요?</div>
+        </div>
+        <div id="mpcOdometerConfirmBody" style="font-size:var(--text-footnote); color:var(--mp-grey-600); line-height:1.55; margin-bottom:16px; word-break:keep-all;">현재 주행거리보다 큰 값이에요.</div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-mp-light" style="flex:1; padding:12px; font-size:var(--text-subhead); font-weight:800;" data-action="cancelOdometerConfirmModal">다시 입력</button>
+          <button type="button" id="mpcOdometerConfirmOkBtn" class="btn-mp-primary-lg" style="flex:1.25; padding:12px; font-size:var(--text-subhead); font-weight:800;" data-action="confirmOdometerUpdateAndSave">바꾸고 저장</button>
         </div>
       </div>
     </div>`

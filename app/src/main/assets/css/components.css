@@ -1052,7 +1052,7 @@ select:focus {
   background: var(--mp-surface, #FFFFFF);
   color: var(--mp-grey-900);
   border-radius: var(--radius-xl);
-  padding: 22px 20px 20px;
+  padding: 18px 18px 16px;
   border: 1px solid var(--mpc-border, rgba(15, 23, 42, 0.08));
   box-shadow: var(--shadow-overlay);
   animation: mpcPopupScaleIn 0.22s cubic-bezier(0.2, 0.9, 0.25, 1) both;
@@ -1060,7 +1060,7 @@ select:focus {
 
 .mpc-center-popup-body {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 96px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1069,11 +1069,53 @@ select:focus {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  padding-top: 16px;
+  padding-top: 12px;
 }
 
 .mpc-center-popup-footer > * + * {
   margin-top: 8px;
+}
+
+.post-addcar-notif-box {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--mpc-tile-bg, #F4F7FB);
+  border: 1px solid var(--border-default);
+}
+
+.mpc-popup-scroll-cue {
+  flex-shrink: 0;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-primary-soft);
+  color: var(--accent-primary-dark);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  text-align: center;
+  word-break: keep-all;
+}
+
+html.ime-open .mpc-center-popup-card {
+  padding: 12px 16px 12px;
+}
+
+html.ime-open .mpc-center-popup-footer {
+  padding-top: 8px;
+}
+
+.field-inline-error {
+  margin-top: 5px;
+  font-size: var(--text-footnote);
+  font-weight: 700;
+  color: var(--accent-danger);
+  line-height: 1.4;
+  word-break: keep-all;
+}
+
+.form-field-input.is-invalid,
+input.is-invalid {
+  border-color: var(--accent-danger) !important;
 }
 
 .mpc-warn-surface {
@@ -1491,7 +1533,13 @@ textarea {
   padding-right: 8px;
 }
 
-.fuel-type-row,
+.fuel-type-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+
 .wash-type-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
@@ -1511,6 +1559,15 @@ textarea {
   overflow: hidden;
   text-overflow: ellipsis;
   text-align: center;
+}
+
+.fuel-type-row .fuel-chip-btn {
+  flex: 1 1 calc((100% - 18px) / 4);
+  min-width: max-content;
+  width: auto !important;
+  padding: 9px 4px !important;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 .mpc-theme-seg-btn {

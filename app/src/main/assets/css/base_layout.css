@@ -474,7 +474,9 @@ a:focus-visible,
 }
 
 .mp-tab-btn {
+  flex: 1 1 0;
   min-width: 0;
+  overflow: hidden;
   padding: 7px 2px 6px !important;
 }
 
@@ -486,7 +488,7 @@ a:focus-visible,
   overflow: visible;
   text-overflow: clip;
   text-align: center;
-  font-size: 12px !important;
+  font-size: var(--bottom-tab-font-size) !important;
   line-height: 1.15 !important;
   letter-spacing: -0.02em;
 }

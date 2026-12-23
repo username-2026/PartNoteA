@@ -2,7 +2,7 @@
 import { onNativeJsonExportResult, onNativeJsonImportBase64 } from "./backup_manager.js";
 import { APP_VERSION_SHORT, onNativeKeyboardInset } from "./core_store.js";
 import { mountTireQuickSelectOptions } from "./data_static_docs.js";
-import { applyAppThemeMode, onNativeNotificationPermissionResult, renderOssLicensesList } from "./drawer_settings.js";
+import { applyAppThemeMode, applySystemFontScale, onNativeNotificationPermissionResult, renderOssLicensesList } from "./drawer_settings.js";
 import { bindGlobalDelegatedEvents } from "./event_delegation.js";
 import { getActiveCarObj, MAINT_CATALOG_ITEMS } from "./maint_catalog.js";
 import { openMaintDetailScreen } from "./maint_detail.js";
@@ -53,6 +53,7 @@ window.onNativeClipboardText = onNativeClipboardText;
 window.applyAppThemeMode = applyAppThemeMode;
 window.onNativeNotificationPermissionResult = onNativeNotificationPermissionResult;
 window.onNativeKeyboardInset = onNativeKeyboardInset;
+window.onNativeFontScale = applySystemFontScale;
 window.onNativeJsonExportResult = onNativeJsonExportResult;
 window.onNativeJsonImportBase64 = onNativeJsonImportBase64;
 window.onNativeOpenMaintDetail = onNativeOpenMaintDetail;

@@ -4,11 +4,11 @@ import { formatPrice, getLocalTodayIso, showToast } from "./core_store.js";
 import { mpcIcon } from "./icons.js";
 import { MAINT_CATALOG_ITEMS, MAINT_NON_PERIODIC_ITEMS, ensureCarMaintAndSpecs, getActiveCarObj } from "./maint_catalog.js";
 import { openMaintDetailScreen, openMpcYearMonthJump, renderMaintDetailScreen, requestDeleteMaintDetailLog } from "./maint_detail.js";
-import { updateCarOdometerIfHigher } from "./maint_tab.js";
+import { requestOdometerIncreaseConfirm, updateCarOdometerIfHigher } from "./maint_tab.js";
 import { closeFullPageWindow, openFullPageWindow, switchTab } from "./navigation.js";
 import { store } from "./store.js";
 import { addOrUpdateCounterCartItem, getCartEntryResolvedInfo } from "./tab_counter.js";
-import { MAX_COST_VALUE, MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, isValidIsoDate, persistAllStateToStorage } from "./utils_common.js";
+import { allocateBarPercents, clearContainerInlineErrors, clearFieldInlineError, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, isValidIsoDate, persistAllStateToStorage, setFieldInlineError, validateCostField, validateKmField } from "./utils_common.js";
 import { selectMyCar } from "./vin_and_garage.js";
 
     // 14. 구매기록 달력 및 내역 관리
@@ -321,7 +321,13 @@ import { selectMyCar } from "./vin_and_garage.js";
       document.getElementById("ledgerAddKmInput").value = car ? (car.currentKm || "") : "";
       document.getElementById("ledgerAddMemoInput").value = "";
       selectLedgerAddType("MAINT");
-      document.getElementById("ledgerAddModal").classList.add("open");
+      const modal = document.getElementById("ledgerAddModal");
+      if (modal) {
+        clearContainerInlineErrors(modal);
+        const sb = typeof modal.querySelector === "function" ? modal.querySelector(".sheet-scroll-body") : null;
+        if (sb) sb.scrollTop = 0;
+        modal.classList.add("open");
+      }
     }
 
     export function closeLedgerAddModal() {
@@ -339,64 +345,80 @@ import { selectMyCar } from "./vin_and_garage.js";
     export function saveLedgerAddModal() {
       const car = getActiveCarObj();
       const dateStr = (document.getElementById("ledgerAddDateInput") ? document.getElementById("ledgerAddDateInput").value : "").trim() || getLocalTodayIso();
-      const rawCost = parseInt((document.getElementById("ledgerAddCostInput") ? document.getElementById("ledgerAddCostInput").value : "") || "0", 10) || 0;
-      const rawKm = parseInt((document.getElementById("ledgerAddKmInput") ? document.getElementById("ledgerAddKmInput").value : "") || "0", 10) || 0;
-      const costNum = clampCostValue(rawCost);
+      const costInp = document.getElementById("ledgerAddCostInput");
+      const kmInp = document.getElementById("ledgerAddKmInput");
+      const costCheck = validateCostField(costInp ? costInp.value : "", { allowEmpty: true });
+      const kmCheck = validateKmField(kmInp ? kmInp.value : "", { allowEmpty: true });
       const titleVal = (document.getElementById("ledgerAddTitleInput") ? document.getElementById("ledgerAddTitleInput").value : "").trim();
       const placeVal = (document.getElementById("ledgerAddPlaceInput") ? document.getElementById("ledgerAddPlaceInput").value : "").trim();
-      const kmNum = clampKmValue(rawKm);
       const memoVal = (document.getElementById("ledgerAddMemoInput") ? document.getElementById("ledgerAddMemoInput").value : "").trim();
-      const wasClamped = rawCost > MAX_COST_VALUE || rawKm > MAX_KM_VALUE;
+
+      let hasError = false;
+      if (!costCheck.ok) { setFieldInlineError(costInp || "ledgerAddCostInput", costCheck.message); hasError = true; } else { clearFieldInlineError(costInp || "ledgerAddCostInput"); }
+      if (!kmCheck.ok) { setFieldInlineError(kmInp || "ledgerAddKmInput", kmCheck.message); hasError = true; } else { clearFieldInlineError(kmInp || "ledgerAddKmInput"); }
+      if (hasError) return false;
 
       if (!titleVal) {
         showToast("항목 또는 지출 내용을 입력해 주세요");
-        return;
+        return false;
       }
 
-      // 세차·외장 선택 + 등록된 차량이 있으면 정비탭 세차 기록과 자동 연동!
-      if (selectedLedgerAddType === "WASH" && car) {
-        ensureCarMaintAndSpecs(car);
-        if (!Array.isArray(car.nonPeriodicLogs["NP_CARWASH"])) car.nonPeriodicLogs["NP_CARWASH"] = [];
-        car.nonPeriodicLogs["NP_CARWASH"].unshift({
-          id: createUniqueId("lg-cw"),
-          date: dateStr,
-          km: kmNum || (car.currentKm || 0),
-          place: placeVal || titleVal,
-          washType: inferWashTypeFromTitle(titleVal),
-          cost: costNum,
-          memo: memoVal || (placeVal ? titleVal : "")
-        });
-        car.nonPeriodicLogs["NP_CARWASH"].sort(compareLogsDesc);
-        updateCarOdometerIfHigher(car, kmNum);
-      } else {
-        store.purchaseHistory.unshift({
-          id: createUniqueId("ledger"),
-          carId: car ? car.id : "",
-          date: dateStr,
-          carName: car ? car.name : "내 차량",
-          vin: car ? (car.vin || "") : "",
-          ledgerType: selectedLedgerAddType || "MAINT",
-          place: placeVal,
-          km: kmNum,
-          memo: memoVal,
-          totalPrice: costNum,
-          items: [{ partNo: placeVal || "차계부", name: titleVal, qty: 1, price: costNum }]
-        });
-        updateCarOdometerIfHigher(car, kmNum);
-      }
+      const costNum = costCheck.value;
+      const kmNum = kmCheck.value;
 
-      // 저장한 날짜의 연·월로 달력 이동
-      const ymParts = dateStr.split("-");
-      if (ymParts.length === 3) {
-        store.historyYear = parseInt(ymParts[0], 10) || store.historyYear;
-        store.historyMonth = parseInt(ymParts[1], 10) || store.historyMonth;
-      }
+      const commitSave = () => {
+        // 세차·외장 선택 + 등록된 차량이 있으면 정비탭 세차 기록과 자동 연동!
+        if (selectedLedgerAddType === "WASH" && car) {
+          ensureCarMaintAndSpecs(car);
+          if (!Array.isArray(car.nonPeriodicLogs["NP_CARWASH"])) car.nonPeriodicLogs["NP_CARWASH"] = [];
+          car.nonPeriodicLogs["NP_CARWASH"].unshift({
+            id: createUniqueId("lg-cw"),
+            date: dateStr,
+            km: kmNum || (car.currentKm || 0),
+            place: placeVal || titleVal,
+            washType: inferWashTypeFromTitle(titleVal),
+            cost: costNum,
+            memo: memoVal || (placeVal ? titleVal : "")
+          });
+          car.nonPeriodicLogs["NP_CARWASH"].sort(compareLogsDesc);
+          updateCarOdometerIfHigher(car, kmNum);
+        } else {
+          store.purchaseHistory.unshift({
+            id: createUniqueId("ledger"),
+            carId: car ? car.id : "",
+            date: dateStr,
+            carName: car ? car.name : "내 차량",
+            vin: car ? (car.vin || "") : "",
+            ledgerType: selectedLedgerAddType || "MAINT",
+            place: placeVal,
+            km: kmNum,
+            memo: memoVal,
+            totalPrice: costNum,
+            items: [{ partNo: placeVal || "차계부", name: titleVal, qty: 1, price: costNum }]
+          });
+          updateCarOdometerIfHigher(car, kmNum);
+        }
 
-      persistAllStateToStorage();
-      closeLedgerAddModal();
-      updateAllViews();
-      renderHistoryCalendarAndList();
-      showToast(wasClamped ? `${dateStr} 차계부 지출이 달력에 저장되었어요 (최대치 자동 보정)` : `${dateStr} 차계부 지출이 달력에 저장되었어요`);
+        // 저장한 날짜의 연·월로 달력 이동
+        const ymParts = dateStr.split("-");
+        if (ymParts.length === 3) {
+          store.historyYear = parseInt(ymParts[0], 10) || store.historyYear;
+          store.historyMonth = parseInt(ymParts[1], 10) || store.historyMonth;
+        }
+
+        persistAllStateToStorage();
+        closeLedgerAddModal();
+        updateAllViews();
+        renderHistoryCalendarAndList();
+        showToast(`${dateStr} 차계부 지출이 달력에 저장되었어요`);
+      };
+
+      if (car && kmNum > 0 && kmNum > (Number(car.currentKm) || 0)) {
+        requestOdometerIncreaseConfirm(car, kmNum, "ledgerAddKmInput", commitSave);
+        return true;
+      }
+      commitSave();
+      return true;
     }
 
     export function getUnifiedCarLedgerEntries(scopeOverride) {
@@ -849,7 +871,13 @@ import { selectMyCar } from "./vin_and_garage.js";
         if (memoInput) memoInput.value = rec.memo || "";
       }
 
-      { const _el = document.getElementById("ledgerEntryDetailModal"); if (_el) _el.classList.add("open"); }
+      const detailModal = document.getElementById("ledgerEntryDetailModal");
+      if (detailModal) {
+        clearContainerInlineErrors(detailModal);
+        const sb = typeof detailModal.querySelector === "function" ? detailModal.querySelector(".sheet-scroll-body") : null;
+        if (sb) sb.scrollTop = 0;
+        detailModal.classList.add("open");
+      }
     }
 
     export function closeLedgerEntryDetailModal() {
@@ -858,7 +886,7 @@ import { selectMyCar } from "./vin_and_garage.js";
     }
 
     export function saveLedgerEntryDetailModal() {
-      if (!activeLedgerDetailTarget) return;
+      if (!activeLedgerDetailTarget) return false;
       const target = resolveLedgerDetailTarget(
         activeLedgerDetailTarget.source,
         activeLedgerDetailTarget.carId,
@@ -870,113 +898,134 @@ import { selectMyCar } from "./vin_and_garage.js";
       if (!target) {
         closeLedgerEntryDetailModal();
         showToast("수정할 기록을 찾을 수 없어요");
-        return;
+        return false;
       }
+
+      const costInp = document.getElementById("ledgerDetailCostInput");
+      const kmInp = document.getElementById("ledgerDetailKmInput");
+      const costCheck = validateCostField(costInp ? costInp.value : "", { allowEmpty: true });
+      const kmCheck = validateKmField(kmInp ? kmInp.value : "", { allowEmpty: true });
+
+      let hasError = false;
+      if (!costCheck.ok) { setFieldInlineError(costInp || "ledgerDetailCostInput", costCheck.message); hasError = true; } else { clearFieldInlineError(costInp || "ledgerDetailCostInput"); }
+      if (!kmCheck.ok) { setFieldInlineError(kmInp || "ledgerDetailKmInput", kmCheck.message); hasError = true; } else { clearFieldInlineError(kmInp || "ledgerDetailKmInput"); }
+      if (hasError) return false;
 
       const rawDate = (document.getElementById("ledgerDetailDateInput") ? document.getElementById("ledgerDetailDateInput").value : "").trim();
       const prevDate = target.logObj ? target.logObj.date : (target.rec ? target.rec.date : "");
       const dateVal = isValidIsoDate(rawDate) ? rawDate : (prevDate || getLocalTodayIso());
-      const rawCost = parseInt((document.getElementById("ledgerDetailCostInput") ? document.getElementById("ledgerDetailCostInput").value : "") || "0", 10) || 0;
-      const rawKm = parseInt((document.getElementById("ledgerDetailKmInput") ? document.getElementById("ledgerDetailKmInput").value : "") || "0", 10) || 0;
-      const costNum = clampCostValue(rawCost);
+      const costNum = costCheck.value;
       const placeVal = (document.getElementById("ledgerDetailPlaceInput") ? document.getElementById("ledgerDetailPlaceInput").value : "").trim();
-      const kmNum = clampKmValue(rawKm);
+      const kmNum = kmCheck.value;
       const memoVal = (document.getElementById("ledgerDetailMemoInput") ? document.getElementById("ledgerDetailMemoInput").value : "").trim();
       const titleVal = (document.getElementById("ledgerDetailTitleInput") ? document.getElementById("ledgerDetailTitleInput").value : "").trim();
-      const wasClamped = rawCost > MAX_COST_VALUE || rawKm > MAX_KM_VALUE;
-      let migratedToWash = false;
 
-      if (target.source === "MAINT_PERIODIC") {
-        target.logObj.date = dateVal;
-        target.logObj.cost = costNum;
-        target.logObj.place = placeVal;
-        target.logObj.km = kmNum;
-        target.logObj.memo = memoVal;
-        target.rec.logs.sort(compareLogsDesc);
-        target.rec.recorded = target.rec.logs.length > 0;
-        target.rec.lastDate = (target.rec.logs[0] && target.rec.logs[0].date) ? target.rec.logs[0].date : "";
-        target.rec.lastKm = target.rec.logs[0] && Number.isFinite(Number(target.rec.logs[0].km)) ? Number(target.rec.logs[0].km) : 0;
-        updateCarOdometerIfHigher(target.car, kmNum);
-      } else if (target.source === "MAINT_NP") {
-        target.logObj.date = dateVal;
-        target.logObj.cost = costNum;
-        target.logObj.place = placeVal;
-        target.logObj.km = kmNum;
-        target.logObj.memo = memoVal;
-        if (target.isWash) {
-          target.logObj.washType = activeLedgerDetailTarget.washType || target.logObj.washType || "셀프세차";
-        }
-        target.logs.sort(compareLogsDesc);
-        updateCarOdometerIfHigher(target.car, kmNum);
-      } else {
-        const rec = target.rec;
-        if (!target.isMultiParts && !titleVal) {
-          showToast("항목 또는 지출 내용을 입력해 주세요");
-          return;
-        }
-        const matchedCar = (store.myCars || []).find(c => isPurchaseRecordForCar(rec, c, store.myCars.length)) || getActiveCarObj();
-        const nextType = !target.isMultiParts ? (activeLedgerDetailTarget.ledgerType || rec.ledgerType || "MAINT") : (rec.ledgerType || "PARTS");
+      if (target.source === "PURCHASE_HISTORY" && !target.isMultiParts && !titleVal) {
+        showToast("항목 또는 지출 내용을 입력해 주세요");
+        return false;
+      }
 
-        if (!target.isMultiParts && nextType === "WASH" && matchedCar) {
-          ensureCarMaintAndSpecs(matchedCar);
-          if (!Array.isArray(matchedCar.nonPeriodicLogs["NP_CARWASH"])) matchedCar.nonPeriodicLogs["NP_CARWASH"] = [];
-          matchedCar.nonPeriodicLogs["NP_CARWASH"].unshift({
-            id: createUniqueId("lg-cw"),
-            date: dateVal,
-            km: kmNum || (matchedCar.currentKm || 0),
-            place: placeVal || titleVal,
-            washType: inferWashTypeFromTitle(titleVal),
-            cost: costNum,
-            memo: memoVal || (placeVal ? titleVal : "")
-          });
-          matchedCar.nonPeriodicLogs["NP_CARWASH"].sort(compareLogsDesc);
-          store.purchaseHistory = (store.purchaseHistory || []).filter(r => r && String(r.id) !== String(rec.id));
-          updateCarOdometerIfHigher(matchedCar, kmNum);
-          migratedToWash = true;
-        } else {
-          rec.date = dateVal;
-          rec.totalPrice = costNum;
-          rec.place = placeVal;
-          rec.km = kmNum;
-          rec.memo = memoVal;
-          if (!target.isMultiParts) {
-            rec.ledgerType = nextType;
-            if (!Array.isArray(rec.items) || rec.items.length === 0) {
-              rec.items = [{ partNo: placeVal || "차계부", name: titleVal, qty: 1, price: costNum }];
-            } else if (rec.items.length === 1) {
-              rec.items[0].name = titleVal;
-              if (!target.isPartsSet || !rec.items[0].partNo || rec.items[0].partNo === "차계부") {
-                rec.items[0].partNo = placeVal || rec.items[0].partNo || "차계부";
-              }
-              const itemQty = Math.max(1, Number(rec.items[0].qty) || 1);
-              rec.items[0].price = itemQty > 1 ? Math.round(costNum / itemQty) : costNum;
-            }
+      const targetCar = (target.source === "MAINT_PERIODIC" || target.source === "MAINT_NP")
+        ? target.car
+        : ((store.myCars || []).find(c => isPurchaseRecordForCar(target.rec, c, store.myCars.length)) || getActiveCarObj());
+
+      const commitSave = () => {
+        let migratedToWash = false;
+
+        if (target.source === "MAINT_PERIODIC") {
+          target.logObj.date = dateVal;
+          target.logObj.cost = costNum;
+          target.logObj.place = placeVal;
+          target.logObj.km = kmNum;
+          target.logObj.memo = memoVal;
+          target.rec.logs.sort(compareLogsDesc);
+          target.rec.recorded = target.rec.logs.length > 0;
+          target.rec.lastDate = (target.rec.logs[0] && target.rec.logs[0].date) ? target.rec.logs[0].date : "";
+          target.rec.lastKm = target.rec.logs[0] && Number.isFinite(Number(target.rec.logs[0].km)) ? Number(target.rec.logs[0].km) : 0;
+          updateCarOdometerIfHigher(target.car, kmNum);
+        } else if (target.source === "MAINT_NP") {
+          target.logObj.date = dateVal;
+          target.logObj.cost = costNum;
+          target.logObj.place = placeVal;
+          target.logObj.km = kmNum;
+          target.logObj.memo = memoVal;
+          if (target.isWash) {
+            target.logObj.washType = activeLedgerDetailTarget.washType || target.logObj.washType || "셀프세차";
           }
-          updateCarOdometerIfHigher(matchedCar, kmNum);
+          target.logs.sort(compareLogsDesc);
+          updateCarOdometerIfHigher(target.car, kmNum);
+        } else {
+          const rec = target.rec;
+          const nextType = !target.isMultiParts ? (activeLedgerDetailTarget.ledgerType || rec.ledgerType || "MAINT") : (rec.ledgerType || "PARTS");
+
+          if (!target.isMultiParts && nextType === "WASH" && targetCar) {
+            ensureCarMaintAndSpecs(targetCar);
+            if (!Array.isArray(targetCar.nonPeriodicLogs["NP_CARWASH"])) targetCar.nonPeriodicLogs["NP_CARWASH"] = [];
+            targetCar.nonPeriodicLogs["NP_CARWASH"].unshift({
+              id: createUniqueId("lg-cw"),
+              date: dateVal,
+              km: kmNum || (targetCar.currentKm || 0),
+              place: placeVal || titleVal,
+              washType: inferWashTypeFromTitle(titleVal),
+              cost: costNum,
+              memo: memoVal || (placeVal ? titleVal : "")
+            });
+            targetCar.nonPeriodicLogs["NP_CARWASH"].sort(compareLogsDesc);
+            store.purchaseHistory = (store.purchaseHistory || []).filter(r => r && String(r.id) !== String(rec.id));
+            updateCarOdometerIfHigher(targetCar, kmNum);
+            migratedToWash = true;
+          } else {
+            rec.date = dateVal;
+            rec.totalPrice = costNum;
+            rec.place = placeVal;
+            rec.km = kmNum;
+            rec.memo = memoVal;
+            if (!target.isMultiParts) {
+              rec.ledgerType = nextType;
+              if (!Array.isArray(rec.items) || rec.items.length === 0) {
+                rec.items = [{ partNo: placeVal || "차계부", name: titleVal, qty: 1, price: costNum }];
+              } else if (rec.items.length === 1) {
+                rec.items[0].name = titleVal;
+                if (!target.isPartsSet || !rec.items[0].partNo || rec.items[0].partNo === "차계부") {
+                  rec.items[0].partNo = placeVal || rec.items[0].partNo || "차계부";
+                }
+                const itemQty = Math.max(1, Number(rec.items[0].qty) || 1);
+                rec.items[0].price = itemQty > 1 ? Math.round(costNum / itemQty) : costNum;
+              }
+            }
+            updateCarOdometerIfHigher(targetCar, kmNum);
+          }
         }
-      }
 
-      const ymParts = dateVal.split("-");
-      if (ymParts.length === 3) {
-        store.historyYear = parseInt(ymParts[0], 10) || store.historyYear;
-        store.historyMonth = parseInt(ymParts[1], 10) || store.historyMonth;
-      }
-      if (historyDateFilterActive) {
-        store.selectedHistoryDate = dateVal;
-      }
+        const ymParts = dateVal.split("-");
+        if (ymParts.length === 3) {
+          store.historyYear = parseInt(ymParts[0], 10) || store.historyYear;
+          store.historyMonth = parseInt(ymParts[1], 10) || store.historyMonth;
+        }
+        if (historyDateFilterActive) {
+          store.selectedHistoryDate = dateVal;
+        }
 
-      persistAllStateToStorage();
-      closeLedgerEntryDetailModal();
-      updateAllViews();
-      if (store.currentFullPageKey === "maintdetail" && store.activeMaintDetailKey && typeof renderMaintDetailScreen === "function") {
-        renderMaintDetailScreen();
+        persistAllStateToStorage();
+        closeLedgerEntryDetailModal();
+        updateAllViews();
+        if (store.currentFullPageKey === "maintdetail" && store.activeMaintDetailKey && typeof renderMaintDetailScreen === "function") {
+          renderMaintDetailScreen();
+        }
+        renderHistoryCalendarAndList();
+        if (migratedToWash) {
+          showToast("세차 기록으로 전환되어 정비 탭과 달력에 함께 반영되었어요");
+        } else {
+          showToast("차계부 기록이 수정되었어요");
+        }
+      };
+
+      if (targetCar && kmNum > 0 && kmNum > (Number(targetCar.currentKm) || 0)) {
+        requestOdometerIncreaseConfirm(targetCar, kmNum, "ledgerDetailKmInput", commitSave);
+        return true;
       }
-      renderHistoryCalendarAndList();
-      if (migratedToWash) {
-        showToast(wasClamped ? "세차 기록으로 전환되어 정비 탭과 달력에 반영되었어요 (최대치 자동 보정)" : "세차 기록으로 전환되어 정비 탭과 달력에 함께 반영되었어요");
-      } else {
-        showToast(wasClamped ? "차계부 기록이 수정되었어요 (최대치 자동 보정)" : "차계부 기록이 수정되었어요");
-      }
+      commitSave();
+      return true;
     }
 
     export function deleteFromLedgerEntryDetailModal() {

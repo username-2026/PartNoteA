@@ -106,6 +106,7 @@
 
 .fullpage-window-body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
@@ -176,11 +177,20 @@
 
 .sheet-scroll-body {
   flex: 1;
+  min-height: 0;
   width: 100%;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior-y: contain;
   padding: 14px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+.sheet-fixed-footer {
+  flex-shrink: 0;
+  width: 100%;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface-card);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .scanner-viewfinder {
@@ -752,8 +762,12 @@
 }
 
 /* 소프트 키보드 활성 시 풀페이지·바텀시트·중앙 팝업 동적 IME 대응 (이중 여백 방지) */
+html.ime-open .fullpage-window-overlay {
+  padding-bottom: var(--ime-inset, 0px);
+}
+
 html.ime-open .fullpage-window-body {
-  padding-bottom: calc(28px + var(--ime-inset, 0px)) !important;
+  padding-bottom: 16px !important;
 }
 
 html.ime-open .modal-backdrop.open {
@@ -762,11 +776,28 @@ html.ime-open .modal-backdrop.open {
 
 html.ime-open .modal-backdrop.mpc-center-popup-backdrop.open,
 html.ime-open .modal-backdrop.confirm-dialog-backdrop.open {
-  padding-bottom: calc(20px + var(--ime-inset, 0px));
+  padding-bottom: calc(16px + var(--ime-inset, 0px));
 }
 
 html.ime-open .modal-backdrop.open .mp-sheet {
-  max-height: calc(100% - 12px) !important;
+  max-height: calc(100% - 10px) !important;
+}
+
+html.ime-open .sheet-fixed-top {
+  padding: 8px 16px;
+}
+
+html.ime-open .sheet-grabber {
+  margin-bottom: 6px !important;
+}
+
+html.ime-open .sheet-fixed-footer {
+  padding: 8px 16px;
+}
+
+html.ime-open .sheet-scroll-body {
+  padding-top: 10px;
+  padding-bottom: 12px;
 }
 
 html.ime-open .modal-backdrop.open .mpc-center-popup-card {

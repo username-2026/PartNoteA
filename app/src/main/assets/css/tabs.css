@@ -894,7 +894,21 @@
   flex-direction: column;
   padding: 20px 18px 22px !important;
   margin-bottom: 0;
-  overflow-x: hidden; /* 구형 WebView(Chromium 74) 호환 */
+  overflow: visible;
+}
+
+.addcar-step4-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  margin-top: 16px;
+  padding: 10px 0 4px;
+  background: var(--surface-card);
+  border-top: 1px solid var(--border-subtle);
+}
+
+html.ime-open .addcar-step4-footer {
+  padding: 8px 0 2px;
 }
 
 /* 차량 등록 단계 전환(0.28초): 다음 단계는 오른쪽에서, 이전 단계는 왼쪽에서 */
@@ -1119,8 +1133,8 @@
 }
 
 .year-pick-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  display: flex !important;
+  flex-wrap: wrap;
   gap: 9px !important;
   max-height: none;
   overflow-y: visible;
@@ -1128,6 +1142,10 @@
 }
 
 .year-pick-btn {
+  flex: 1 0 calc((100% - 20px) / 3);
+  min-width: max-content;
+  width: auto !important;
+  box-sizing: border-box;
   padding: 13px 6px !important;
   border-radius: var(--radius-md);
   font-size: var(--text-subhead) !important;

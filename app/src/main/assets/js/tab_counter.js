@@ -20,7 +20,7 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
 
       const activeCar = getActiveCarObj();
       const resolvedCar = itemObj.targetCar || formatTargetCarLabel(activeCar);
-      const resolvedSrc = itemObj.source || "공식 WPC 직접 조회";
+      const resolvedSrc = itemObj.source || "출처 미확인";
 
       upsertPartDataCatalogRecord({
         partId,
@@ -572,7 +572,7 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
                     <div class="mpc-cart-detail-lbl">부품명 상세</div>
                     <div class="mpc-cart-detail-name">${escapeHtmlSafe(info.name)}</div>
                     ${c.origPartNo ? `<div class="mpc-cart-detail-sub">구형 품번: <span class="mpc-code-num">${escapeHtmlSafe(c.origPartNo)}</span></div>` : ""}
-                    <div class="mpc-cart-detail-sub">대상 차량: ${escapeHtmlSafe(c.targetCarLabel || (car ? car.name : '내 차량'))} · 출처: ${escapeHtmlSafe(c.sourceLabel || (info.partObj && info.partObj.sourceLabel) || '공식 WPC 직접 조회')}</div>
+                    <div class="mpc-cart-detail-sub">대상 차량: ${escapeHtmlSafe(c.targetCarLabel || (car ? car.name : '내 차량'))} · 출처: ${escapeHtmlSafe(c.sourceLabel || (info.partObj && info.partObj.sourceLabel) || '출처 미확인')}</div>
                   </div>
                   <button type="button" class="btn-mp-soft-blue" style="padding:7px 10px; min-height:36px; font-size:var(--text-footnote); flex-shrink:0;" data-action="copySinglePartNo" data-pn="${escapeHtmlSafe(info.dispPn)}">${mpcIcon("copy", 12)}<span>복사</span></button>
                 </div>
@@ -699,7 +699,7 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
             </div>
             <div>
               <div class="schema-meta-cell-label">품번 출처</div>
-              <div class="schema-meta-cell-val">${escapeHtmlSafe(part.sourceLabel || "공식 WPC 직접 조회")}</div>
+              <div class="schema-meta-cell-val">${escapeHtmlSafe(part.sourceLabel || "출처 미확인")}</div>
             </div>
             <div>
               <div class="schema-meta-cell-label">WPC 그룹번호</div>

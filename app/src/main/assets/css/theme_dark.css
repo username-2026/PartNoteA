@@ -1253,3 +1253,32 @@ html[data-theme="dark"] .home-car-required-cta {
   background: #F59E0B;
   color: #0B0D12;
 }
+
+html[data-theme="dark"] .sheet-fixed-footer {
+  background: var(--surface-card) !important;
+  border-top-color: var(--border-subtle) !important;
+}
+
+html[data-theme="dark"] .addcar-step4-footer {
+  background: var(--surface-card);
+  border-top-color: var(--border-subtle);
+}
+
+html[data-theme="dark"] .post-addcar-notif-box {
+  background: var(--surface-tile);
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme="dark"] .mpc-popup-scroll-cue {
+  background: rgba(30, 94, 255, 0.22);
+  color: #8AB0FF;
+}
+
+html[data-theme="dark"] .field-inline-error {
+  color: #FDA4AF;
+}
+
+html[data-theme="dark"] .form-field-input.is-invalid,
+html[data-theme="dark"] input.is-invalid {
+  border-color: #FB7185 !important;
+}

@@ -250,6 +250,50 @@ class MainActivity : AppCompatActivity() {
         setupLegacyKeyboardInsetFallback()
     }
 
+    private fun syncWebSystemFontScale() {
+        val fontScale = resources.configuration.fontScale.coerceIn(0.85f, 2.5f)
+        if (::webView.isInitialized && !isFinishing && !isDestroyed) {
+            webView.post {
+                if (::webView.isInitialized && !isFinishing && !isDestroyed) {
+                    webView.evaluateJavascript(
+                        "window.onNativeFontScale && window.onNativeFontScale($fontScale);",
+                        null
+                    )
+                }
+            }
+        }
+    }
+
+    private fun syncCurrentKeyboardInset(force: Boolean = false) {
+        if (!::rootContainer.isInitialized || isFinishing || isDestroyed) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val insets = ViewCompat.getRootWindowInsets(rootContainer)
+            if (insets != null) {
+                val bars = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                )
+                val imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime())
+                val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+                val effectiveImePx = if (imeVisible) (ime.bottom - bars.bottom).coerceAtLeast(0) else 0
+                val density = resources.displayMetrics.density.coerceAtLeast(1f)
+                val imeCssPx = (effectiveImePx / density).roundToInt()
+                notifyWebKeyboardInset(imeVisible && imeCssPx > 0, imeCssPx, force = force)
+            }
+            ViewCompat.requestApplyInsets(rootContainer)
+            return
+        }
+        if (isInMultiWindowMode) return
+        window.decorView.getWindowVisibleDisplayFrame(legacyImeVisibleRect)
+        val rootHeight = window.decorView.rootView.height
+        if (rootHeight > 0) {
+            val keypadHeight = rootHeight - legacyImeVisibleRect.bottom
+            val density = resources.displayMetrics.density.coerceAtLeast(1f)
+            val imeVisible = keypadHeight > (rootHeight * 0.15f)
+            val imeCssPx = if (imeVisible) (keypadHeight / density).roundToInt() else 0
+            notifyWebKeyboardInset(imeVisible && imeCssPx > 0, imeCssPx, force = force)
+        }
+    }
+
     private fun setupLegacyKeyboardInsetFallback() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return
         val listener = ViewTreeObserver.OnGlobalLayoutListener {
@@ -345,7 +389,8 @@ class MainActivity : AppCompatActivity() {
             cameraPermissionCoordinator = cameraPermissionCoordinator,
             onFirstPageFinished = {
                 isWebViewReady = true
-                if (lastImeVisible) notifyWebKeyboardInset(true, lastImeCssPx, force = true)
+                syncWebSystemFontScale()
+                syncCurrentKeyboardInset(force = true)
                 dispatchPendingMaintDeepLink()
             },
             onRendererGone = ::handleRenderProcessGone
@@ -538,6 +583,19 @@ class MainActivity : AppCompatActivity() {
         if (::webView.isInitialized) {
             webView.onResume()
         }
+        if (::rootContainer.isInitialized) {
+            rootContainer.post {
+                if (!isFinishing && !isDestroyed) {
+                    syncCurrentKeyboardInset(force = true)
+                    syncWebSystemFontScale()
+                }
+            }
+            mainHandler.postDelayed({
+                if (!isFinishing && !isDestroyed) {
+                    syncCurrentKeyboardInset(force = true)
+                }
+            }, 150L)
+        }
         if (!isNotificationPermissionGranted()) {
             notifyWebNotificationPermissionState(false)
         }
@@ -553,10 +611,11 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript("window.applyAppThemeMode && window.applyAppThemeMode()", null)
             }
         }
+        syncWebSystemFontScale()
     }
 
     override fun onDestroy() {
-        mainHandler.removeCallbacks(splashTimeoutRunnable)
+        mainHandler.removeCallbacksAndMessages(null)
         legacyImeLayoutListener?.let { listener ->
             if (window.decorView.viewTreeObserver.isAlive) {
                 window.decorView.viewTreeObserver.removeOnGlobalLayoutListener(listener)

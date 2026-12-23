@@ -1,7 +1,7 @@
 /* 파츠노트 v3.1.0 - 공통 SVG 아이콘 · 차종 카탈로그 · 전역 상태 */
 import { store } from "./store.js";
 import { escapeHtmlSafe, sanitizeImageSrc } from "./utils_common.js";
-import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
+import { handleVinFieldInput, renderCatalog, syncPostAddCarScrollCue } from "./vin_and_garage.js";
 
     export function resolvePartIconKey(iconType, nameKo) {
       const n = String(nameKo || "").toLowerCase();
@@ -385,17 +385,38 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
       }
     }
 
-    export function onVinInputChange(val) {
-      const btn = document.getElementById("vinClearBtn");
-      if (btn) btn.style.display = val && val.length > 0 ? "inline-flex" : "none";
-      decodeVinLive(val);
+    export function onVinInputChange(val, opts) {
+      const inp = (typeof document !== "undefined") ? document.getElementById("vinInput") : null;
+      const hint = (typeof document !== "undefined") ? document.getElementById("homeVinInlineMsg") : null;
+      const isComposing = Boolean(opts && opts.isComposing);
+      if (inp && val !== undefined && !isComposing && inp.value !== String(val)) {
+        inp.value = String(val);
+      }
+      return handleVinFieldInput(inp, hint, {
+        isHome: true,
+        isComposing,
+        skipMutate: Boolean(opts && opts.skipMutate),
+        fallbackVal: val
+      });
     }
 
     export function clearVinInput() {
       const inp = document.getElementById("vinInput");
       if (!inp) return;
+      if (inp.dataset) inp.dataset.composing = "0";
       inp.value = "";
-      onVinInputChange("");
+      onVinInputChange("", { isComposing: false });
+      if (!Array.isArray(store.myCars) || store.myCars.length === 0) {
+        store.currentPresetKey = "ALL";
+        const vehName = document.getElementById("vehName");
+        const vehSpecs = document.getElementById("vehSpecs");
+        const counterCar = document.getElementById("counterCarText");
+        const counterVin = document.getElementById("counterVinText");
+        if (vehName) vehName.textContent = "내 차량을 등록해 주세요";
+        if (vehSpecs) vehSpecs.textContent = "브랜드·차종·연식을 선택하면 정비 주기와 순정 부품 관리가 시작돼요";
+        if (counterCar) counterCar.textContent = "등록된 차량 없음";
+        if (counterVin) counterVin.textContent = "차대번호 미입력";
+      }
       inp.focus();
     }
 
@@ -457,11 +478,21 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
           clearTimeout(_kbScrollTimer2);
           _kbScrollTimer2 = null;
         }
+        if (typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(syncPostAddCarScrollCue);
+        } else {
+          syncPostAddCarScrollCue();
+        }
         return;
       }
 
       if (typeof document !== "undefined" && isKeyboardTextInput(document.activeElement)) {
         ensureInputVisibleOnKeyboard(document.activeElement);
+      }
+      if (typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(syncPostAddCarScrollCue);
+      } else {
+        syncPostAddCarScrollCue();
       }
     }
 
@@ -482,8 +513,9 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
           if (typeof document !== "undefined" && document.activeElement && document.activeElement !== el) return;
           const elRect = el.getBoundingClientRect();
           const parentRect = scrollParent.getBoundingClientRect();
-          const isSheetBody = Boolean(scrollParent.classList && (scrollParent.classList.contains("sheet-scroll-body") || scrollParent.classList.contains("mpc-center-popup-body")));
-          const visibleTop = parentRect.top + 12;
+          const isPopupBody = Boolean(scrollParent.classList && scrollParent.classList.contains("mpc-center-popup-body"));
+          const isSheetBody = Boolean(isPopupBody || (scrollParent.classList && scrollParent.classList.contains("sheet-scroll-body")));
+          const visibleTop = parentRect.top + (isPopupBody ? 36 : 12);
           const winH = (typeof window !== "undefined" && window.innerHeight) ? window.innerHeight : parentRect.bottom;
           const vvH = (typeof window !== "undefined" && window.visualViewport && window.visualViewport.height)
             ? window.visualViewport.height
@@ -524,27 +556,41 @@ import { decodeVinLive, renderCatalog } from "./vin_and_garage.js";
       _kbScrollTimer2 = setTimeout(adjustScroll, 220);
     }
 
-    if (typeof window !== "undefined" && window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
-      window.visualViewport.addEventListener("resize", () => {
-        if (_nativeImeManaged) {
-          if (_currentImeOpen && typeof document !== "undefined" && isKeyboardTextInput(document.activeElement)) {
-            ensureInputVisibleOnKeyboard(document.activeElement);
-          }
-          return;
+    function syncViewportKeyboardFallback() {
+      if (_nativeImeManaged) {
+        if (_currentImeOpen && typeof document !== "undefined" && isKeyboardTextInput(document.activeElement)) {
+          ensureInputVisibleOnKeyboard(document.activeElement);
         }
-        const vv = window.visualViewport;
-        const winH = window.innerHeight || 0;
-        if (winH > _baselineViewportHeight) _baselineViewportHeight = winH;
-        const vvGap = Math.max(0, Math.round(winH - vv.height - (vv.offsetTop || 0)));
-        const winDrop = Math.max(0, Math.round(_baselineViewportHeight - winH));
-        if (vvGap > 80) {
-          applyKeyboardInsetState(true, vvGap);
-        } else if (winDrop > 120) {
-          applyKeyboardInsetState(true, 0);
-        } else {
-          applyKeyboardInsetState(false, 0);
+        return;
+      }
+      if (typeof window === "undefined" || !window.visualViewport) return;
+      const vv = window.visualViewport;
+      const winH = window.innerHeight || 0;
+      if (winH > _baselineViewportHeight) _baselineViewportHeight = winH;
+      const vvGap = Math.max(0, Math.round(winH - vv.height - (vv.offsetTop || 0)));
+      const winDrop = Math.max(0, Math.round(_baselineViewportHeight - winH));
+      if (vvGap > 80) {
+        applyKeyboardInsetState(true, vvGap);
+      } else if (winDrop > 120) {
+        applyKeyboardInsetState(true, 0);
+      } else {
+        applyKeyboardInsetState(false, 0);
+      }
+    }
+
+    if (typeof window !== "undefined" && window.visualViewport && typeof window.visualViewport.addEventListener === "function") {
+      window.visualViewport.addEventListener("resize", syncViewportKeyboardFallback);
+    }
+
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          syncViewportKeyboardFallback();
         }
       });
+    }
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("focus", syncViewportKeyboardFallback);
     }
 
     // 3번: 차대번호 17자리 정밀 해독기 (차종코드·연식코드·공장코드 누락 없이 전체 해독)

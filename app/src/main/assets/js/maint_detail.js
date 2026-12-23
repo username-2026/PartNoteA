@@ -3,12 +3,13 @@ import { updateAllViews } from "./view_sync.js";
 import { getLocalTodayIso, showToast } from "./core_store.js";
 import { renderHistoryCalendarAndList } from "./ledger_calendar.js";
 import { MAINT_CATALOG_ITEMS, MAINT_NON_PERIODIC_ITEMS, computeMaintItemEval, ensureCarMaintAndSpecs, formatElapsedPeriodKo, formatPeriodKo, getActiveCarObj, renderMaintIconBadge } from "./maint_catalog.js";
-import { openMaintEditModal, renderHomeMaintAlertsAndTab, renderMaintExpenseSummaryCard, updateCarOdometerIfHigher } from "./maint_tab.js";
+import { openMaintEditModal, renderHomeMaintAlertsAndTab, renderMaintExpenseSummaryCard, requestOdometerIncreaseConfirm, updateCarOdometerIfHigher } from "./maint_tab.js";
 import { mountAppModalsShell } from "./modals_shell.js";
 import { openFullPageWindow } from "./navigation.js";
 import { store } from "./store.js";
 import { executeClearAllCartItemsNow } from "./tab_counter.js";
-import { clampCostValue, clampKmValue, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, isValidIsoDate, persistAllStateToStorage } from "./utils_common.js";
+import { deleteItemFromMaintSet } from "./tab_sets.js";
+import { clearContainerInlineErrors, clearFieldInlineError, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, isValidIsoDate, persistAllStateToStorage, setFieldInlineError, validateCostField, validateKmField } from "./utils_common.js";
 import { deleteMyCar } from "./vin_and_garage.js";
 
     // =========================================================================
@@ -303,6 +304,11 @@ import { deleteMyCar } from "./vin_and_garage.js";
 
       if (p.type === "CLEAR_CART") {
         if (typeof executeClearAllCartItemsNow === "function") executeClearAllCartItemsNow();
+        return;
+      }
+
+      if (p.type === "SET_ITEM") {
+        if (typeof deleteItemFromMaintSet === "function") deleteItemFromMaintSet(p.setId, p.itemIdx);
         return;
       }
     }
@@ -895,6 +901,7 @@ import { deleteMyCar } from "./vin_and_garage.js";
 
       const addModal = document.getElementById("maintLogAddModal");
       if (addModal) {
+        clearContainerInlineErrors(addModal);
         const sb = typeof addModal.querySelector === "function" ? addModal.querySelector(".sheet-scroll-body") : null;
         if (sb) sb.scrollTop = 0;
         addModal.classList.add("open");
@@ -907,63 +914,82 @@ import { deleteMyCar } from "./vin_and_garage.js";
 
     export function saveNewMaintLogEntry() {
       const car = getActiveCarObj();
-      if (!car) return;
+      if (!car) return false;
       ensureCarMaintAndSpecs(car);
+
+      const kmInp = document.getElementById("maintLogKmInput");
+      const costInp = document.getElementById("maintLogCostInput");
+      const kmCheck = validateKmField(kmInp ? kmInp.value : "", { allowEmpty: false });
+      const costCheck = validateCostField(costInp ? costInp.value : "", { allowEmpty: true });
+
+      let hasError = false;
+      if (!kmCheck.ok) { setFieldInlineError(kmInp || "maintLogKmInput", kmCheck.message); hasError = true; } else { clearFieldInlineError(kmInp || "maintLogKmInput"); }
+      if (!costCheck.ok) { setFieldInlineError(costInp || "maintLogCostInput", costCheck.message); hasError = true; } else { clearFieldInlineError(costInp || "maintLogCostInput"); }
+      if (hasError) return false;
 
       const key = document.getElementById("maintLogKeyInput").value;
       const isNP = document.getElementById("maintLogIsNonPeriodicInput").value === "1";
       const dateVal = document.getElementById("maintLogDateInput").value || getLocalTodayIso();
-      const kmVal = clampKmValue(document.getElementById("maintLogKmInput").value);
+      const kmVal = kmCheck.value;
       const placeVal = (document.getElementById("maintLogPlaceInput").value || "").trim() || (key === "NP_CARWASH" ? "세차장" : "정비소 / 자가정비");
-      const costVal = clampCostValue(document.getElementById("maintLogCostInput").value);
+      const costVal = costCheck.value;
       const memoVal = (document.getElementById("maintLogMemoInput").value || "").trim();
 
-      const newEntry = {
-        id: createUniqueId("lg"),
-        date: dateVal,
-        km: kmVal,
-        place: placeVal,
-        cost: costVal,
-        memo: memoVal,
-        washType: (key === "NP_CARWASH") ? selectedWashTypeValue : ""
+      const commitSave = () => {
+        const newEntry = {
+          id: createUniqueId("lg"),
+          date: dateVal,
+          km: kmVal,
+          place: placeVal,
+          cost: costVal,
+          memo: memoVal,
+          washType: (key === "NP_CARWASH") ? selectedWashTypeValue : ""
+        };
+
+        if (isNP) {
+          if (!Array.isArray(car.nonPeriodicLogs[key])) car.nonPeriodicLogs[key] = [];
+          car.nonPeriodicLogs[key].unshift(newEntry);
+          car.nonPeriodicLogs[key].sort(compareLogsDesc);
+        } else {
+          const def = MAINT_CATALOG_ITEMS.find(d => d.key === key);
+          const prev = car.maintRecords[key] || {
+            intervalKm: def ? def.defaultKm : 10000,
+            intervalMonths: def ? def.defaultMonths : 12,
+            logs: []
+          };
+          const logs = Array.isArray(prev.logs) ? prev.logs : [];
+          logs.unshift(newEntry);
+          logs.sort(compareLogsDesc);
+          const latest = logs[0];
+          car.maintRecords[key] = {
+            recorded: true,
+            lastKm: latest && Number.isFinite(Number(latest.km)) ? Number(latest.km) : kmVal,
+            lastDate: latest.date || dateVal,
+            intervalKm: Number(prev.intervalKm) || (def ? def.defaultKm : 10000),
+            intervalMonths: Number(prev.intervalMonths) || (def ? def.defaultMonths : 12),
+            logs
+          };
+        }
+
+        updateCarOdometerIfHigher(car, kmVal);
+
+        persistAllStateToStorage();
+        closeMaintLogAddModal();
+        updateAllViews();
+        if (store.currentTabName !== "maint") {
+          renderHomeMaintAlertsAndTab();
+        }
+        if (store.currentFullPageKey === "maintdetail" && store.activeMaintDetailKey === key) {
+          renderMaintDetailScreen();
+        }
+        if (typeof renderHistoryCalendarAndList === "function") renderHistoryCalendarAndList();
+        showToast(`'${placeVal}' 기록이 저장되고 정비달력·타임라인에 연동되었어요`);
       };
 
-      if (isNP) {
-        if (!Array.isArray(car.nonPeriodicLogs[key])) car.nonPeriodicLogs[key] = [];
-        car.nonPeriodicLogs[key].unshift(newEntry);
-        car.nonPeriodicLogs[key].sort(compareLogsDesc);
-      } else {
-        const def = MAINT_CATALOG_ITEMS.find(d => d.key === key);
-        const prev = car.maintRecords[key] || {
-          intervalKm: def ? def.defaultKm : 10000,
-          intervalMonths: def ? def.defaultMonths : 12,
-          logs: []
-        };
-        const logs = Array.isArray(prev.logs) ? prev.logs : [];
-        logs.unshift(newEntry);
-        logs.sort(compareLogsDesc);
-        const latest = logs[0];
-        car.maintRecords[key] = {
-          recorded: true,
-          lastKm: latest && Number.isFinite(Number(latest.km)) ? Number(latest.km) : kmVal,
-          lastDate: latest.date || dateVal,
-          intervalKm: Number(prev.intervalKm) || (def ? def.defaultKm : 10000),
-          intervalMonths: Number(prev.intervalMonths) || (def ? def.defaultMonths : 12),
-          logs
-        };
+      if (kmVal > (Number(car.currentKm) || 0)) {
+        requestOdometerIncreaseConfirm(car, kmVal, "maintLogKmInput", commitSave);
+        return true;
       }
-
-      updateCarOdometerIfHigher(car, kmVal);
-
-      persistAllStateToStorage();
-      closeMaintLogAddModal();
-      updateAllViews();
-      if (store.currentTabName !== "maint") {
-        renderHomeMaintAlertsAndTab();
-      }
-      if (store.currentFullPageKey === "maintdetail" && store.activeMaintDetailKey === key) {
-        renderMaintDetailScreen();
-      }
-      if (typeof renderHistoryCalendarAndList === "function") renderHistoryCalendarAndList();
-      showToast(`'${placeVal}' 기록이 저장되고 정비달력·타임라인에 연동되었어요`);
+      commitSave();
+      return true;
     }

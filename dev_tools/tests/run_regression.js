@@ -438,9 +438,17 @@ runSuite("6. 17자리 차대번호(VIN) 해독기 · 차종 프리셋 추론 검
   assert.strictEqual(makeEl("segPlantDesc").textContent, "울산공장");
 
   vm.runInContext(`decodeVinLive("KMHL341E0OZ123456")`, sandbox);
-  assert.strictEqual(makeEl("segYearDesc").textContent, "형식 오류(금지문자)");
-  assert(makeEl("segPlantDesc").textContent.includes("미확인 공장"), "미확인 공장 코드 임의 추정 차단 실패");
+  assert.strictEqual(makeEl("segWmi").textContent, "미입력");
+  assert.strictEqual(makeEl("segYearDesc").textContent, "");
+  assert.strictEqual(makeEl("segPlantDesc").textContent, "");
   assert(makeEl("vinSummaryLineText").textContent.includes("I·O·Q"), "VIN 금지문자 경고 누락");
+  makeEl("vinInput").value = "KMHL341E0OZ123456";
+  vm.runInContext(`handleVinSearch()`, sandbox);
+  assert(makeEl("homeVinInlineMsg").textContent.includes("I·O·Q"), "VIN 인라인 금지문자 경고 누락");
+
+  vm.runInContext(`decodeVinLive("KM8L341E0RZ123456")`, sandbox);
+  assert.strictEqual(makeEl("segYearDesc").textContent, "2024년형");
+  assert(makeEl("segPlantDesc").textContent.includes("미확인 공장"), "미확인 공장 코드 임의 추정 차단 실패");
 
   assert.strictEqual(vm.runInContext(`inferPresetKeyFromVin("KMHE341C0FA123456", "LF 쏘나타")`, sandbox), "LF_SONATA");
   assert.strictEqual(vm.runInContext(`inferPresetKeyFromVin("KNAMC81ABLS000001", "카니발")`, sandbox), "YP_CARNIVAL");
@@ -826,6 +834,8 @@ runSuite("10. JSON 백업 병합 복원 무결성 & 중첩 객체 심층 새니�
     document.getElementById("ledgerDetailKmInput").value = "42500";
     document.getElementById("ledgerDetailMemoInput").value = "오일필터 동시 교체";
     saveLedgerEntryDetailModal();
+    const odoConfirmOpen = document.getElementById("mpcOdometerConfirmModal").classList.contains("open");
+    if (odoConfirmOpen) confirmOdometerUpdateAndSave();
 
     const editedLog = store.myCars[0].maintRecords.ENGINE_OIL.logs[0];
     const maintSyncDate = store.myCars[0].maintRecords.ENGINE_OIL.lastDate;
@@ -876,13 +886,13 @@ runSuite("10. JSON 백업 병합 복원 무결성 & 중첩 객체 심층 새니�
   assert.strictEqual(editRes.editedPhPlace, "SK직영", "구매/지출 기록 장소 수정 실패");
   assert.strictEqual(editRes.editedPhMemo, "카드할인", "구매/지출 기록 메모 수정 실패");
 
-  // 입력 상한 클램핑 & 일반 지출 -> 세차·외장(WASH) 분류 변경 시 정비탭 자동 이관 검증
+  // 입력 범위 검증 차단 & 정상 값 수정 시 세차·외장(WASH) 분류 이관 · 상향 주행거리 확인 모달 검증
   const washAndClampRes = vm.runInContext(`(() => {
     const clampedKm = clampKmValue("99999999");
     const clampedCost = clampCostValue("999999999");
     const negKm = clampKmValue("-500");
 
-    // ph-a를 WASH로 수정하고 과다 km/금액 입력 -> NP_CARWASH 이관 & 클램핑 확인
+    // 1) 과다 금액/주행거리 입력 -> 몰래 보정하지 않고 저장 차단 + 인라인 오류 표시
     openLedgerEntryDetailModal("PURCHASE_HISTORY", "", "", -1, "", "ph-a");
     selectLedgerDetailType("WASH");
     document.getElementById("ledgerDetailTitleInput").value = "프리미엄 손세차";
@@ -893,6 +903,17 @@ runSuite("10. JSON 백업 병합 복원 무결성 & 중첩 객체 심층 새니�
     document.getElementById("ledgerDetailMemoInput").value = "하부세차 포함";
     saveLedgerEntryDetailModal();
 
+    const blockedCostErr = document.getElementById("ledgerDetailCostInputError").textContent;
+    const blockedKmErr = document.getElementById("ledgerDetailKmInputError").textContent;
+    const blockedStillInPh = store.purchaseHistory.some(r => r.id === "ph-a");
+
+    // 2) 허용 범위 내 정상 값 입력 -> 상향 주행거리 확인 모달 거쳐 NP_CARWASH 이관
+    document.getElementById("ledgerDetailCostInput").value = "55000";
+    document.getElementById("ledgerDetailKmInput").value = "45000";
+    saveLedgerEntryDetailModal();
+    const odoConfirmOpenedForWash = document.getElementById("mpcOdometerConfirmModal").classList.contains("open");
+    if (odoConfirmOpenedForWash) confirmOdometerUpdateAndSave();
+
     const carA = store.myCars.find(c => c.id === "car-a");
     const washLogs = carA && carA.nonPeriodicLogs ? (carA.nonPeriodicLogs.NP_CARWASH || []) : [];
     const migratedWash = washLogs.find(w => w.date === "2026-11-18");
@@ -902,6 +923,10 @@ runSuite("10. JSON 백업 병합 복원 무결성 & 중첩 객체 심층 새니�
       clampedKm,
       clampedCost,
       negKm,
+      blockedCostErr,
+      blockedKmErr,
+      blockedStillInPh,
+      odoConfirmOpenedForWash,
       carACurrentKm: carA ? carA.currentKm : 0,
       migratedWashCost: migratedWash ? migratedWash.cost : -1,
       migratedWashKm: migratedWash ? migratedWash.km : -1,
@@ -914,9 +939,13 @@ runSuite("10. JSON 백업 병합 복원 무결성 & 중첩 객체 심층 새니�
   assert.strictEqual(washAndClampRes.clampedKm, 2000000, "clampKmValue 상한 클램핑 실패");
   assert.strictEqual(washAndClampRes.clampedCost, 100000000, "clampCostValue 상한 클램핑 실패");
   assert.strictEqual(washAndClampRes.negKm, 0, "clampKmValue 음수 보정 실패");
-  assert.strictEqual(washAndClampRes.carACurrentKm, 2000000, "수정 모달 주행거리 상한 클램핑 미적용");
-  assert.strictEqual(washAndClampRes.migratedWashCost, 100000000, "수정 모달 지출 금액 상한 클램핑 미적용");
-  assert.strictEqual(washAndClampRes.migratedWashKm, 2000000, "세차 이관 로그 주행거리 누락");
+  assert(washAndClampRes.blockedCostErr.includes("100,000,000"), "과다 금액 입력 저장 차단·안내 실패");
+  assert(washAndClampRes.blockedKmErr.includes("2,000,000"), "과다 주행거리 입력 저장 차단·안내 실패");
+  assert.strictEqual(washAndClampRes.blockedStillInPh, true, "오류 입력 시 기존 기록이 보존되지 않음");
+  assert.strictEqual(washAndClampRes.odoConfirmOpenedForWash, true, "상향 주행거리 확인 모달 미표시");
+  assert.strictEqual(washAndClampRes.carACurrentKm, 45000, "수정 모달 상향 주행거리 확인 후 갱신 실패");
+  assert.strictEqual(washAndClampRes.migratedWashCost, 55000, "수정 모달 지출 금액 저장 실패");
+  assert.strictEqual(washAndClampRes.migratedWashKm, 45000, "세차 이관 로그 주행거리 누락");
   assert.strictEqual(washAndClampRes.migratedWashType, "손세차", "세차 방식 자동 추론 실패");
   assert.strictEqual(washAndClampRes.migratedWashPlace, "워시존 판교", "세차 이관 장소 누락");
   assert.strictEqual(washAndClampRes.stillInPh, false, "세차 이관 후 기존 purchaseHistory 중복 잔존");
@@ -1593,10 +1622,12 @@ runSuite("12. 중앙 스토어(AppStore) · Dirty-Tab 부분 렌더링 · 모달
 
 runSuite("13. v3.1.12 정비 알림 90%·딥링크·전화 브리핑·정비사 요약·부품 상세 드롭다운·천단위 콤마·검수 연동·스캐너 검증", () => {
   const v3112Check = vm.runInContext(`(() => {
+    bootstrapPartsNoteApp();
     store.myCars = [];
     store.activeCarId = "";
     store.cart = [];
     store.partsData = [];
+    store.activeMaintDetailKey = null;
 
     document.getElementById("newCarNameInput").value = "현대 아반떼 CN7 (2024년형)";
     document.getElementById("newCarVinInput").value = "KMHL341EBRA012345";
@@ -1867,6 +1898,294 @@ runSuite("14. PartNoteC 기준 P0-1~P0-4 회귀 검증 (ES2019 · 구형 CSS · 
   assert.strictEqual(p0Check.step1AfterClose, "flex", "완료 창 종료 후 1단계 초기화 실패");
   assert.strictEqual(p0Check.savedKm, 52000, "저장 차량 주행거리 불일치");
   assert.strictEqual(p0Check.maintKm, "52,000 km", "정비 탭 주행거리 즉시 동기화 실패");
+});
+
+runSuite("15. PartNote P0 5차 수정 (P0-A~P0-E) 종합 검증", () => {
+  const html = read("app/src/main/assets/index.html");
+  const baseCss = read("app/src/main/assets/css/base_layout.css");
+  const compCss = read("app/src/main/assets/css/components.css");
+  const tabsCss = read("app/src/main/assets/css/tabs.css");
+  const modalsCss = read("app/src/main/assets/css/modals_overlays.css");
+  const respCss = read("app/src/main/assets/css/responsive.css");
+  const tokensCss = read("app/src/main/assets/css/tokens.css");
+  const mainKt = read("app/src/main/java/com/cosmo/partsnote/MainActivity.kt");
+  const modalsJs = read("app/src/main/assets/js/modals_shell.js");
+
+  // P0-A HTML 영문 자판 속성 및 10~17자리 라벨 통일 확인
+  const vinTagMatch = html.match(/<input[^>]*id="vinInput"[^>]*>/);
+  const wizVinTagMatch = html.match(/<input[^>]*id="newCarVinInput"[^>]*>/);
+  assert(vinTagMatch && vinTagMatch[0].includes('inputmode="url"') && vinTagMatch[0].includes('autocapitalize="characters"') && vinTagMatch[0].includes('lang="en"'), "#vinInput 영문 자판 속성 누락");
+  assert(wizVinTagMatch && wizVinTagMatch[0].includes('inputmode="url"') && wizVinTagMatch[0].includes('autocapitalize="characters"') && wizVinTagMatch[0].includes('lang="en"'), "#newCarVinInput 영문 자판 속성 누락");
+  assert(html.includes('id="homeVinInlineMsg"') && !html.includes("17자리 차대번호 (VIN) 입력"), "홈 VIN 인라인 오류 영역 또는 10~17자리 통일 라벨 누락");
+
+  // P0-C/P0-D/P0-E 구조/네이티브 검증
+  assert(modalsJs.includes('id="mpcOdometerConfirmModal"'), "주행거리 상향 확인 모달 누락");
+  ["maintEditModal", "maintLogAddModal", "ledgerAddModal", "ledgerEntryDetailModal", "partCaptureOcrModal"].forEach(id => {
+    const idx = modalsJs.indexOf(`id: "${id}"`);
+    assert(idx >= 0, `${id} 모달 누락`);
+    const nextIdx = modalsJs.indexOf("buildBottomSheetModal({", idx + 20);
+    const slice = modalsJs.slice(idx, nextIdx >= 0 ? nextIdx : modalsJs.length);
+    assert(slice.includes("footerHtml:"), `${id} .sheet-fixed-footer 슬롯 누락`);
+  });
+  assert(modalsJs.includes("sheet-fixed-footer") && modalsCss.includes(".sheet-fixed-footer"), ".sheet-fixed-footer 구조/스타일 누락");
+  assert(tabsCss.includes(".addcar-step4-footer") && tabsCss.includes("position: sticky;"), "등록 4단계 sticky 하단 저장 버튼 누락");
+  assert(tabsCss.includes(".year-pick-grid") && respCss.includes("flex-wrap: wrap;") && compCss.includes(".fuel-type-row") && tokensCss.includes("--bottom-tab-font-size") && baseCss.includes("--bottom-tab-font-size"), "P0-D 200% 글꼴 flex-wrap 또는 하단 탭 상한 토큰 누락");
+  assert(mainKt.includes("syncCurrentKeyboardInset") && mainKt.includes("syncWebSystemFontScale") && mainKt.includes("syncCurrentKeyboardInset(force = true)"), "MainActivity onResume IME 재동기화 또는 시스템 글꼴 브리지 누락");
+
+  const p05Res = vm.runInContext(`(() => {
+    store.myCars = [];
+    store.activeCarId = "";
+    store.pendingHomeKm = 0;
+
+    // P0-A: 공용 VIN 검증 (한글·붙여넣기·9/10/17자리·I/O/Q·10번째 금지문자·조합 중 보호)
+    const vKo = validateVinValue("뮻123");
+    const vPaste = validateVinValue("현대KMHE341C0FA123456");
+    const v9 = validateVinValue("KMHE341C0");
+    const v10 = validateVinValue("KMHE341C0F");
+    const v17 = validateVinValue("KMHE341C0FA123456");
+    const vIOQ = validateVinValue("KMHL341E0OZ123456");
+    const vYearBad17 = validateVinValue("KMHL341E0UZ123456");
+
+    const homeVinInp = document.getElementById("vinInput");
+    homeVinInp.value = "뮻123";
+    onVinInputChange("뮻123", { isComposing: true }); // IME 조합 중에는 문자열 보존
+    const valueDuringComposition = homeVinInp.value;
+    const hintDuringComposition = document.getElementById("homeVinInlineMsg").textContent;
+    onVinInputChange("뮻123", { isComposing: false }); // 조합 완료 후 즉시 정리 + 경고
+    const valueAfterComposition = homeVinInp.value;
+    const hintAfterComposition = document.getElementById("homeVinInlineMsg").textContent;
+
+    homeVinInp.value = "KMH가나다12345";
+    handleVinSearch();
+    const mixBlockedSegWmi = document.getElementById("segWmiDesc").textContent;
+    const mixBlockedSummary = document.getElementById("vinSummaryLineText").textContent;
+
+    // 등록 4단계: 빈칸 허용 / 한글만 입력 차단
+    const wizName = document.getElementById("newCarNameInput");
+    const wizVin = document.getElementById("newCarVinInput");
+    selectWizardBrand("현대");
+    selectWizardModel("현대", 0);
+    selectWizardYear(2024);
+    wizName.value = "VIN 차단 테스트";
+    wizVin.value = "현대자동차";
+    const beforeBlockedCount = store.myCars.length;
+    registerNewVehicle();
+    const countAfterBadVinReg = store.myCars.length;
+    const wizBadVinHint = document.getElementById("wizardVinLiveHint").textContent;
+
+    wizVin.value = "";
+    registerNewVehicle();
+    const countAfterEmptyVinReg = store.myCars.length;
+    finishPostAddCarSetup(false, true);
+
+    const car = store.myCars[0];
+    car.currentKm = 45000;
+    const prevCarId = car.id;
+    store.activeCarId = prevCarId;
+
+    // P0-B: 주행거리 상향 확인(취소/확인), -999... / 999... / 주기 0 / +5,000 상한 / 타이어 검증
+    document.getElementById("postAddCarKmInput").value = "-99999999999999999999";
+    document.getElementById("postAddCarSetupModal").classList.add("open");
+    finishPostAddCarSetup(true);
+    const postAddBlockedStillOpen = document.getElementById("postAddCarSetupModal").classList.contains("open");
+    const postAddNegErr = document.getElementById("postAddCarKmInputError").textContent;
+    document.getElementById("postAddCarSetupModal").classList.remove("open");
+
+    document.getElementById("homeCurrentKmInput").value = "1998000";
+    saveHomeKmValue();
+    addQuickKm(5000);
+    const kmAfterOverCapQuickAdd = car.currentKm;
+    const homeKmOverErr = document.getElementById("homeKmErrorWrap").textContent;
+    car.currentKm = 45000;
+    document.getElementById("homeCurrentKmInput").value = "45000";
+
+    // 비용 과다 & 주기 0 차단
+    openMaintEditModal("ENGINE_OIL");
+    document.getElementById("maintEditLastKm").value = "45000";
+    document.getElementById("maintEditIntervalKm").value = "0";
+    document.getElementById("maintEditCostInput").value = "999999999999999999";
+    saveMaintEditModal();
+    const badIntervalKmErr = document.getElementById("maintEditIntervalKmError").textContent;
+    const badEditCostErr = document.getElementById("maintEditCostInputError").textContent;
+    const editModalStillOpen = document.getElementById("maintEditModal").classList.contains("open");
+
+    // 45,000km 차량에 90,000km 정비 기록 -> 확인 모달 취소/확인 검증
+    document.getElementById("maintEditIntervalKm").value = "10000";
+    document.getElementById("maintEditIntervalMonths").value = "12";
+    document.getElementById("maintEditCostInput").value = "85000";
+    document.getElementById("maintEditLastKm").value = "90000";
+    document.getElementById("maintEditLastDate").value = getLocalTodayIso();
+    saveMaintEditModal();
+    const odoConfirmText = document.getElementById("mpcOdometerConfirmBody").innerHTML;
+    const odoConfirmOpenForEdit = document.getElementById("mpcOdometerConfirmModal").classList.contains("open");
+    const kmBeforeConfirm = car.currentKm;
+    cancelOdometerConfirmModal();
+    const kmAfterCancel = car.currentKm;
+    const recordedAfterCancel = Boolean(car.maintRecords.ENGINE_OIL && car.maintRecords.ENGINE_OIL.recorded);
+
+    saveMaintEditModal();
+    confirmOdometerUpdateAndSave();
+    const kmAfterConfirm = car.currentKm;
+    const oilLastKmAfterConfirm = car.maintRecords.ENGINE_OIL ? car.maintRecords.ENGINE_OIL.lastKm : -1;
+
+    // 타이어 규격/공기압 검증 및 빈칸 허용
+    document.getElementById("homeTireSizeInput").value = "한글한글999999/99ㄲ";
+    document.getElementById("homeTirePsiInput").value = "9999999999ㅏㄴ글";
+    const badTireSaved = saveHomeTireSpec();
+    const badTireSizeErr = document.getElementById("homeTireErrorWrap").textContent;
+
+    document.getElementById("homeTireSizeInput").value = "215/55R17";
+    document.getElementById("homeTirePsiInput").value = "9999999999ㅏㄴ글";
+    const badPsiSaved = saveHomeTireSpec();
+    const badTirePsiErr = document.getElementById("homeTireErrorWrap").textContent;
+
+    document.getElementById("homeTireSizeInput").value = "215/55R17";
+    document.getElementById("homeTirePsiInput").value = "34";
+    const goodTireSaved = saveHomeTireSpec();
+    const savedTireSize = car.tireSize;
+    const savedTirePsi = car.tirePsi;
+
+    document.getElementById("homeTireSizeInput").value = "";
+    document.getElementById("homeTirePsiInput").value = "";
+    const emptyTireSaved = saveHomeTireSpec();
+    const clearedTireSize = car.tireSize;
+
+    // P0-C: 품번 등록 기본값 · scrollTop=0 · 삭제 확인 모달 · 기존 저장 데이터 보존
+    const ocrModalEl = document.getElementById("partCaptureOcrModal");
+    const mockScrollBody = { scrollTop: 320 };
+    const prevQuerySel = ocrModalEl.querySelector;
+    ocrModalEl.querySelector = s => (s === ".sheet-scroll-body" ? mockScrollBody : null);
+    document.getElementById("regUserVerifiedCheckbox").checked = true;
+    document.getElementById("regPartSourceSelect").value = "공식 WPC 직접 조회";
+    openPartCaptureOcrModal();
+    ocrModalEl.querySelector = prevQuerySel;
+    const defaultChecked = document.getElementById("regUserVerifiedCheckbox").checked;
+    const defaultSource = document.getElementById("regPartSourceSelect").value;
+    const resetScrollTop = mockScrollBody.scrollTop;
+
+    const prevSourceVal = "기존 사용자 메모 출처";
+    store.myMaintSets = [{
+      id: "set-p0c",
+      carId: prevCarId,
+      title: "P0C 테스트 세트",
+      category: "테스트",
+      memo: "",
+      items: [
+        { partNo: "26300-35505", name: "오일필터", qty: 1, price: 8000, source: prevSourceVal, userVerified: true },
+        { partNo: "28113-L1000", name: "에어필터", qty: 1, price: 12000, source: "사용자 직접입력", userVerified: false }
+      ]
+    }];
+    requestDeleteSetItem("set-p0c", 1);
+    const itemsBeforeConfirmDelete = store.myMaintSets[0].items.length;
+    const deleteConfirmOpen = document.getElementById("mpcDeleteConfirmModal").classList.contains("open");
+    executePendingDeleteAction();
+    const itemsAfterConfirmDelete = store.myMaintSets[0].items.length;
+    const preservedExistingSource = store.myMaintSets[0].items[0] ? store.myMaintSets[0].items[0].source : "";
+
+    mergeSnapshotData({
+      myMaintSets: [{
+        id: "set-p0c-legacy",
+        carId: prevCarId,
+        title: "출처누락 백업",
+        items: [{ partNo: "97133-L1000", name: "에어컨필터", qty: 1, price: 15000 }]
+      }]
+    });
+    const legacySet = store.myMaintSets.find(s => s.id === "set-p0c-legacy");
+    const legacyMissingSource = legacySet && legacySet.items[0] ? legacySet.items[0].source : "";
+
+    // P0-D: 시스템 글꼴 200% 하단 탭 상한(--bottom-tab-font-size) 검증
+    applySystemFontScale(2.0);
+    const htmlEl = document.documentElement;
+    const sysXlargeClass = htmlEl.classList.contains("sys-font-xlarge");
+    const bottomCap200 = htmlEl.style.getPropertyValue("--bottom-tab-font-size");
+    applySystemFontScale(1.0);
+    const bottomCap100 = htmlEl.style.getPropertyValue("--bottom-tab-font-size");
+
+    return {
+      vKoOk: vKo.ok, vKoReason: vKo.reason,
+      vPasteOk: vPaste.ok, vPasteReason: vPaste.reason,
+      v9Ok: v9.ok, v9Reason: v9.reason,
+      v10Ok: v10.ok, v10Val: v10.value,
+      v17Ok: v17.ok, v17Val: v17.value,
+      vIOQOk: vIOQ.ok, vIOQReason: vIOQ.reason,
+      vYearBad17Ok: vYearBad17.ok, vYearBad17Reason: vYearBad17.reason,
+      valueDuringComposition, hintDuringComposition,
+      valueAfterComposition, hintAfterComposition,
+      mixBlockedSegWmi, mixBlockedSummary,
+      beforeBlockedCount, countAfterBadVinReg, wizBadVinHint, countAfterEmptyVinReg,
+      postAddBlockedStillOpen, postAddNegErr,
+      kmAfterOverCapQuickAdd, homeKmOverErr,
+      badIntervalKmErr, badEditCostErr, editModalStillOpen,
+      odoConfirmText, odoConfirmOpenForEdit,
+      kmBeforeConfirm, kmAfterCancel, recordedAfterCancel,
+      kmAfterConfirm, oilLastKmAfterConfirm,
+      badTireSaved, badPsiSaved, badTireSizeErr, badTirePsiErr,
+      goodTireSaved, savedTireSize, savedTirePsi,
+      emptyTireSaved, clearedTireSize,
+      defaultChecked, defaultSource, resetScrollTop,
+      itemsBeforeConfirmDelete, deleteConfirmOpen, itemsAfterConfirmDelete,
+      preservedExistingSource, legacyMissingSource,
+      sysXlargeClass, bottomCap200, bottomCap100
+    };
+  })()`, sandbox);
+
+  assert.strictEqual(p05Res.vKoOk, false);
+  assert.strictEqual(p05Res.vKoReason, "INVALID_CHAR");
+  assert.strictEqual(p05Res.vPasteOk, false);
+  assert.strictEqual(p05Res.v9Ok, false);
+  assert.strictEqual(p05Res.v9Reason, "LENGTH");
+  assert.strictEqual(p05Res.v10Ok, true);
+  assert.strictEqual(p05Res.v10Val, "KMHE341C0F");
+  assert.strictEqual(p05Res.v17Ok, true);
+  assert.strictEqual(p05Res.vIOQOk, false);
+  assert.strictEqual(p05Res.vIOQReason, "FORBIDDEN_IOQ");
+  assert.strictEqual(p05Res.vYearBad17Ok, false);
+  assert.strictEqual(p05Res.vYearBad17Reason, "INVALID_YEAR_CHAR");
+  assert.strictEqual(p05Res.valueDuringComposition, "뮻123", "한글 조합 중 입력칸 조기 변조 발생");
+  assert(p05Res.hintDuringComposition.includes("영문"), "한글 조합 중 안내 문구 미표시");
+  assert.strictEqual(p05Res.valueAfterComposition, "123", "조합 종료 후 허용되지 않은 문자 제거 실패");
+  assert(p05Res.hintAfterComposition.includes("영문"), "조합 종료 후 인라인 경고 누락");
+  assert.strictEqual(p05Res.mixBlockedSegWmi, "", "잘못된 VIN 혼합 입력 시 제작사 추측 차단 실패");
+  assert(!p05Res.mixBlockedSummary.includes("완성차"), "잘못된 VIN 추측 요약 표시됨");
+  assert.strictEqual(p05Res.countAfterBadVinReg, p05Res.beforeBlockedCount, "등록 화면 잘못된 VIN 저장 차단 실패");
+  assert(p05Res.wizBadVinHint.includes("영문"), "등록 화면 VIN 오류 안내 누락");
+  assert.strictEqual(p05Res.countAfterEmptyVinReg, p05Res.beforeBlockedCount + 1, "등록 화면 VIN 미입력(빈칸) 등록 실패");
+
+  assert.strictEqual(p05Res.postAddBlockedStillOpen, true, "등록 완료 창 음수 주행거리 저장 차단 실패");
+  assert(p05Res.postAddNegErr.includes("2,000,000"), "등록 완료 창 주행거리 허용 범위 안내 누락");
+  assert.strictEqual(p05Res.kmAfterOverCapQuickAdd, 1998000, "+5,000km 상한 초과 시 기존 값 유지 실패");
+  assert(p05Res.homeKmOverErr.includes("2,000,000"), "홈 주행거리 상한 초과 안내 누락");
+  assert(p05Res.badIntervalKmErr.includes("1,000"), "교환 주기 0 차단·안내 실패");
+  assert(p05Res.badEditCostErr.includes("100,000,000"), "정비 비용 초과 차단·안내 실패");
+  assert.strictEqual(p05Res.editModalStillOpen, true, "검증 오류 시 주기·수정 모달 유지 실패");
+  assert.strictEqual(p05Res.odoConfirmOpenForEdit, true, "상향 주행거리 확인 모달 미오픈");
+  assert(p05Res.odoConfirmText.includes("45,000") && p05Res.odoConfirmText.includes("90,000"), "주행거리 확인 모달 비교 문구 누락");
+  assert.strictEqual(p05Res.kmBeforeConfirm, 45000);
+  assert.strictEqual(p05Res.kmAfterCancel, 45000, "확인 모달 취소 시 차량 주행거리 변경됨");
+  assert.strictEqual(p05Res.recordedAfterCancel, false, "확인 모달 취소 시 정비 기록이 저장됨");
+  assert.strictEqual(p05Res.kmAfterConfirm, 90000, "확인 모달 승인 후 차량 주행거리 갱신 실패");
+  assert.strictEqual(p05Res.oilLastKmAfterConfirm, 90000, "확인 모달 승인 후 정비 기록 저장 실패");
+  assert.strictEqual(p05Res.badTireSaved, false, "잘못된 타이어 규격 저장 차단 실패");
+  assert.strictEqual(p05Res.badPsiSaved, false, "잘못된 타이어 공기압 저장 차단 실패");
+  assert(p05Res.badTireSizeErr.includes("215/55R17") && p05Res.badTirePsiErr.includes("20"), "타이어 규격·공기압 안내 문구 누락");
+  assert.strictEqual(p05Res.goodTireSaved, true);
+  assert.strictEqual(p05Res.savedTireSize, "215/55R17");
+  assert.strictEqual(p05Res.savedTirePsi, "34psi");
+  assert.strictEqual(p05Res.emptyTireSaved, true, "타이어 빈칸 지우기 허용 실패");
+  assert.strictEqual(p05Res.clearedTireSize, "");
+
+  assert.strictEqual(p05Res.defaultChecked, false, "품번 등록 기본 체크 해제 실패");
+  assert.strictEqual(p05Res.defaultSource, "사용자 직접입력", "품번 등록 기본 출처 실패");
+  assert.strictEqual(p05Res.resetScrollTop, 0, "품번 등록 모달 scrollTop=0 초기화 실패");
+  assert.strictEqual(p05Res.itemsBeforeConfirmDelete, 2, "품번 삭제 버튼 1회 탭에 즉시 삭제됨");
+  assert.strictEqual(p05Res.deleteConfirmOpen, true, "품번 삭제 확인 모달 미오픈");
+  assert.strictEqual(p05Res.itemsAfterConfirmDelete, 1, "삭제 확인 후 품번 삭제 실패");
+  assert.strictEqual(p05Res.preservedExistingSource, "기존 사용자 메모 출처", "기존 저장 품번 출처가 임의 변경됨");
+  assert.strictEqual(p05Res.legacyMissingSource, "출처 미확인", "출처 누락 백업 항목 fallback 실패");
+
+  assert.strictEqual(p05Res.sysXlargeClass, true);
+  assert.strictEqual(p05Res.bottomCap200, "7.00px");
+  assert.strictEqual(p05Res.bottomCap100, "12.00px");
 });
 
 console.log("--------------------------------------------------------------");

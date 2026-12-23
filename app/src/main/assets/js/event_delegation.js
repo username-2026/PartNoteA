@@ -5,12 +5,12 @@ import { clearPartKeywordInput, clearVinInput, ensureInputVisibleOnKeyboard, isK
 import { addFromWpcBridge, closeFactoryResetDoneModal, closeFactoryResetModal, confirmFactoryResetNow, copyOfficialSupportEmail, handleCarCustomPhotoChange, openExternalUrl, openExternalWpcWithVin, openSettingsForHeroStyle, openSettingsForPlate, resetCarCustomPhoto, resetFactoryDefaults, saveActiveCarPlateNumber, setAppFontScale, setAppThemeMode, setHomeHeroStyle, submitUserInquiry, toggleSetting, triggerCarPhotoUpload, triggerTestNotification } from "./drawer_settings.js";
 import { changeHistoryNav, clearHistoryDateFilter, closeLedgerAddModal, closeLedgerEntryDetailModal, deleteFromLedgerEntryDetailModal, deletePurchaseHistoryRecord, openHistoryCalendarForDate, openHistoryMonthJumpPicker, openLedgerAddModal, openLedgerEntryDetailModal, openMaintDetailFromCalendar, openMonthFromYearGrid, reloadHistoryRecordToCounter, saveCurrentCartToHistory, saveLedgerAddModal, saveLedgerEntryDetailModal, selectLedgerAddType, selectLedgerDetailType, selectLedgerDetailWashType, setHistoryCalendarViewMode, setHistoryLedgerFilter, toggleHistoryCalendarDay, toggleHistoryCarScope } from "./ledger_calendar.js";
 import { closeDeleteConfirmModal, closeMaintLogAddModal, closeMpcDatePicker, executePendingDeleteAction, openCycleSettingFromDetail, openMaintDetailScreen, openMaintLogAddModal, openMpcDatePicker, pickMpcDpDay, pickMpcDpMonth, pickMpcDpYear, requestDeleteMaintDetailLog, saveNewMaintLogEntry, selectMpcDpToday, selectWashTypeChip, shiftMpcDatePickerMonth, toggleMpcDpView } from "./maint_detail.js";
-import { addQuickKm, closeMaintEditModal, closeSpecEditModal, fillMaintEditWithToday, openMaintEditModal, openSpecEditModal, quickMarkMaintDoneToday, renderHomeKmDeltaBadge, saveHomeKmValue, saveHomeTireSpec, saveMaintEditModal, saveSpecEditModal, setActiveCarFuelType, setMaintExpensePeriod, setMaintFilterMode, toggleHideMaintItem, toggleMaintGroupAccordion, toggleMaintSortOrder } from "./maint_tab.js";
+import { addQuickKm, cancelOdometerConfirmModal, closeMaintEditModal, closeSpecEditModal, confirmOdometerUpdateAndSave, fillMaintEditWithToday, openMaintEditModal, openSpecEditModal, quickMarkMaintDoneToday, renderHomeKmDeltaBadge, saveHomeKmValue, saveHomeTireSpec, saveMaintEditModal, saveSpecEditModal, setActiveCarFuelType, setMaintExpensePeriod, setMaintFilterMode, toggleHideMaintItem, toggleMaintGroupAccordion, toggleMaintSortOrder } from "./maint_tab.js";
 import { closeFullPageWindow, closeModalOnBg, closeSideMenuDrawer, closeSideMenuOnBg, handleFullPageBack, openFullPageWindow, openSideMenuDrawer, switchTab } from "./navigation.js";
 import { closeBarcodeScannerModal, confirmStopCameraScan, dismissStopCameraPrompt, handleBarcodePhotoUploadScan, handleScannerViewfinderClick, openBarcodeScannerModal, processScannedBarcode, resetAllVerifiedStates, scanOneCountForItem, startRealCameraScan } from "./scanner.js";
 import { addOrUpdateCounterCartItem, addQuickPartFromCounterTab, cancelCartSelectionMode, enterCartSelectionMode, CART_LONG_PRESS_MS, changeCartQty, clearAllCartItems, closeMechanicSummaryModal, closePhoneBriefModal, deleteSelectedCartItems, enterCartSelectionWithItem, openDetailModal, openMechanicSummaryModal, openPhoneBriefModal, removeFromCart, shareCartListNative, swapCartEntryToImproved, toggleCartItemSelection, toggleCounterCardExpand, toggleCounterPurchased, togglePhoneBriefCalled, toggleSelectAllCartItems, updateCartItemManualPrice } from "./tab_counter.js";
-import { addSingleSetItemToCounter, addWholeMaintSetToCounter, applySupersessionInRegModal, closeConfirmDeleteSetModal, closeCreateMaintSetModal, closePartCaptureOcrModal, confirmCreateMaintSet, confirmExecuteDeleteMaintSet, createInlineSetFromPartModal, deleteItemFromMaintSet, deleteMaintSetGroup, extractCandidatePartNumbersFromText, onRegPartNoLiveCheck, openCreateMaintSetModal, openPartCaptureOcrModal, readClipboardForPartRegistration, renderMyMaintSetsView, saveVerifiedPartToSet, selectClipboardCandidatePn, selectRegPartSourceOption, selectRegTargetSetOption, toggleAllMaintSetsAccordion, toggleInlineQuickSetCreator, toggleMaintSetAccordion, toggleRegPartSourceAccordion, toggleRegTargetSetAccordion } from "./tab_sets.js";
-import { copySinglePartNo, copyVinToClipboard, formatCommaInputElement } from "./utils_common.js";
+import { addSingleSetItemToCounter, addWholeMaintSetToCounter, applySupersessionInRegModal, closeConfirmDeleteSetModal, closeCreateMaintSetModal, closePartCaptureOcrModal, confirmCreateMaintSet, confirmExecuteDeleteMaintSet, createInlineSetFromPartModal, deleteItemFromMaintSet, deleteMaintSetGroup, extractCandidatePartNumbersFromText, onRegPartNoLiveCheck, openCreateMaintSetModal, openPartCaptureOcrModal, readClipboardForPartRegistration, renderMyMaintSetsView, requestDeleteSetItem, saveVerifiedPartToSet, selectClipboardCandidatePn, selectRegPartSourceOption, selectRegTargetSetOption, toggleAllMaintSetsAccordion, toggleInlineQuickSetCreator, toggleMaintSetAccordion, toggleRegPartSourceAccordion, toggleRegTargetSetAccordion } from "./tab_sets.js";
+import { clearFieldInlineError, copySinglePartNo, copyVinToClipboard, formatCommaInputElement } from "./utils_common.js";
 import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, goAddCarWizardStep, handleVinSearch, onWizardVinInput, quickPickWizardModel, registerNewVehicle, requestDeleteMyCar, selectAllVehiclesMode, selectMyCar, selectWizardBrand, selectWizardFuelType, selectWizardModel, selectWizardSegment, selectWizardYear, toggleVinDecodeAccordion } from "./vin_and_garage.js";
 
     // =========================================================================
@@ -57,7 +57,7 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       selectWizardYear: (el) => selectWizardYear(Number(el.dataset.year)),
       selectWizardFuelType: (el) => selectWizardFuelType(el.dataset.fuel),
       registerNewVehicle: () => registerNewVehicle(),
-      finishPostAddCarSetup: (el) => finishPostAddCarSetup(el.dataset.allow === "1"),
+      finishPostAddCarSetup: (el) => finishPostAddCarSetup(el.dataset.allow === "1", el.dataset.skip === "1"),
       selectMyCar: (el) => selectMyCar(el.dataset.carId),
       selectAllVehiclesMode: () => selectAllVehiclesMode(),
       switchSavedCar: (el) => {
@@ -70,7 +70,7 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
 
       // 내 정비 세트 탭 · 클립보드 품번 등록
       clearPartKeywordInput: () => { clearPartKeywordInput(); renderMyMaintSetsView(); },
-      openPartCaptureOcrModal: (el) => openPartCaptureOcrModal(el.dataset.setId || undefined),
+      openPartCaptureOcrModal: (el) => openPartCaptureOcrModal(el.dataset.setId || undefined, el.dataset.sourceHint || ""),
       closePartCaptureOcrModal: () => closePartCaptureOcrModal(),
       openCreateMaintSetModal: () => openCreateMaintSetModal(),
       closeCreateMaintSetModal: () => closeCreateMaintSetModal(),
@@ -79,6 +79,7 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       toggleMaintSetAccordion: (el) => toggleMaintSetAccordion(el.dataset.setId),
       addWholeMaintSetToCounter: (el) => addWholeMaintSetToCounter(el.dataset.setId),
       addSingleSetItemToCounter: (el) => addSingleSetItemToCounter(el.dataset.setId, Number(el.dataset.idx)),
+      requestDeleteSetItem: (el) => requestDeleteSetItem(el.dataset.setId, Number(el.dataset.idx)),
       deleteItemFromMaintSet: (el) => deleteItemFromMaintSet(el.dataset.setId, Number(el.dataset.idx)),
       deleteMaintSetGroup: (el) => deleteMaintSetGroup(el.dataset.setId),
       exportMaintSetShareJson: (el) => exportMaintSetShareJson(el.dataset.setId),
@@ -176,6 +177,8 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       ),
       closeDeleteConfirmModal: () => closeDeleteConfirmModal(),
       executePendingDeleteAction: () => executePendingDeleteAction(),
+      confirmOdometerUpdateAndSave: () => confirmOdometerUpdateAndSave(),
+      cancelOdometerConfirmModal: () => cancelOdometerConfirmModal(),
       openMpcDatePicker: (el) => openMpcDatePicker(el.dataset.inputId),
       closeMpcDatePicker: () => closeMpcDatePicker(),
       shiftMpcDatePickerMonth: (el) => shiftMpcDatePickerMonth(Number(el.dataset.delta), el.dataset.dir || ""),
@@ -314,21 +317,45 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       // 1) 클릭 이벤트 단일 위임
       document.addEventListener("click", dispatchDelegatedClick);
 
+      document.addEventListener("compositionstart", (ev) => {
+        const t = ev.target;
+        if (!t || !t.id) return;
+        if ((t.id === "vinInput" || t.id === "newCarVinInput") && t.dataset) {
+          t.dataset.composing = "1";
+        }
+      });
+
+      document.addEventListener("compositionend", (ev) => {
+        const t = ev.target;
+        if (!t || !t.id) return;
+        if (t.id === "vinInput" || t.id === "newCarVinInput") {
+          if (t.dataset) t.dataset.composing = "0";
+          if (t.id === "vinInput") onVinInputChange(t.value, { isComposing: false });
+          else onWizardVinInput(t.value, { isComposing: false });
+        }
+      });
+
       document.addEventListener("input", (ev) => {
         const t = ev.target;
         if (!t) return;
         if (t.dataset && t.dataset.commaInput === "1") {
           formatCommaInputElement(t);
         }
+        if (t.classList && t.classList.contains("is-invalid") && t.id !== "vinInput" && t.id !== "newCarVinInput") {
+          if (t.id === "homeCurrentKmInput") clearFieldInlineError(t, "homeKmErrorWrap");
+          else if (t.id === "homeTireSizeInput" || t.id === "homeTirePsiInput") clearFieldInlineError(t, "homeTireErrorWrap");
+          else clearFieldInlineError(t);
+        }
         if (!t.id) return;
-        if (t.id === "vinInput") onVinInputChange(t.value);
+        const isComp = Boolean(ev.isComposing || (t.dataset && t.dataset.composing === "1"));
+        if (t.id === "vinInput") onVinInputChange(t.value, { isComposing: isComp });
         else if (t.id === "homeCurrentKmInput") renderHomeKmDeltaBadge();
         else if (t.id === "partKeyword") { onPartKeywordInput(t); renderMyMaintSetsView(); }
         else if (t.id === "ocrPasteTextInput") extractCandidatePartNumbersFromText(t.value);
         else if (t.id === "regPartNoInput") onRegPartNoLiveCheck(t.value);
         else if (t.id === "wizardGlobalSearchInput") filterWizardGlobalModels(t.value);
         else if (t.id === "wizardModelSearchInput") filterWizardModels(t.value);
-        else if (t.id === "newCarVinInput") onWizardVinInput(t.value);
+        else if (t.id === "newCarVinInput") onWizardVinInput(t.value, { isComposing: isComp });
       });
 
       // 3) 변경(change) 이벤트 위임
@@ -337,6 +364,8 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
         if (!t) return;
         if (t.id === "homeTireQuickSelect") {
           if (t.value) {
+            clearFieldInlineError("homeTireSizeInput", "homeTireErrorWrap");
+            clearFieldInlineError("homeTirePsiInput", "homeTireErrorWrap");
             const inp = document.getElementById("homeTireSizeInput");
             if (inp) inp.value = t.value;
             saveHomeTireSpec();

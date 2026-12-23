@@ -4,6 +4,7 @@ import { APP_VERSION_FULL, APP_VERSION_SHORT } from "./core_store.js";
 import { mountStaticScreenIfNeeded } from "./data_static_docs.js";
 import { applyAppThemeMode, refreshInquiryScreenInfo, renderOssLicensesList, syncOfficialSupportEmailBindings, syncSettingsSwitches } from "./drawer_settings.js";
 import { renderHistoryCalendarAndList } from "./ledger_calendar.js";
+import { cancelOdometerConfirmModal } from "./maint_tab.js";
 import { stopRealCameraScan } from "./scanner.js";
 import { store } from "./store.js";
 import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
@@ -301,6 +302,7 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
     // 오른쪽 → 왼쪽(Right-to-Left, dx < 0) 슬라이드는 절대 뒤로가기가 동작하지 않도록 제한.
     export function closeTopmostModalIfOpen() {
       const modalIds = [
+        "mpcOdometerConfirmModal",
         "postAddCarSetupModal",
         "factoryResetDoneModal",
         "factoryResetConfirmModal",
@@ -322,6 +324,10 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
       for (const id of modalIds) {
         const el = document.getElementById(id);
         if (el && el.classList.contains("open")) {
+          if (id === "mpcOdometerConfirmModal") {
+            cancelOdometerConfirmModal();
+            return true;
+          }
           if (id === "barcodeModal") stopRealCameraScan();
           el.classList.remove("open");
           if (id === "postAddCarSetupModal") {
@@ -926,6 +932,10 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
         return;
       }
       if (event && event.target && event.target.id === modalId) {
+        if (modalId === "mpcOdometerConfirmModal") {
+          cancelOdometerConfirmModal();
+          return;
+        }
         if (modalId === "barcodeModal") stopRealCameraScan();
         event.target.classList.remove("open");
         if (modalId === "postAddCarSetupModal") {

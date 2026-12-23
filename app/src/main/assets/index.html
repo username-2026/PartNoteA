@@ -115,10 +115,11 @@
           </div>
 
           <div class="mp-vin-box">
-            <input type="text" id="vinInput" class="mp-vin-input" maxlength="17" value="" placeholder="17자리 차대번호 (VIN) 입력" aria-label="17자리 차대번호 입력" data-kb-scroll="1"/>
+            <input type="text" id="vinInput" class="mp-vin-input mpc-code-num" inputmode="url" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" lang="en" maxlength="17" value="" placeholder="차대번호 (VIN 10~17자리) 입력" aria-label="차대번호 10~17자리 입력" data-kb-scroll="1"/>
             <button type="button" id="vinClearBtn" class="vin-clear-btn" data-action="clearVinInput" style="display:none;" title="차대번호 지우기" aria-label="차대번호 지우기">✕</button>
             <button type="button" class="mp-vin-btn" data-action="handleVinSearch">적용</button>
           </div>
+          <div id="homeVinInlineMsg" class="wizard-vin-hint" role="alert" aria-live="polite" style="display:none; margin-top:6px; margin-bottom:2px;"></div>
 
           <div class="preset-scroll is-single-cta" id="myCarsQuickBar">
             <button type="button" class="btn-mp-primary-lg mpc-hero-addcar-cta" data-action="openFullPage" data-screen="addcar">+ 내 차량 등록하기</button>
@@ -179,10 +180,11 @@
             </div>
 
             <div class="mpc-km-input-row">
-              <input type="number" id="homeCurrentKmInput" class="form-field-input bento-km-input" placeholder="예: 124500" data-kb-scroll="1"/>
+              <input type="text" inputmode="numeric" id="homeCurrentKmInput" class="form-field-input bento-km-input" placeholder="예: 124500" data-kb-scroll="1"/>
               <span style="font-size:var(--text-subhead); font-weight:800; color:var(--mp-grey-700);">km</span>
               <button type="button" class="mp-vin-btn" style="padding:12px 16px; min-height:44px;" data-action="saveHomeKmValue">저장</button>
             </div>
+            <div id="homeKmErrorWrap" class="field-inline-error" role="alert" aria-live="polite" style="display:none;"></div>
             <div id="homeKmDeltaBadgeWrap">
               <div class="home-car-required-banner" role="status">
                 <span class="home-car-required-text">차량을 먼저 등록해 주세요. 등록 후 주행거리 저장과 단축 버튼이 적용돼요.</span>
@@ -207,10 +209,11 @@
               <select id="homeTireQuickSelect" class="home-tire-select-inline" aria-label="순정 타이어 규격 빠른 선택"><option value="">순정 규격 빠른 선택</option></select>
             </div>
             <div class="mpc-tire-input-grid">
-              <input type="text" id="homeTireSizeInput" class="form-field-input" style="padding:11px 12px; font-size:var(--text-subhead); font-variant-numeric:tabular-nums; font-weight:800;" placeholder="예: 215/55R17" aria-label="타이어 규격 입력" data-kb-scroll="1"/>
+              <input type="text" id="homeTireSizeInput" class="form-field-input" style="padding:11px 12px; font-size:var(--text-subhead); font-variant-numeric:tabular-nums; font-weight:800; text-transform:uppercase;" placeholder="예: 215/55R17" aria-label="타이어 규격 입력" data-kb-scroll="1"/>
               <input type="text" id="homeTirePsiInput" class="form-field-input" style="padding:11px 10px; font-size:var(--text-footnote); font-weight:800;" placeholder="공기압 34psi" aria-label="적정 타이어 공기압 입력" data-kb-scroll="1"/>
               <button type="button" class="btn-mp-light" style="padding:11px 14px; min-height:42px; font-size:var(--text-footnote); font-weight:800; white-space:nowrap;" data-action="saveHomeTireSpec">저장</button>
             </div>
+            <div id="homeTireErrorWrap" class="field-inline-error" role="alert" aria-live="polite" style="display:none;"></div>
           </section>
         </div>
 
@@ -438,7 +441,7 @@
                 <span class="mpc-ic" style="color:currentColor;"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-globe"/></svg></span>
                 <span>VIN 복사 후 공식 WPC 열기 ↗</span>
               </button>
-              <button type="button" class="btn-mp-green-lg" style="width:100%; padding:14px 12px; font-size:var(--text-subhead); white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:6px;" data-action="openPartCaptureOcrModal">
+              <button type="button" class="btn-mp-green-lg" style="width:100%; padding:14px 12px; font-size:var(--text-subhead); white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:6px;" data-action="openPartCaptureOcrModal" data-source-hint="wpc">
                 <span class="mpc-ic" style="color:currentColor;"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-clipboard"/></svg></span>
                 <span>STEP 2 · 클립보드 품번 인식 · 등록</span>
               </button>
@@ -763,14 +766,14 @@
             </div>
 
             <div class="form-field-group">
-              <label class="form-field-label" for="newCarVinInput">차대번호 (VIN 17자리 · 본인 차량 번호 직접 입력)</label>
-              <input type="text" id="newCarVinInput" data-kb-scroll="1" class="form-field-input mpc-code-num" maxlength="17" style="text-transform:uppercase;" placeholder="자동차등록증 또는 운전석 문틀의 17자리 VIN 직접 입력"/>
-              <div id="wizardVinLiveHint" class="wizard-vin-hint">
+              <label class="form-field-label" for="newCarVinInput">차대번호 (VIN 10~17자리 · 선택, 영문·숫자만 입력)</label>
+              <input type="text" id="newCarVinInput" data-kb-scroll="1" class="form-field-input mpc-code-num" inputmode="url" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" lang="en" maxlength="17" style="text-transform:uppercase;" placeholder="자동차등록증 또는 운전석 문틀의 10~17자리 VIN 입력"/>
+              <div id="wizardVinLiveHint" class="wizard-vin-hint" role="alert" aria-live="polite">
                 지금 모르시면 비워두고 등록한 뒤 홈 화면에서 입력하셔도 돼요
               </div>
             </div>
 
-            <div style="margin-top:16px;">
+            <div class="addcar-step4-footer">
               <button type="button" class="btn-mp-primary-lg" style="width:100%; font-size:var(--text-body); padding:14px;" data-action="registerNewVehicle">
                 차량 등록 완료
               </button>

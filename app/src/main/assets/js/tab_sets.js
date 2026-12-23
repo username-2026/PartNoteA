@@ -1,12 +1,18 @@
 /* 파츠노트 v2.3.7 - 내 정비 세트 탭 */
 import { updateAllViews } from "./view_sync.js";
 import { formatPrice, getLocalTodayIso, normalizePn, showToast } from "./core_store.js";
+import { hasOpenedExternalWpcInSession } from "./drawer_settings.js";
 import { mpcIcon, svgSpriteIcon } from "./icons.js";
 import { getActiveCarObj } from "./maint_catalog.js";
+import { openDeleteConfirmModal } from "./maint_detail.js";
 import { switchTab } from "./navigation.js";
 import { store } from "./store.js";
 import { addOrUpdateCounterCartItem } from "./tab_counter.js";
-import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, formatTargetCarLabel, persistAllStateToStorage } from "./utils_common.js";
+import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, formatTargetCarLabel, persistAllStateToStorage, setFieldInlineError, validateCostField } from "./utils_common.js";
+
+    const DEFAULT_MANUAL_PART_SOURCE = "사용자 직접입력";
+    const UNKNOWN_PART_SOURCE = "출처 미확인";
+    let _regPartSourceUserPicked = false;
 
     // 6. 내 정비 세트 탭 (서브뷰 전환, 클립보드 품번 등록, 세트 생성, 개선품 사전, 부수부품 체크리스트)
     let expandedMaintSetMap = {};
@@ -136,7 +142,7 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
                     </div>
                     <div style="display:flex; flex-direction:column; gap:12px; flex-shrink:0;">
                       <button type="button" class="btn-mp-soft-blue" style="min-height:36px; padding:6px 10px; font-size:var(--text-footnote); white-space:nowrap;" data-action="addSingleSetItemToCounter" data-set-id="${escapeHtmlSafe(setObj.id)}" data-idx="${idx}">+ 담기</button>
-                      <button type="button" class="btn-mp-light" style="min-height:36px; padding:6px 10px; font-size:var(--text-footnote); color:var(--mp-red);" data-action="deleteItemFromMaintSet" data-set-id="${escapeHtmlSafe(setObj.id)}" data-idx="${idx}">삭제</button>
+                      <button type="button" class="btn-mp-light" style="min-height:36px; padding:6px 10px; font-size:var(--text-footnote); color:var(--mp-red);" data-action="requestDeleteSetItem" data-set-id="${escapeHtmlSafe(setObj.id)}" data-idx="${idx}">삭제</button>
                     </div>
                   </div>
                 </div>
@@ -265,6 +271,20 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
       showToast("정비 세트를 삭제했어요");
     }
 
+    export function requestDeleteSetItem(setId, itemIdx) {
+      const s = store.myMaintSets.find(x => x.id === setId);
+      if (!s || !Array.isArray(s.items) || !Number.isInteger(itemIdx) || itemIdx < 0 || itemIdx >= s.items.length) return;
+      const item = s.items[itemIdx];
+      const dispPn = formatPartNoDisplay(item && item.partNo ? item.partNo : "");
+      const itemName = (item && item.name) ? item.name : (dispPn || "선택 품번");
+      const body = `<strong>${escapeHtmlSafe(itemName)}${dispPn && itemName !== dispPn ? ` (${escapeHtmlSafe(dispPn)})` : ""}</strong> 품번을 <strong>'${escapeHtmlSafe(s.title)}'</strong> 세트에서 삭제할까요?<br/>삭제 후에는 되돌릴 수 없어요.`;
+      if (typeof openDeleteConfirmModal === "function") {
+        openDeleteConfirmModal("세트에서 품번을 삭제할까요?", body, { type: "SET_ITEM", setId, itemIdx });
+      } else {
+        deleteItemFromMaintSet(setId, itemIdx);
+      }
+    }
+
     export function deleteItemFromMaintSet(setId, itemIdx) {
       const s = store.myMaintSets.find(x => x.id === setId);
       if (!s || !Array.isArray(s.items) || !Number.isInteger(itemIdx) || itemIdx < 0 || itemIdx >= s.items.length) return;
@@ -286,7 +306,7 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
         qty: it.qty || 1,
         price: it.price || 0,
         memo: it.memo || `${s.title}`,
-        source: it.source || "공식 WPC 직접 조회",
+        source: it.source || UNKNOWN_PART_SOURCE,
         targetCar: it.targetCar || formatTargetCarLabel(car)
       });
       updateAllViews();
@@ -310,7 +330,7 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
           qty: it.qty || 1,
           price: it.price || 0,
           memo: it.memo || `${s.title}`,
-          source: it.source || "공식 WPC 직접 조회",
+          source: it.source || UNKNOWN_PART_SOURCE,
           targetCar: it.targetCar || defaultCarLabel
         });
       });
@@ -347,12 +367,12 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
     }
 
     export const REG_PART_SOURCE_OPTIONS = [
+      "사용자 직접입력",
+      "클립보드 품번 인식",
       "공식 WPC 직접 조회",
       "부품 포장지 홀로그램 라벨",
-      "클립보드 품번 인식",
       "모비스 대리점 거래명세서",
-      "WPC 조회 (재확인 필요)",
-      "사용자 직접입력"
+      "WPC 조회 (재확인 필요)"
     ];
 
     export function toggleRegTargetSetAccordion(forceState) {
@@ -377,6 +397,7 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
     }
 
     export function selectRegPartSourceOption(val) {
+      _regPartSourceUserPicked = true;
       const inp = document.getElementById("regPartSourceSelect");
       if (inp) inp.value = val;
       renderRegPartSourceAccordion();
@@ -484,11 +505,31 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
       showToast(`'${name}' 세트가 추가되고 선택되었어요`);
     }
 
-    export function openPartCaptureOcrModal(preferredSetId) {
-      populateTargetSetSelectDropdown(preferredSetId);
+    export function openPartCaptureOcrModal(preferredSetId, sourceHint) {
+      _regPartSourceUserPicked = false;
+      const initialSource = (sourceHint === "wpc" && typeof hasOpenedExternalWpcInSession === "function" && hasOpenedExternalWpcInSession())
+        ? "공식 WPC 직접 조회"
+        : DEFAULT_MANUAL_PART_SOURCE;
       const srcSel = document.getElementById("regPartSourceSelect");
-      if (srcSel && !srcSel.value) srcSel.value = "공식 WPC 직접 조회";
-      { const _el = document.getElementById("partCaptureOcrModal"); if (_el) _el.classList.add("open"); }
+      if (srcSel) srcSel.value = initialSource;
+      const verifyChk = document.getElementById("regUserVerifiedCheckbox");
+      if (verifyChk) verifyChk.checked = false;
+      const inlineBox = document.getElementById("inlineQuickSetCreatorBox");
+      if (inlineBox) inlineBox.style.display = "none";
+      const supBox = document.getElementById("regPartSupersessionCheckBox");
+      if (supBox) supBox.innerHTML = "";
+      populateTargetSetSelectDropdown(preferredSetId);
+
+      const modal = document.getElementById("partCaptureOcrModal");
+      if (modal) {
+        clearContainerInlineErrors(modal);
+        const sb = typeof modal.querySelector === "function" ? modal.querySelector(".sheet-scroll-body") : null;
+        if (sb) sb.scrollTop = 0;
+        modal.classList.add("open");
+        if (sb && typeof requestAnimationFrame === "function") {
+          requestAnimationFrame(() => { sb.scrollTop = 0; });
+        }
+      }
       // 설정에서 '클립보드 복사 품번 자동 인식'이 켜져 있으면 모달 오픈 시 자동 스캔
       if (store.appSettings.autoClipboard !== false) {
         setTimeout(() => {
@@ -598,6 +639,13 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
           origInput.value = formatPartNoDisplay(candidates[1]);
         }
       }
+      if (!_regPartSourceUserPicked) {
+        const srcInp = document.getElementById("regPartSourceSelect");
+        if (srcInp) {
+          srcInp.value = "클립보드 품번 인식";
+          renderRegPartSourceAccordion();
+        }
+      }
 
       box.style.display = "block";
       box.innerHTML = `
@@ -680,8 +728,15 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
       const rawOrigPn = (document.getElementById("regOrigPartNoInput") ? document.getElementById("regOrigPartNoInput").value : "").trim();
       const qty = Math.min(99, Math.max(1, parseInt((document.getElementById("regPartQtyInput") ? document.getElementById("regPartQtyInput").value : "") || "1", 10) || 1));
       const name = (document.getElementById("regPartNameInput") ? document.getElementById("regPartNameInput").value : "").trim() || "사용자 등록 부품";
-      const sourceVal = (document.getElementById("regPartSourceSelect") ? document.getElementById("regPartSourceSelect").value : "") || "공식 WPC 직접 조회";
-      const price = clampCostValue(document.getElementById("regPartPriceInput") ? document.getElementById("regPartPriceInput").value : "0");
+      const sourceVal = (document.getElementById("regPartSourceSelect") ? document.getElementById("regPartSourceSelect").value : "") || DEFAULT_MANUAL_PART_SOURCE;
+      const priceInp = document.getElementById("regPartPriceInput");
+      const priceCheck = validateCostField(priceInp ? priceInp.value : "", { allowEmpty: true });
+      if (!priceCheck.ok) {
+        setFieldInlineError(priceInp || "regPartPriceInput", priceCheck.message);
+        return false;
+      }
+      clearFieldInlineError(priceInp || "regPartPriceInput");
+      const price = priceCheck.value;
       const memo = (document.getElementById("regPartMemoInput") ? document.getElementById("regPartMemoInput").value : "").trim();
       const userVerifiedEl = document.getElementById("regUserVerifiedCheckbox"); const userVerified = Boolean(userVerifiedEl && userVerifiedEl.checked);
       const activeCar = getActiveCarObj();
@@ -788,7 +843,7 @@ import { clampCostValue, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, fo
       } else {
         const activeCar = getActiveCarObj();
         const resolvedCarLabel = item.targetCar || formatTargetCarLabel(activeCar);
-        const resolvedSourceLabel = item.source || "공식 WPC 직접 조회";
+        const resolvedSourceLabel = item.source || UNKNOWN_PART_SOURCE;
         store.partsData.unshift({
           id: partId,
           vehicles: ["ALL"],

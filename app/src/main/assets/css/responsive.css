@@ -12,7 +12,7 @@
 
 @media (max-width: 380px) {
   .mp-tab-btn > span:not(.mp-tab-icon):not(.nav-cart-badge) {
-    font-size: 12px !important;
+    font-size: var(--bottom-tab-font-size) !important;
   }
 }
 
@@ -381,8 +381,11 @@
   }
 
   .year-pick-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
     gap: 10px !important;
+  }
+
+  .year-pick-btn {
+    flex: 1 0 calc((100% - 40px) / 5);
   }
 
   #fpScreenNotice > .mp-part-card {
@@ -401,9 +404,10 @@
   }
 }
 
-/* 연료 칩: 4칸 너비를 고르게 두되 칸마다 글자 길이만큼은 항상 확보해 "하이브리드"가 잘리지 않게 합니다 */
+/* 연료 칩: 기본 4칸 Flex, 큰 글씨에서는 2×2로 자연스럽게 줄바꿈 */
 .fuel-type-row {
-  grid-template-columns: repeat(4, minmax(max-content, 1fr)) !important;
+  display: flex !important;
+  flex-wrap: wrap;
 }
 
 /* 좁은 화면(380px 이하): 주행거리 빠른 추가 칩 4개가 한 줄에 들어가지 않아 2열로 배치 */
@@ -480,10 +484,31 @@
   }
 }
 
-/* 큰 글씨(크게 · 매우 크게)에서 말줄임 대신 2열 배치 (HIG typography › Supporting Dynamic Type) */
-html.font-scale-large .fuel-type-row,
-html.font-scale-xlarge .fuel-type-row,
+/* 큰 글씨(앱 크게·매우 크게 · 시스템 대형 글꼴)에서 말줄임 대신 2열 배치 (HIG typography › Supporting Dynamic Type) */
+html.font-scale-large .fuel-type-row .fuel-chip-btn,
+html.font-scale-xlarge .fuel-type-row .fuel-chip-btn,
+html.sys-font-large .fuel-type-row .fuel-chip-btn,
+html.sys-font-xlarge .fuel-type-row .fuel-chip-btn {
+  flex: 1 0 calc((100% - 8px) / 2);
+}
+
+html.font-scale-large .year-pick-btn,
+html.font-scale-xlarge .year-pick-btn,
+html.sys-font-large .year-pick-btn,
+html.sys-font-xlarge .year-pick-btn {
+  flex: 1 0 calc((100% - 9px) / 2);
+}
+
+html.font-scale-large .wash-type-grid,
+html.font-scale-xlarge .wash-type-grid,
+html.sys-font-large .wash-type-grid,
+html.sys-font-xlarge .wash-type-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
 html.font-scale-large .km-quick-chips,
-html.font-scale-xlarge .km-quick-chips {
+html.font-scale-xlarge .km-quick-chips,
+html.sys-font-large .km-quick-chips,
+html.sys-font-xlarge .km-quick-chips {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }

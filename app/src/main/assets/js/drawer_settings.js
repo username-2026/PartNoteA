@@ -28,7 +28,14 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
       window.open(cleanUrl, "_blank", "noopener,noreferrer");
     }
 
+    let _wpcExternalOpenedInSession = false;
+
+    export function hasOpenedExternalWpcInSession() {
+      return _wpcExternalOpenedInSession;
+    }
+
     export function openExternalWpcWithVin() {
+      _wpcExternalOpenedInSession = true;
       const vinEl = document.getElementById("vinInput"); const vin = (vinEl && vinEl.value ? vinEl.value : "").trim().toUpperCase();
       if (vin) {
         copyTextReliable(vin);
@@ -53,6 +60,7 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
       const carSets = store.myMaintSets.filter(s => !s.carId || s.carId === "ALL" || (car && s.carId === car.id));
       const targetSet = carSets.find(s => s.id === store.selectedSetFilterId) || carSets[0];
 
+      const resolvedSource = _wpcExternalOpenedInSession ? "공식 WPC 직접 조회" : "사용자 직접입력";
       const newItem = {
         partId: "part-" + cleanPn,
         partNo: dispPn,
@@ -60,10 +68,10 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
         name: resolvedName,
         qty: 1,
         price: 0,
-        memo: "WPC 공식조회 탭 빠른 등록",
-        source: "공식 WPC 직접 조회",
+        memo: "WPC 탭 빠른 메모 등록",
+        source: resolvedSource,
         targetCar: targetCarText,
-        userVerified: true
+        userVerified: false
       };
 
       if (targetSet) {
@@ -96,6 +104,42 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
     }
 
 
+    let _nativeSystemFontScale = 1.0;
+
+    function syncCombinedFontRootSize() {
+      if (typeof document === "undefined" || !document.documentElement) return;
+      const root = document.documentElement;
+      const scale = (store.appSettings && store.appSettings.fontScale) ? store.appSettings.fontScale : "normal";
+      const s = _nativeSystemFontScale;
+      if (root.style) {
+        if (s >= 1.5 && (scale === "large" || scale === "xlarge")) {
+          const mult = scale === "xlarge" ? 1.15 : 1.08;
+          const cappedVisualPx = 17 * Math.min(2.2, s * mult);
+          root.style.fontSize = Math.round((cappedVisualPx / s) * 10) / 10 + "px";
+        } else {
+          root.style.fontSize = "";
+        }
+      }
+      const targetBottomVisualPx = s <= 1.05 ? 12 : Math.min(14, Math.round(12 * s * 10) / 10);
+      const bottomCssPx = (targetBottomVisualPx / s).toFixed(2) + "px";
+      if (root.style && typeof root.style.setProperty === "function") {
+        root.style.setProperty("--bottom-tab-font-size", bottomCssPx);
+      }
+    }
+
+    export function applySystemFontScale(scale) {
+      const s = Math.max(0.85, Math.min(2.5, Number(scale) || 1));
+      _nativeSystemFontScale = s;
+      if (typeof document !== "undefined" && document.documentElement) {
+        const root = document.documentElement;
+        if (root.classList) {
+          root.classList.toggle("sys-font-large", s >= 1.25);
+          root.classList.toggle("sys-font-xlarge", s >= 1.6);
+        }
+      }
+      syncCombinedFontRootSize();
+    }
+
     // 16. 설정 화면 스위치 동기화 (Google 로그인 시에만 로그아웃 버튼 표시!) & JSON 내보내기/가져오기
     export function applyAppFontScale() {
       const scale = (store.appSettings && store.appSettings.fontScale) ? store.appSettings.fontScale : "normal";
@@ -105,6 +149,8 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
       else if (scale === "large") root.classList.add("font-scale-large");
       else if (scale === "xlarge") root.classList.add("font-scale-xlarge");
       else root.classList.add("font-scale-normal");
+
+      syncCombinedFontRootSize();
 
       document.querySelectorAll("#fontScaleSegBar .mpc-font-seg-btn").forEach(btn => {
         btn.classList.toggle("active", btn.getAttribute("data-scale") === scale);

@@ -60,6 +60,7 @@
   /* ===================================================================== */
   --status-bar-safe: 0px;
   --ime-inset: 0px;
+  --bottom-tab-font-size: 12px;
   --surface-canvas: var(--p-canvas-light);
   --surface-card: var(--p-white);
   --surface-subtle: var(--p-slate-50);

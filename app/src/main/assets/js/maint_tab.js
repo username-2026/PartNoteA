@@ -7,7 +7,7 @@ import { MAINT_CATALOG_ITEMS, MAINT_GROUPED_CATALOG, MAINT_NON_PERIODIC_ITEMS, c
 import { renderMaintDetailScreen } from "./maint_detail.js";
 import { mountAppModalsShell } from "./modals_shell.js";
 import { store } from "./store.js";
-import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, persistAllStateToStorage } from "./utils_common.js";
+import { MAX_KM_VALUE, allocateBarPercents, clampKmValue, clearContainerInlineErrors, clearFieldInlineError, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, persistAllStateToStorage, setFieldInlineError, validateCostField, validateIntervalKmField, validateIntervalMonthsField, validateKmField, validateTirePsiField, validateTireSizeField } from "./utils_common.js";
 
     export function setActiveCarFuelType(fuel) {
       const car = getActiveCarObj();
@@ -135,6 +135,47 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       return false;
     }
 
+    let _pendingOdometerConfirm = null;
+
+    export function requestOdometerIncreaseConfirm(car, candidateKm, focusInputId, onConfirm) {
+      const curKm = Number(car && car.currentKm) || 0;
+      if (!car || candidateKm <= curKm) {
+        if (typeof onConfirm === "function") onConfirm();
+        return false;
+      }
+      _pendingOdometerConfirm = { focusInputId, onConfirm };
+      const modal = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmModal") : null;
+      const bodyEl = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmBody") : null;
+      if (bodyEl) {
+        bodyEl.innerHTML = `현재 주행거리(<strong>${curKm.toLocaleString()}km</strong>)보다 큰 값이에요.<br/>차량 주행거리도 <strong>${Number(candidateKm).toLocaleString()}km</strong>로 바꿀까요?`;
+      }
+      if (modal && modal.classList && typeof modal.classList.add === "function") {
+        modal.classList.add("open");
+      }
+      return true;
+    }
+
+    export function confirmOdometerUpdateAndSave() {
+      const modal = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmModal") : null;
+      if (modal && modal.classList) modal.classList.remove("open");
+      const pending = _pendingOdometerConfirm;
+      _pendingOdometerConfirm = null;
+      if (pending && typeof pending.onConfirm === "function") {
+        pending.onConfirm();
+      }
+    }
+
+    export function cancelOdometerConfirmModal() {
+      const modal = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmModal") : null;
+      if (modal && modal.classList) modal.classList.remove("open");
+      const pending = _pendingOdometerConfirm;
+      _pendingOdometerConfirm = null;
+      if (pending && pending.focusInputId && typeof document !== "undefined") {
+        const el = document.getElementById(pending.focusInputId);
+        if (el && typeof el.focus === "function") el.focus();
+      }
+    }
+
     export function computeKmMonthDelta(car, candidateKm) {
       if (!car) return null;
       const val = Number(candidateKm);
@@ -257,20 +298,22 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       const car = getActiveCarObj();
       const inp = document.getElementById("homeCurrentKmInput");
       const rawStr = inp ? String(inp.value || "").trim() : "";
-      const rawVal = rawStr ? parseInt(rawStr, 10) : NaN;
       if (!car) {
-        store.pendingHomeKm = (!isNaN(rawVal) && rawVal > 0) ? clampKmValue(rawVal) : 0;
+        const tmpCheck = validateKmField(rawStr, { allowEmpty: true });
+        store.pendingHomeKm = (tmpCheck.ok && tmpCheck.value > 0) ? tmpCheck.value : 0;
+        clearFieldInlineError(inp || "homeCurrentKmInput", "homeKmErrorWrap");
         blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
         renderHomeKmDeltaBadge();
         showToast(NO_CAR_TOAST);
         return false;
       }
-      if (!rawStr || !/^\d+$/.test(rawStr) || isNaN(rawVal) || rawVal < 0) {
-        showToast("올바른 주행거리(km)를 입력해 주세요");
+      const kmCheck = validateKmField(rawStr, { allowEmpty: false });
+      if (!kmCheck.ok) {
+        setFieldInlineError(inp || "homeCurrentKmInput", kmCheck.message, "homeKmErrorWrap");
         return false;
       }
-      const val = clampKmValue(rawVal);
-      if (inp && rawVal > MAX_KM_VALUE) inp.value = val;
+      clearFieldInlineError(inp || "homeCurrentKmInput", "homeKmErrorWrap");
+      const val = kmCheck.value;
       const deltaBeforeSave = computeKmMonthDelta(car, val);
       recordMonthlyKmSnapshot(car, val);
       car.currentKm = val;
@@ -282,13 +325,13 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       const deltaSuffix = (deltaBeforeSave && deltaBeforeSave.delta !== 0)
         ? ` (${deltaBeforeSave.label} ${deltaBeforeSave.delta > 0 ? "+" : ""}${deltaBeforeSave.delta.toLocaleString()} km)`
         : "";
-      const clampedNote = rawVal > MAX_KM_VALUE ? " · 최대치 자동 보정" : "";
-      showToast(`${val.toLocaleString()} km 저장 완료${deltaSuffix}${clampedNote}`);
+      showToast(`${val.toLocaleString()} km 저장 완료${deltaSuffix}`);
       return true;
     }
 
     export function addQuickKm(deltaKm) {
       const car = getActiveCarObj();
+      const inp = document.getElementById("homeCurrentKmInput");
       if (!car) {
         blurActiveHomeInput(["homeCurrentKmInput", "homeTireSizeInput", "homeTirePsiInput"]);
         renderHomeKmDeltaBadge();
@@ -296,11 +339,15 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
         return false;
       }
       ensureCarMaintAndSpecs(car);
-      const nextKm = clampKmValue((Number(car.currentKm) || 0) + Number(deltaKm || 0));
+      const nextKm = (Number(car.currentKm) || 0) + Number(deltaKm || 0);
+      if (nextKm > MAX_KM_VALUE) {
+        setFieldInlineError(inp || "homeCurrentKmInput", "최대 주행거리(2,000,000 km)를 초과해 더할 수 없어요", "homeKmErrorWrap");
+        return false;
+      }
+      clearFieldInlineError(inp || "homeCurrentKmInput", "homeKmErrorWrap");
       const deltaBeforeSave = computeKmMonthDelta(car, nextKm);
       recordMonthlyKmSnapshot(car, nextKm);
       car.currentKm = nextKm;
-      const inp = document.getElementById("homeCurrentKmInput");
       if (inp) inp.value = String(car.currentKm);
       persistAllStateToStorage();
       updateAllViews();
@@ -322,8 +369,24 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       }
       const sizeInp = document.getElementById("homeTireSizeInput");
       const psiInp = document.getElementById("homeTirePsiInput");
-      if (sizeInp) car.tireSize = sizeInp.value.trim();
-      if (psiInp) car.tirePsi = psiInp.value.trim();
+      const sizeCheck = validateTireSizeField(sizeInp ? sizeInp.value : "");
+      const psiCheck = validateTirePsiField(psiInp ? psiInp.value : "");
+      if (!sizeCheck.ok) {
+        if (psiInp && psiInp.classList) psiInp.classList.remove("is-invalid");
+        setFieldInlineError(sizeInp || "homeTireSizeInput", sizeCheck.message, "homeTireErrorWrap");
+        return false;
+      }
+      if (!psiCheck.ok) {
+        if (sizeInp && sizeInp.classList) sizeInp.classList.remove("is-invalid");
+        setFieldInlineError(psiInp || "homeTirePsiInput", psiCheck.message, "homeTireErrorWrap");
+        return false;
+      }
+      clearFieldInlineError(sizeInp || "homeTireSizeInput", "homeTireErrorWrap");
+      clearFieldInlineError(psiInp || "homeTirePsiInput", "homeTireErrorWrap");
+      if (sizeInp) sizeInp.value = sizeCheck.value;
+      if (psiInp) psiInp.value = psiCheck.value;
+      car.tireSize = sizeCheck.value;
+      car.tirePsi = psiCheck.value;
       persistAllStateToStorage();
       updateAllViews();
       blurActiveHomeInput(["homeTireSizeInput", "homeTirePsiInput"]);
@@ -335,6 +398,9 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
     export function renderHomeSpecsAndKm() {
       const car = getActiveCarObj();
       syncQuickKmChipsState(!car);
+      clearFieldInlineError("homeCurrentKmInput", "homeKmErrorWrap");
+      clearFieldInlineError("homeTireSizeInput", "homeTireErrorWrap");
+      clearFieldInlineError("homeTirePsiInput", "homeTireErrorWrap");
       if (!car) {
         const kmInp = document.getElementById("homeCurrentKmInput");
         const tireInp = document.getElementById("homeTireSizeInput");
@@ -1058,6 +1124,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       if (mmEl) mmEl.value = latestLog && latestLog.memo ? latestLog.memo : "";
       const editModal = document.getElementById("maintEditModal");
       if (editModal) {
+        clearContainerInlineErrors(editModal);
         const sb = typeof editModal.querySelector === "function" ? editModal.querySelector(".sheet-scroll-body") : null;
         if (sb) sb.scrollTop = 0;
         editModal.classList.add("open");
@@ -1073,68 +1140,97 @@ import { MAX_KM_VALUE, allocateBarPercents, clampCostValue, clampKmValue, compar
       if (!car) return;
       document.getElementById("maintEditLastKm").value = car.currentKm || 0;
       document.getElementById("maintEditLastDate").value = getLocalTodayIso();
+      clearFieldInlineError("maintEditLastKm");
       showToast("오늘 날짜와 현재 키로수로 입력되었어요");
     }
 
     export function saveMaintEditModal() {
       const car = getActiveCarObj();
-      if (!car) return;
+      if (!car) return false;
       ensureCarMaintAndSpecs(car);
       const key = document.getElementById("maintEditKeyInput").value;
       const def = MAINT_CATALOG_ITEMS.find(d => d.key === key);
-      if (!key || !def) return;
+      if (!key || !def) return false;
 
-      const newLastKm = clampKmValue(document.getElementById("maintEditLastKm").value);
+      const kmInp = document.getElementById("maintEditLastKm");
+      const ivKmInp = document.getElementById("maintEditIntervalKm");
+      const ivMoInp = document.getElementById("maintEditIntervalMonths");
+      const costInp = document.getElementById("maintEditCostInput");
+
+      const kmCheck = validateKmField(kmInp ? kmInp.value : "", { allowEmpty: false });
+      const ivKmCheck = validateIntervalKmField(ivKmInp ? ivKmInp.value : "");
+      const ivMoCheck = validateIntervalMonthsField(ivMoInp ? ivMoInp.value : "");
+      const costCheck = validateCostField(costInp ? costInp.value : "", { allowEmpty: true });
+
+      let hasError = false;
+      if (!kmCheck.ok) { setFieldInlineError(kmInp || "maintEditLastKm", kmCheck.message); hasError = true; } else { clearFieldInlineError(kmInp || "maintEditLastKm"); }
+      if (!ivKmCheck.ok) { setFieldInlineError(ivKmInp || "maintEditIntervalKm", ivKmCheck.message); hasError = true; } else { clearFieldInlineError(ivKmInp || "maintEditIntervalKm"); }
+      if (!ivMoCheck.ok) { setFieldInlineError(ivMoInp || "maintEditIntervalMonths", ivMoCheck.message); hasError = true; } else { clearFieldInlineError(ivMoInp || "maintEditIntervalMonths"); }
+      if (!costCheck.ok) { setFieldInlineError(costInp || "maintEditCostInput", costCheck.message); hasError = true; } else { clearFieldInlineError(costInp || "maintEditCostInput"); }
+      if (hasError) return false;
+
+      const newLastKm = kmCheck.value;
+      const newIntervalKm = ivKmCheck.value;
+      const newIntervalMonths = ivMoCheck.value;
+      const newCost = costCheck.value;
       const newLastDate = document.getElementById("maintEditLastDate").value || getLocalTodayIso();
       const newPlace = (document.getElementById("maintEditPlaceInput") ? document.getElementById("maintEditPlaceInput").value : "").trim() || "정비 기록";
-      const newCost = clampCostValue((document.getElementById("maintEditCostInput") ? document.getElementById("maintEditCostInput").value : ""));
       const newMemo = (document.getElementById("maintEditMemoInput") ? document.getElementById("maintEditMemoInput").value : "").trim();
 
-      const prevLogs = (car.maintRecords[key] && Array.isArray(car.maintRecords[key].logs))
-        ? [...car.maintRecords[key].logs]
-        : [];
-      if (prevLogs.length > 0 && prevLogs[0].date === newLastDate) {
-        prevLogs[0] = {
-          ...prevLogs[0],
-          date: newLastDate,
-          km: newLastKm,
-          place: newPlace,
-          cost: newCost,
-          memo: newMemo
-        };
-      } else {
-        prevLogs.unshift({
-          id: createUniqueId("lg-edit"),
-          date: newLastDate,
-          km: newLastKm,
-          place: newPlace,
-          cost: newCost,
-          memo: newMemo
-        });
-      }
-      prevLogs.sort(compareLogsDesc);
+      const commitSave = () => {
+        const prevLogs = (car.maintRecords[key] && Array.isArray(car.maintRecords[key].logs))
+          ? [...car.maintRecords[key].logs]
+          : [];
+        if (prevLogs.length > 0 && prevLogs[0].date === newLastDate) {
+          prevLogs[0] = {
+            ...prevLogs[0],
+            date: newLastDate,
+            km: newLastKm,
+            place: newPlace,
+            cost: newCost,
+            memo: newMemo
+          };
+        } else {
+          prevLogs.unshift({
+            id: createUniqueId("lg-edit"),
+            date: newLastDate,
+            km: newLastKm,
+            place: newPlace,
+            cost: newCost,
+            memo: newMemo
+          });
+        }
+        prevLogs.sort(compareLogsDesc);
 
-      const latest = prevLogs[0];
-      car.maintRecords[key] = {
-        recorded: true,
-        logs: prevLogs,
-        lastKm: latest && Number.isFinite(Number(latest.km)) ? Number(latest.km) : newLastKm,
-        lastDate: (latest && latest.date) ? latest.date : newLastDate,
-        intervalKm: Math.max(1000, parseInt(document.getElementById("maintEditIntervalKm").value || String(def.defaultKm), 10) || def.defaultKm),
-        intervalMonths: Math.max(1, parseInt(document.getElementById("maintEditIntervalMonths").value || String(def.defaultMonths), 10) || def.defaultMonths)
+        const latest = prevLogs[0];
+        car.maintRecords[key] = {
+          recorded: true,
+          logs: prevLogs,
+          lastKm: latest && Number.isFinite(Number(latest.km)) ? Number(latest.km) : newLastKm,
+          lastDate: (latest && latest.date) ? latest.date : newLastDate,
+          intervalKm: newIntervalKm,
+          intervalMonths: newIntervalMonths
+        };
+        updateCarOdometerIfHigher(car, newLastKm);
+        persistAllStateToStorage();
+        closeMaintEditModal();
+        updateAllViews();
+        if (store.currentTabName !== "maint") {
+          renderHomeMaintAlertsAndTab();
+        }
+        if (store.currentFullPageKey === "maintdetail" && store.activeMaintDetailKey === key) {
+          renderMaintDetailScreen();
+        }
+        if (store.currentFullPageKey === "history" && typeof renderHistoryCalendarAndList === "function") {
+          renderHistoryCalendarAndList();
+        }
+        showToast(`'${def.name}' 기록과 주기가 저장되었어요`);
       };
-      updateCarOdometerIfHigher(car, newLastKm);
-      persistAllStateToStorage();
-      closeMaintEditModal();
-      updateAllViews();
-      if (store.currentTabName !== "maint") {
-        renderHomeMaintAlertsAndTab();
+
+      if (newLastKm > (Number(car.currentKm) || 0)) {
+        requestOdometerIncreaseConfirm(car, newLastKm, "maintEditLastKm", commitSave);
+        return true;
       }
-      if (store.currentFullPageKey === "maintdetail" && store.activeMaintDetailKey === key) {
-        renderMaintDetailScreen();
-      }
-      if (store.currentFullPageKey === "history" && typeof renderHistoryCalendarAndList === "function") {
-        renderHistoryCalendarAndList();
-      }
-      showToast(`'${def.name}' 기록과 주기가 저장되었어요`);
+      commitSave();
+      return true;
     }

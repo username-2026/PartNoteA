@@ -203,7 +203,7 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
         qty: Math.max(1, Math.min(99, Number(it.qty) || 1)),
         price: clampBackupNum(it.price, BACKUP_MAX_COST),
         memo: sanitizeStrField(it.memo, 160),
-        source: sanitizeStrField(it.source, 40) || "공식 WPC 직접 조회",
+        source: sanitizeStrField(it.source, 40) || "출처 미확인",
         targetCar: sanitizeStrField(it.targetCar, 80),
         userVerified: Boolean(it.userVerified)
       };
@@ -265,7 +265,7 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
             qty: Math.max(1, Math.min(99, Number(p.recommendedQty || p.qty) || 1)),
             price: clampBackupNum(p.improvedPrice || p.price, BACKUP_MAX_COST),
             memo: sanitizeStrField(p.improvedSummary || p.memo, 160),
-            source: sanitizeStrField(p.sourceLabel || p.source, 40) || "공식 WPC 직접 조회",
+            source: sanitizeStrField(p.sourceLabel || p.source, 40) || "출처 미확인",
             targetCar: sanitizeStrField(p.targetCarLabel || p.targetCar, 80)
           });
         });
@@ -292,7 +292,7 @@ import { inferCarPhotoByPreset, renderSavedCarsList, resolvePresetKeyByModelAndY
             scannedQty,
             manualPrice: clampBackupNum(c.manualPrice, BACKUP_MAX_COST),
             memo: sanitizeStrField(c.memo, 160),
-            sourceLabel: sanitizeStrField(c.sourceLabel, 40) || "공식 WPC 직접 조회",
+            sourceLabel: sanitizeStrField(c.sourceLabel, 40) || "출처 미확인",
             targetCarLabel: sanitizeStrField(c.targetCarLabel, 80) || "내 차량",
             barcodeVerified: Boolean(c.barcodeVerified || scannedQty >= qty),
             purchasedChecked: Boolean(c.purchasedChecked)
