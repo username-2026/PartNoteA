@@ -10,7 +10,7 @@
 | 항목 | 값 |
 |---|---|
 | **앱 이름** | 파츠노트 (PartsNote · 패키지 `com.cosmo.partsnote`) |
-| **현재 버전** | `v3.1.23` (`versionCode = 3123`, `versionName = "3.1.23"`) |
+| **현재 버전** | `v3.1.24` (`versionCode = 3124`, `versionName = "3.1.24"`) |
 | **패키지명 (`applicationId`)** | `com.cosmo.partsnote` |
 | **아키텍처** | Android Native Kotlin (`WebView` + `WebViewAssetLoader` + `WorkManager`) + 모듈형 HTML/CSS/JS |
 | **Android SDK** | `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35` |
@@ -127,6 +127,13 @@
 
 ## 4. 완료된 작업 이력 (Release History)
 
+- **`v3.1.24` (Build 3124)**
+  - **P0 QA 1~6차 수정 통합 반영**:
+    - P0-A (`navigation.js`, `tabs.css`, `modals_overlays.css`, `responsive.css`, `theme_dark.css`, `core_store.js`, `vin_and_garage.js`): `html.ime-open`일 때만 `차량 등록 완료` 버튼을 `sticky`로 고정하고 하단 틈을 0px로 제거, 스크롤 계산에 버튼 실제 높이·오류/안내 줄 높이를 반영해 입력/검증 실패 시에도 가려지지 않도록 수정.
+    - P0-B (`maint_tab.js`): 홈 주행거리 하향 저장 및 정비 기록 주행거리 상향 시 `#mpcOdometerConfirmModal` 확인 창을 띄워 실수 방지, 하향 확정 시 이번 달 기준값(`monthStart*`, `monthlyKmSnapshots[curYm]`)을 리셋해 음수 누적 차단.
+    - P0-C (`core_store.js`, `tab_sets.js`): 정비세트 검색 결과 없음 전용 안내·`검색어 지우기` 버튼(`escapeHtmlSafe` 적용)·`N개 중 M개` 배지 추가, 비일치 검색어 상태에서 품번 저장 시 자동 검색 해제·세트 펼침·토스트 안내.
+    - P0-D (`MainActivity.kt`, `WebAppBridge.kt`, `event_delegation.js`, `vin_and_garage.js`): `PartsNoteWebView.onCreateInputConnection`에서 VIN 입력칸 포커스 시 영문 대문자 자판 힌트(`IME_FLAG_FORCE_ASCII`, `TYPE_TEXT_FLAG_CAP_CHARACTERS`, `Locale.US`, `restartInput`) 적용, `_vinFilterNotice` 1~9자리 유지, 등록 완료 후 홈 VIN 오류/안내 초기화.
+    - P0-E (`index.html`, `vin_and_garage.js`, `event_delegation.js`, `modals_shell.js`, `tabs.css`): 차량명 40자 검증(`CAR_NAME_MAX_LENGTH = 40`, `maxlength` 미사용), `#newCarNameInputError`, 완료 창 줄바꿈 및 홈 제목 2줄 클램프 적용.
 - **`v3.1.23` (Build 3123)**
   - **정비 그룹 카드 제목 3줄 구성 · 차량 유지비 타일 이름 단어 단위 줄바꿈**:
     - 원인: 그룹 카드 머리가 [아이콘·제목·관리 x/y + 미리보기] 왼쪽 칸과 [상태 알약·화살표] 오른쪽 칸 2열이라, 오른쪽 칸이 머리 전체 높이에서 폭을 차지해 제목과 미리보기(들어 있는 항목 이름)가 일찍 줄바꿈됨(360px 기본 글씨 미리보기 폭 약 180px · 3~4줄, 매우 크게 최대 6줄, 머리 높이 최대 226px).

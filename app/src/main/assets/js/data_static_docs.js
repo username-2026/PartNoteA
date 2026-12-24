@@ -29,6 +29,17 @@ export function getNoticeArchiveHtml() {
   return `
 <div class="mp-part-card" style="margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="mp-badge-blue">v3.1.23</span>
+            <span style="font-size:var(--text-footnote); color:var(--mp-grey-500);">2026.12.19</span>
+          </div>
+          <h3 style="font-size:var(--text-body); font-weight:700; margin-bottom:6px;">정비 그룹 제목이 한눈에 읽히게 정리했어요</h3>
+          <p style="font-size:var(--text-footnote); color:var(--mp-grey-700); line-height:1.55;">
+            • <strong>정비 그룹 제목</strong>: 그룹 이름과 펼치기 화살표를 첫 줄에, 관리 항목 수와 상태 표시를 둘째 줄에 두고, 들어 있는 항목 이름은 카드 폭을 모두 써서 보여 줘요. 오른쪽 상태 표시가 자리를 차지해 제목과 항목 이름이 일찍 줄바꿈되던 문제를 고쳐, 좁은 화면이나 매우 큰 글씨에서도 3줄 안에 읽혀요.<br/>
+            • <strong>차량 유지비 타일</strong>: 큰 글씨에서 "세차·외 / 장", "부품 구 / 매"처럼 단어 중간에서 끊기던 타일 이름이 단어 단위로 줄바꿈돼요.
+          </p>
+        </div>
+<div class="mp-part-card" style="margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <span class="mp-badge-blue">v3.1.22</span>
             <span style="font-size:var(--text-footnote); color:var(--mp-grey-500);">2026.12.19</span>
           </div>

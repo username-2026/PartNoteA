@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; script-src 'self' https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://appassets.androidplatform.net; media-src 'self' blob: mediastream:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>파츠노트 v3.1.23</title>
+  <title>파츠노트 v3.1.24</title>
   <link id="pretendardFontCss" rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" />
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base_layout.css" />
@@ -852,13 +852,15 @@
       <div id="fpScreenNotice" style="display:none;">
         <div class="mp-part-card" style="margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span class="mp-badge-blue">v3.1.23 · 최신 정식판</span>
-            <span style="font-size:var(--text-footnote); color:var(--mp-grey-500);">2026.12.19</span>
+            <span class="mp-badge-blue">v3.1.24 · 최신 정식판</span>
+            <span style="font-size:var(--text-footnote); color:var(--mp-grey-500);">2026.12.24</span>
           </div>
-          <h3 style="font-size:var(--text-body); font-weight:700; margin-bottom:6px;">정비 그룹 제목이 한눈에 읽히게 정리했어요</h3>
+          <h3 style="font-size:var(--text-body); font-weight:700; margin-bottom:6px;">차량 등록·주행거리·정비세트 입력과 검증을 더 정확하게 다듬었어요</h3>
           <p style="font-size:var(--text-footnote); color:var(--mp-grey-700); line-height:1.55;">
-            • <strong>정비 그룹 제목</strong>: 그룹 이름과 펼치기 화살표를 첫 줄에, 관리 항목 수와 상태 표시를 둘째 줄에 두고, 들어 있는 항목 이름은 카드 폭을 모두 써서 보여 줘요. 오른쪽 상태 표시가 자리를 차지해 제목과 항목 이름이 일찍 줄바꿈되던 문제를 고쳐, 좁은 화면이나 매우 큰 글씨에서도 3줄 안에 읽혀요.<br/>
-            • <strong>차량 유지비 타일</strong>: 큰 글씨에서 "세차·외 / 장", "부품 구 / 매"처럼 단어 중간에서 끊기던 타일 이름이 단어 단위로 줄바꿈돼요.
+            • <strong>차량 등록 화면</strong>: 키보드가 열렸을 때만 등록 완료 버튼을 고정해 차대번호 입력칸과 오류 안내가 가리지 않도록 고치고, 차량 이름은 최대 40자까지 안전하게 입력·표시되게 다듬었어요.<br/>
+            • <strong>차대번호(VIN) 입력</strong>: 차대번호 칸을 누르면 영문 대문자 자판 힌트가 적용되며, 금지 문자(I·O·Q·한글 등) 안내가 입력 중에도 유지돼요.<br/>
+            • <strong>주행거리·정비·품번 확인</strong>: 홈에서 주행거리를 낮추거나 정비 기록에 더 큰 주행거리를 입력할 때, 그리고 세트 품번을 삭제할 때 확인 창을 띄워 실수를 막고 음수 누적이 생기지 않게 했어요.<br/>
+            • <strong>정비세트 검색</strong>: 검색 결과가 없을 때 세트 없음 화면 대신 검색 결과 없음 안내와 검색어 지우기 버튼을 보여 주고, 검색어가 남아 있는 상태에서 품번을 저장하면 자동으로 검색을 풀어 바로 확인할 수 있어요.
           </p>
         </div>
         <div id="noticeArchiveContainer"></div>
@@ -1069,7 +1071,7 @@
               <div style="font-size:var(--text-subhead); font-weight:600; color:var(--mp-grey-700);">앱 버전 정보</div>
               <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">파츠노트 정식판 · Bento Pulse</div>
             </div>
-            <span id="settingsVersionLabel" class="mpc-code-num" style="font-size:var(--text-footnote); font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">v3.1.23 (Build 3123)</span>
+            <span id="settingsVersionLabel" class="mpc-code-num" style="font-size:var(--text-footnote); font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">v3.1.24 (Build 3124)</span>
           </div>
         </div>
       </div>
