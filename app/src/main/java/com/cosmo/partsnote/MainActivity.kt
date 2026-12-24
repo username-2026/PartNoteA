@@ -8,18 +8,23 @@ import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.net.Uri
 import android.os.Build
+import android.os.LocaleList
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
+import android.text.InputType
 import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
+import java.util.Locale
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -331,13 +336,43 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun createWebView(canvasColor: Int): WebView = WebView(this).apply {
+    private fun createWebView(canvasColor: Int): WebView = PartsNoteWebView(this).apply {
         setBackgroundColor(canvasColor)
         setLayerType(View.LAYER_TYPE_HARDWARE, null)
         layoutParams = FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT,
             FrameLayout.LayoutParams.MATCH_PARENT
         )
+    }
+
+    fun setPreferAsciiIme(prefer: Boolean) {
+        runOnUiThread {
+            if (isFinishing || isDestroyed || !::webView.isInitialized) return@runOnUiThread
+            val pnwv = webView as? PartsNoteWebView ?: return@runOnUiThread
+            if (pnwv.preferAsciiIme == prefer) return@runOnUiThread
+            pnwv.preferAsciiIme = prefer
+            val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.restartInput(pnwv)
+        }
+    }
+
+    private class PartsNoteWebView(context: Context) : WebView(context) {
+        @Volatile
+        var preferAsciiIme: Boolean = false
+
+        override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+            val ic = super.onCreateInputConnection(outAttrs)
+            if (preferAsciiIme) {
+                outAttrs.imeOptions = outAttrs.imeOptions or EditorInfo.IME_FLAG_FORCE_ASCII
+                outAttrs.inputType = outAttrs.inputType or
+                    InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
+                    InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    outAttrs.hintLocales = LocaleList(Locale.US)
+                }
+            }
+            return ic
+        }
     }
 
     private fun notifyWebKeyboardInset(visible: Boolean, imeCssPx: Int, force: Boolean = false) {

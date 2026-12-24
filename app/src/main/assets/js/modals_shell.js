@@ -571,7 +571,7 @@ export function mountAppModalsShell() {
           <button type="button" class="btn-mp-light" style="padding:5px 9px; font-size:var(--text-footnote);" data-action="finishPostAddCarSetup" data-allow="0" data-skip="1">건너뛰기</button>
         </div>
         <div class="mpc-center-popup-body">
-          <h3 id="postAddCarModalTitle" style="font-size:1.05rem; font-weight:900; color:var(--mp-grey-900); margin-bottom:4px; line-height:1.3; word-break:keep-all;">내 차량이 등록되었어요!</h3>
+          <h3 id="postAddCarModalTitle" style="font-size:1.05rem; font-weight:900; color:var(--mp-grey-900); margin-bottom:4px; line-height:1.3; word-break:break-word; overflow-wrap:break-word; overflow-wrap:anywhere; max-width:100%;">내 차량이 등록되었어요!</h3>
           <p style="font-size:var(--text-footnote); color:var(--mp-grey-500); line-height:1.45; margin-bottom:10px; word-break:keep-all;">주행거리와 알림을 설정하면 소모품 교체 시기를 챙겨드려요.</p>
           <div class="form-field-group" style="margin-bottom:10px;">
             <label class="form-field-label" for="postAddCarKmInput">현재 주행거리 (km · 선택)</label>

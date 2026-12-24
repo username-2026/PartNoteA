@@ -303,4 +303,11 @@ class WebAppBridge(
             (activity as? MainActivity)?.hideSoftKeyboard()
         }
     }
+
+    @JavascriptInterface
+    fun setPreferAsciiIme(prefer: Boolean) {
+        runOnUiSafe {
+            (activity as? MainActivity)?.setPreferAsciiIme(prefer)
+        }
+    }
 }

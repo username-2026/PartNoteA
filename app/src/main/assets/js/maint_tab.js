@@ -137,21 +137,70 @@ import { MAX_KM_VALUE, allocateBarPercents, clampKmValue, clearContainerInlineEr
 
     let _pendingOdometerConfirm = null;
 
+    function openOdometerConfirmDialog({ title, bodyHtml, okLabel, focusInputId, onConfirm }) {
+      _pendingOdometerConfirm = { focusInputId, onConfirm };
+      const modal = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmModal") : null;
+      const titleEl = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmTitle") : null;
+      const bodyEl = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmBody") : null;
+      const okBtn = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmOkBtn") : null;
+      if (titleEl && title) titleEl.textContent = title;
+      if (bodyEl) bodyEl.innerHTML = bodyHtml;
+      if (okBtn && okLabel) okBtn.textContent = okLabel;
+      if (modal && modal.classList && typeof modal.classList.add === "function") {
+        modal.classList.add("open");
+      }
+    }
+
+    function hasHigherMaintRecord(car, candidateKm) {
+      if (!car) return false;
+      const target = Number(candidateKm) || 0;
+      const recMap = (car.maintRecords && typeof car.maintRecords === "object") ? car.maintRecords : {};
+      for (const k of Object.keys(recMap)) {
+        const rec = recMap[k];
+        if (!rec) continue;
+        if (rec.recorded && (Number(rec.lastKm) || 0) > target) return true;
+        if (Array.isArray(rec.logs) && rec.logs.some(l => (Number(l && l.km) || 0) > target)) return true;
+      }
+      const npMap = (car.nonPeriodicLogs && typeof car.nonPeriodicLogs === "object") ? car.nonPeriodicLogs : {};
+      for (const k of Object.keys(npMap)) {
+        const logs = npMap[k];
+        if (Array.isArray(logs) && logs.some(l => (Number(l && l.km) || 0) > target)) return true;
+      }
+      return false;
+    }
+
     export function requestOdometerIncreaseConfirm(car, candidateKm, focusInputId, onConfirm) {
       const curKm = Number(car && car.currentKm) || 0;
       if (!car || candidateKm <= curKm) {
         if (typeof onConfirm === "function") onConfirm();
         return false;
       }
-      _pendingOdometerConfirm = { focusInputId, onConfirm };
-      const modal = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmModal") : null;
-      const bodyEl = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmBody") : null;
-      if (bodyEl) {
-        bodyEl.innerHTML = `현재 주행거리(<strong>${curKm.toLocaleString()}km</strong>)보다 큰 값이에요.<br/>차량 주행거리도 <strong>${Number(candidateKm).toLocaleString()}km</strong>로 바꿀까요?`;
+      openOdometerConfirmDialog({
+        title: "차량 주행거리도 함께 바꿀까요?",
+        bodyHtml: `현재 주행거리(<strong>${curKm.toLocaleString()}km</strong>)보다 큰 값이에요.<br/>차량 주행거리도 <strong>${Number(candidateKm).toLocaleString()}km</strong>로 바꿀까요?`,
+        okLabel: "바꾸고 저장",
+        focusInputId,
+        onConfirm
+      });
+      return true;
+    }
+
+    export function requestOdometerDecreaseConfirm(car, candidateKm, focusInputId, onConfirm) {
+      const curKm = Number(car && car.currentKm) || 0;
+      if (!car || curKm <= 0 || candidateKm >= curKm) {
+        if (typeof onConfirm === "function") onConfirm();
+        return false;
       }
-      if (modal && modal.classList && typeof modal.classList.add === "function") {
-        modal.classList.add("open");
-      }
+      const keepRecordNote = hasHigherMaintRecord(car, candidateKm)
+        ? `<br/><span style="color:var(--text-muted);">더 큰 주행거리의 정비 기록은 그대로 남아요.</span>`
+        : "";
+      openOdometerConfirmDialog({
+        title: "주행거리를 낮춰서 바꿀까요?",
+        bodyHtml: `현재 주행거리(<strong>${curKm.toLocaleString()}km</strong>)보다 작은 값이에요.<br/><strong>${Number(candidateKm).toLocaleString()}km</strong>로 바꿀까요?${keepRecordNote}`,
+        okLabel: "바꾸기",
+        focusInputId,
+        onConfirm
+      });
       return true;
     }
 
@@ -185,28 +234,31 @@ import { MAX_KM_VALUE, allocateBarPercents, clampKmValue, clearContainerInlineEr
       const prevYm = getPrevYmKeyFromDate();
       const snaps = (car.monthlyKmSnapshots && typeof car.monthlyKmSnapshots === "object") ? car.monthlyKmSnapshots : {};
 
-      // 1) 정확히 직전 달(YYYY-MM) 기록이 있으면 전달 대비로 비교
-      if (typeof snaps[prevYm] === "number" && snaps[prevYm] > 0) {
+      const curSaved = Number(car.currentKm) || 0;
+
+      // 1) 정확히 직전 달(YYYY-MM) 기록이 있으면 전달 대비로 비교 (하향 정정 후 음수 대비는 숨김)
+      if (typeof snaps[prevYm] === "number" && snaps[prevYm] > 0 && snaps[prevYm] <= curSaved) {
         const pm = parseInt(prevYm.split("-")[1], 10);
         return { label: `전달(${pm}월) 대비`, baseKm: snaps[prevYm], delta: val - snaps[prevYm] };
       }
 
-      // 2) 그 이전 달 기록 중 가장 최근 달이 있으면 해당 월 대비로 비교
+      // 2) 그 이전 달 기록 중 가장 최근 달이 있으면 해당 월 대비로 비교 (하향 정정 후 음수 대비는 숨김)
       const olderKeys = Object.keys(snaps).filter(k => k < curYm && typeof snaps[k] === "number" && snaps[k] > 0).sort();
       if (olderKeys.length > 0) {
         const latestOld = olderKeys[olderKeys.length - 1];
-        const om = parseInt(latestOld.split("-")[1], 10);
-        return { label: `전달(${om}월) 대비`, baseKm: snaps[latestOld], delta: val - snaps[latestOld] };
+        if (snaps[latestOld] <= curSaved) {
+          const om = parseInt(latestOld.split("-")[1], 10);
+          return { label: `전달(${om}월) 대비`, baseKm: snaps[latestOld], delta: val - snaps[latestOld] };
+        }
       }
 
       // 3) 앱 사용 첫 달: 현재 저장된 주행거리와 입력 중인 값이 다르면 직전 기록 대비 표시
-      const curSaved = Number(car.currentKm) || 0;
       if (curSaved > 0 && val !== curSaved) {
         return { label: "직전 기록 대비", baseKm: curSaved, delta: val - curSaved };
       }
 
-      // 4) 이번 달 안에 이미 증가 기록이 있으면 이번 달 누적 증가 표시
-      if (car.monthStartYm === curYm && typeof car.monthStartKm === "number" && car.monthStartKm > 0 && val !== car.monthStartKm) {
+      // 4) 이번 달 안에 이미 증가 기록이 있으면 이번 달 누적 증가 표시 (음수 미표시)
+      if (car.monthStartYm === curYm && typeof car.monthStartKm === "number" && car.monthStartKm > 0 && val > car.monthStartKm) {
         return { label: "이번 달 누적", baseKm: car.monthStartKm, delta: val - car.monthStartKm };
       }
 
@@ -314,18 +366,42 @@ import { MAX_KM_VALUE, allocateBarPercents, clampKmValue, clearContainerInlineEr
       }
       clearFieldInlineError(inp || "homeCurrentKmInput", "homeKmErrorWrap");
       const val = kmCheck.value;
-      const deltaBeforeSave = computeKmMonthDelta(car, val);
-      recordMonthlyKmSnapshot(car, val);
-      car.currentKm = val;
-      store.pendingHomeKm = 0;
-      persistAllStateToStorage();
-      updateAllViews();
-      syncMaintKmLabelImmediately(val);
-      blurActiveHomeInput(["homeCurrentKmInput"]);
-      const deltaSuffix = (deltaBeforeSave && deltaBeforeSave.delta !== 0)
-        ? ` (${deltaBeforeSave.label} ${deltaBeforeSave.delta > 0 ? "+" : ""}${deltaBeforeSave.delta.toLocaleString()} km)`
-        : "";
-      showToast(`${val.toLocaleString()} km 저장 완료${deltaSuffix}`);
+      const curKm = Number(car.currentKm) || 0;
+
+      const commitHomeKmSave = (isCorrection) => {
+        const deltaBeforeSave = isCorrection ? null : computeKmMonthDelta(car, val);
+        if (isCorrection) {
+          const curYm = getYmKeyFromDate();
+          if (!car.monthlyKmSnapshots || typeof car.monthlyKmSnapshots !== "object") {
+            car.monthlyKmSnapshots = {};
+          }
+          car.monthStartYm = curYm;
+          car.monthStartKm = val;
+          car.monthlyKmSnapshots[curYm] = val;
+        } else {
+          recordMonthlyKmSnapshot(car, val);
+        }
+        car.currentKm = val;
+        store.pendingHomeKm = 0;
+        persistAllStateToStorage(true);
+        updateAllViews();
+        syncMaintKmLabelImmediately(val);
+        blurActiveHomeInput(["homeCurrentKmInput"]);
+        if (isCorrection) {
+          showToast(`${val.toLocaleString()} km로 변경했어요`);
+        } else {
+          const deltaSuffix = (deltaBeforeSave && deltaBeforeSave.delta !== 0)
+            ? ` (${deltaBeforeSave.label} ${deltaBeforeSave.delta > 0 ? "+" : ""}${deltaBeforeSave.delta.toLocaleString()} km)`
+            : "";
+          showToast(`${val.toLocaleString()} km 저장 완료${deltaSuffix}`);
+        }
+      };
+
+      if (curKm > 0 && val < curKm) {
+        requestOdometerDecreaseConfirm(car, val, "homeCurrentKmInput", () => commitHomeKmSave(true));
+        return true;
+      }
+      commitHomeKmSave(false);
       return true;
     }
 

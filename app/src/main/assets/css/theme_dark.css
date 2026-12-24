@@ -1264,6 +1264,12 @@ html[data-theme="dark"] .addcar-step4-footer {
   border-top-color: var(--border-subtle);
 }
 
+html[data-theme="dark"].ime-open .addcar-step4-footer {
+  background: var(--surface-card);
+  border-top-color: var(--border-subtle);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.35);
+}
+
 html[data-theme="dark"] .post-addcar-notif-box {
   background: var(--surface-tile);
   border-color: rgba(148, 163, 184, 0.16);

@@ -11,7 +11,7 @@ import { closeBarcodeScannerModal, confirmStopCameraScan, dismissStopCameraPromp
 import { addOrUpdateCounterCartItem, addQuickPartFromCounterTab, cancelCartSelectionMode, enterCartSelectionMode, CART_LONG_PRESS_MS, changeCartQty, clearAllCartItems, closeMechanicSummaryModal, closePhoneBriefModal, deleteSelectedCartItems, enterCartSelectionWithItem, openDetailModal, openMechanicSummaryModal, openPhoneBriefModal, removeFromCart, shareCartListNative, swapCartEntryToImproved, toggleCartItemSelection, toggleCounterCardExpand, toggleCounterPurchased, togglePhoneBriefCalled, toggleSelectAllCartItems, updateCartItemManualPrice } from "./tab_counter.js";
 import { addSingleSetItemToCounter, addWholeMaintSetToCounter, applySupersessionInRegModal, closeConfirmDeleteSetModal, closeCreateMaintSetModal, closePartCaptureOcrModal, confirmCreateMaintSet, confirmExecuteDeleteMaintSet, createInlineSetFromPartModal, deleteItemFromMaintSet, deleteMaintSetGroup, extractCandidatePartNumbersFromText, onRegPartNoLiveCheck, openCreateMaintSetModal, openPartCaptureOcrModal, readClipboardForPartRegistration, renderMyMaintSetsView, requestDeleteSetItem, saveVerifiedPartToSet, selectClipboardCandidatePn, selectRegPartSourceOption, selectRegTargetSetOption, toggleAllMaintSetsAccordion, toggleInlineQuickSetCreator, toggleMaintSetAccordion, toggleRegPartSourceAccordion, toggleRegTargetSetAccordion } from "./tab_sets.js";
 import { clearFieldInlineError, copySinglePartNo, copyVinToClipboard, formatCommaInputElement } from "./utils_common.js";
-import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, goAddCarWizardStep, handleVinSearch, onWizardVinInput, quickPickWizardModel, registerNewVehicle, requestDeleteMyCar, selectAllVehiclesMode, selectMyCar, selectWizardBrand, selectWizardFuelType, selectWizardModel, selectWizardSegment, selectWizardYear, toggleVinDecodeAccordion } from "./vin_and_garage.js";
+import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, goAddCarWizardStep, handleVinSearch, onWizardCarNameInput, onWizardVinInput, quickPickWizardModel, registerNewVehicle, requestDeleteMyCar, selectAllVehiclesMode, selectMyCar, selectWizardBrand, selectWizardFuelType, selectWizardModel, selectWizardSegment, selectWizardYear, toggleVinDecodeAccordion } from "./vin_and_garage.js";
 
     // =========================================================================
     // 모든 클릭 · 입력 · 변경 · 포커스 · 이미지 폴백 이벤트를 data-* 속성 기반으로 안전하게 위임 처리합니다.
@@ -355,6 +355,7 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
         else if (t.id === "regPartNoInput") onRegPartNoLiveCheck(t.value);
         else if (t.id === "wizardGlobalSearchInput") filterWizardGlobalModels(t.value);
         else if (t.id === "wizardModelSearchInput") filterWizardModels(t.value);
+        else if (t.id === "newCarNameInput") onWizardCarNameInput(t.value);
         else if (t.id === "newCarVinInput") onWizardVinInput(t.value, { isComposing: isComp });
       });
 
@@ -396,15 +397,37 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
         }
       });
 
-      // 5) 포커스(하단 가림 방지 스마트 스크롤 & 날짜 읽기전용 블러) 위임
+      const notifyNativeAsciiIme = (prefer) => {
+        try {
+          if (typeof window !== "undefined" && window.AndroidBridge && typeof window.AndroidBridge.setPreferAsciiIme === "function") {
+            window.AndroidBridge.setPreferAsciiIme(Boolean(prefer));
+          }
+        } catch (_e) {}
+      };
+
+      // 5) 포커스(하단 가림 방지 스마트 스크롤 & VIN 영문 자판 힌트 & 날짜 읽기전용 블러) 위임
       document.addEventListener("focusin", (ev) => {
         const t = ev.target;
         if (!t) return;
+        const isVinField = t.id === "vinInput" || t.id === "newCarVinInput";
+        if (isVinField) notifyNativeAsciiIme(true);
+        else if (isKeyboardTextInput(t)) notifyNativeAsciiIme(false);
         if (t.dataset && t.dataset.noFocus === "1") {
           if (typeof t.blur === "function") t.blur();
         } else if (((t.dataset && t.dataset.kbScroll === "1") || isKeyboardTextInput(t)) && typeof ensureInputVisibleOnKeyboard === "function") {
           ensureInputVisibleOnKeyboard(t);
         }
+      });
+
+      document.addEventListener("focusout", (ev) => {
+        const t = ev.target;
+        if (!t || (t.id !== "vinInput" && t.id !== "newCarVinInput")) return;
+        setTimeout(() => {
+          const ae = (typeof document !== "undefined") ? document.activeElement : null;
+          if (!ae || (ae.id !== "vinInput" && ae.id !== "newCarVinInput")) {
+            notifyNativeAsciiIme(false);
+          }
+        }, 0);
       });
 
       // 6) 이미지 로드 실패 폴백 처리 (error 이벤트는 버블링되지 않으므로 캡처 단계에서 위임)

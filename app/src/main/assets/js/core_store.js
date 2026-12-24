@@ -1,7 +1,7 @@
 /* 파츠노트 v3.1.0 - 공통 SVG 아이콘 · 차종 카탈로그 · 전역 상태 */
 import { store } from "./store.js";
 import { escapeHtmlSafe, sanitizeImageSrc } from "./utils_common.js";
-import { handleVinFieldInput, renderCatalog, syncPostAddCarScrollCue } from "./vin_and_garage.js";
+import { clearVinFilterNotice, handleVinFieldInput, renderCatalog, syncPostAddCarScrollCue } from "./vin_and_garage.js";
 
     export function resolvePartIconKey(iconType, nameKo) {
       const n = String(nameKo || "").toLowerCase();
@@ -405,6 +405,7 @@ import { handleVinFieldInput, renderCatalog, syncPostAddCarScrollCue } from "./v
       if (!inp) return;
       if (inp.dataset) inp.dataset.composing = "0";
       inp.value = "";
+      clearVinFilterNotice("home");
       onVinInputChange("", { isComposing: false });
       if (!Array.isArray(store.myCars) || store.myCars.length === 0) {
         store.currentPresetKey = "ALL";
@@ -426,11 +427,12 @@ import { handleVinFieldInput, renderCatalog, syncPostAddCarScrollCue } from "./v
       renderCatalog();
     }
 
-    export function clearPartKeywordInput() {
+    export function clearPartKeywordInput(opts) {
       const inp = document.getElementById("partKeyword");
       const btn = document.getElementById("partKeywordClearBtn");
       if (inp) inp.value = "";
       if (btn) btn.style.display = "none";
+      if (opts && opts.skipRender) return;
       renderCatalog();
     }
 
@@ -501,8 +503,44 @@ import { handleVinFieldInput, renderCatalog, syncPostAddCarScrollCue } from "./v
       applyKeyboardInsetState(Boolean(isOpen), Number(imeCssPx) || 0);
     }
 
-    export function ensureInputVisibleOnKeyboard(el, immediate = false) {
+    export function isKeyboardOpen() {
+      return _currentImeOpen;
+    }
+
+    function resolveAssociatedHelperEl(el) {
+      if (!el || typeof document === "undefined") return null;
+      let helper = null;
+      if (el.id === "newCarVinInput") helper = document.getElementById("wizardVinLiveHint");
+      else if (el.id === "vinInput") helper = document.getElementById("homeVinInlineMsg");
+      else if (el.id === "homeCurrentKmInput") helper = document.getElementById("homeKmErrorWrap");
+      else if (el.id === "homeTireSizeInput" || el.id === "homeTirePsiInput") helper = document.getElementById("homeTireErrorWrap");
+      else if (el.id) helper = document.getElementById(el.id + "Error");
+      if (!helper) return null;
+      if (helper.style && helper.style.display === "none") return null;
+      if (!String(helper.textContent || "").trim()) return null;
+      return helper;
+    }
+
+    function computeStickyFooterTop(scrollParent) {
+      if (!scrollParent || typeof scrollParent.querySelector !== "function") return null;
+      const footer = scrollParent.querySelector(".addcar-step4-footer");
+      if (!footer || typeof footer.getBoundingClientRect !== "function") return null;
+      const pos = (typeof window !== "undefined" && typeof window.getComputedStyle === "function")
+        ? window.getComputedStyle(footer).position
+        : ((footer.style && footer.style.position) || "");
+      if (pos !== "sticky" && pos !== "fixed") return null;
+      const fr = footer.getBoundingClientRect();
+      if (!fr || fr.height <= 0) return null;
+      return fr.top;
+    }
+
+    export function ensureInputVisibleOnKeyboard(el, optsOrImmediate = false) {
       if (!el || typeof el.getBoundingClientRect !== "function") return;
+      const opts = (typeof optsOrImmediate === "object" && optsOrImmediate !== null)
+        ? optsOrImmediate
+        : { immediate: Boolean(optsOrImmediate), force: false };
+      const immediate = Boolean(opts.immediate);
+      const force = Boolean(opts.force);
       const scrollParent = typeof el.closest === "function"
         ? el.closest(".sheet-scroll-body, .mpc-center-popup-body, .fullpage-window-body, .tab-view")
         : null;
@@ -510,7 +548,7 @@ import { handleVinFieldInput, renderCatalog, syncPostAddCarScrollCue } from "./v
 
       const adjustScroll = () => {
         try {
-          if (typeof document !== "undefined" && document.activeElement && document.activeElement !== el) return;
+          if (!force && typeof document !== "undefined" && document.activeElement && document.activeElement !== el) return;
           const elRect = el.getBoundingClientRect();
           const parentRect = scrollParent.getBoundingClientRect();
           const isPopupBody = Boolean(scrollParent.classList && scrollParent.classList.contains("mpc-center-popup-body"));
@@ -520,27 +558,44 @@ import { handleVinFieldInput, renderCatalog, syncPostAddCarScrollCue } from "./v
           const vvH = (typeof window !== "undefined" && window.visualViewport && window.visualViewport.height)
             ? window.visualViewport.height
             : winH;
-          const visibleBottom = isSheetBody
+          let visibleBottom = isSheetBody
             ? (parentRect.bottom - 16)
             : immediate
               ? (Math.min(parentRect.bottom, winH - _currentImeInsetPx) - 20)
-              : (Math.min(parentRect.bottom, winH - _currentImeInsetPx, vvH) - 36);
+              : (Math.min(parentRect.bottom, winH - _currentImeInsetPx, vvH) - 16);
+
+          const stickyFooterTop = computeStickyFooterTop(scrollParent);
+          if (stickyFooterTop !== null) {
+            visibleBottom = Math.min(visibleBottom, stickyFooterTop - 10);
+          }
+
+          const helperEl = resolveAssociatedHelperEl(el);
+          let targetBottom = elRect.bottom;
+          if (helperEl && typeof helperEl.getBoundingClientRect === "function") {
+            const hr = helperEl.getBoundingClientRect();
+            if (hr && hr.height > 0) {
+              targetBottom = Math.max(elRect.bottom, hr.bottom);
+            }
+          }
 
           if (visibleBottom <= visibleTop) return;
-          // 이미 안전한 가시 영역 안에 있는 상단 입력창은 불필요하게 스크롤하지 않음
-          if (elRect.top >= visibleTop && elRect.bottom <= visibleBottom) return;
+          if (elRect.top >= visibleTop && targetBottom <= visibleBottom) return;
 
-          if (elRect.bottom > visibleBottom) {
-            const delta = elRect.bottom - visibleBottom;
-            const targetTop = Math.max(0, (scrollParent.scrollTop || 0) + delta);
+          if (targetBottom > visibleBottom) {
+            const needDelta = targetBottom - visibleBottom;
+            const inputNeedDelta = Math.max(0, elRect.bottom - visibleBottom);
+            const maxHeadroom = Math.max(0, elRect.top - visibleTop);
+            const safeDelta = needDelta <= maxHeadroom ? needDelta : Math.max(maxHeadroom, inputNeedDelta);
+            if (safeDelta <= 0) return;
+            const targetTop = Math.max(0, (scrollParent.scrollTop || 0) + safeDelta);
             if (typeof scrollParent.scrollTo === "function") {
-              scrollParent.scrollTo({ top: targetTop, behavior: immediate ? "smooth" : "auto" });
+              scrollParent.scrollTo({ top: targetTop, behavior: immediate ? "auto" : "auto" });
             }
           } else if (elRect.top < visibleTop) {
             const delta = visibleTop - elRect.top;
             const targetTop = Math.max(0, (scrollParent.scrollTop || 0) - delta);
             if (typeof scrollParent.scrollTo === "function") {
-              scrollParent.scrollTo({ top: targetTop, behavior: immediate ? "smooth" : "auto" });
+              scrollParent.scrollTo({ top: targetTop, behavior: "auto" });
             }
           }
         } catch (e) {}

@@ -770,6 +770,10 @@ html.ime-open .fullpage-window-body {
   padding-bottom: 16px !important;
 }
 
+html.ime-open #fullPageWindow.fp-screen-addcar .fullpage-window-body {
+  padding-bottom: 0 !important;
+}
+
 html.ime-open .modal-backdrop.open {
   padding-bottom: var(--ime-inset, 0px);
 }

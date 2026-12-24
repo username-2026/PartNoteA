@@ -91,7 +91,7 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
         bd.classList.remove("open");
       }
       if (win) {
-        win.classList.remove("is-dragging");
+        win.classList.remove("is-dragging", "fp-screen-addcar");
         win.style.transform = "";
         win.classList.add("is-closing");
         win.classList.remove("open");
@@ -276,6 +276,7 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
       const win = document.getElementById("fullPageWindow");
       if (win) {
         win.classList.remove("is-closing", "is-dragging");
+        win.classList.toggle("fp-screen-addcar", screenKey === "addcar");
         win.style.transform = "";
         win.classList.add("open");
         const scrollBody = win.querySelector(".fullpage-window-body");

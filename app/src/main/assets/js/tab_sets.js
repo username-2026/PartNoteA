@@ -1,6 +1,6 @@
 /* 파츠노트 v2.3.7 - 내 정비 세트 탭 */
 import { updateAllViews } from "./view_sync.js";
-import { formatPrice, getLocalTodayIso, normalizePn, showToast } from "./core_store.js";
+import { clearPartKeywordInput, formatPrice, getLocalTodayIso, normalizePn, showToast } from "./core_store.js";
 import { hasOpenedExternalWpcInSession } from "./drawer_settings.js";
 import { mpcIcon, svgSpriteIcon } from "./icons.js";
 import { getActiveCarObj } from "./maint_catalog.js";
@@ -26,7 +26,8 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
     // 현재 차량의 세트와, 그중 검색어에 맞아 화면에 보이는 세트
     function getVisibleMaintSets() {
       const car = getActiveCarObj();
-      const kw = (document.getElementById("partKeyword") ? document.getElementById("partKeyword").value : "").trim().toLowerCase();
+      const rawKw = (document.getElementById("partKeyword") ? document.getElementById("partKeyword").value : "").trim();
+      const kw = rawKw.toLowerCase();
       const carSets = store.myMaintSets.filter(s => store.currentPresetKey === "ALL" || !s.carId || s.carId === "ALL" || (car && s.carId === car.id));
       const filteredSets = carSets.filter(s => {
         if (!kw) return true;
@@ -38,7 +39,19 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
         );
         return matchTitle || matchItems;
       });
-      return { car, kw, carSets, filteredSets };
+      return { car, rawKw, kw, carSets, filteredSets };
+    }
+
+    function doesSavedItemMatchKeyword(setObj, item, kw) {
+      if (!kw) return true;
+      const q = String(kw).toLowerCase();
+      return (
+        ((setObj && setObj.title) || "").toLowerCase().includes(q) ||
+        ((setObj && setObj.memo) || "").toLowerCase().includes(q) ||
+        ((item && item.partNo) || "").toLowerCase().includes(q) ||
+        ((item && item.name) || "").toLowerCase().includes(q) ||
+        ((item && item.memo) || "").toLowerCase().includes(q)
+      );
     }
 
     function areAllMaintSetsOpen(sets) {
@@ -58,7 +71,7 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
       const container = document.getElementById("myMaintSetsContainer");
       const headerBar = document.getElementById("maintSetsHeaderBar");
       if (!container) return;
-      const { car, kw, carSets, filteredSets } = getVisibleMaintSets();
+      const { car, rawKw, kw, carSets, filteredSets } = getVisibleMaintSets();
 
       // 첫 세트가 있고 아무 것도 펼침 상태가 설정되지 않았다면 첫 세트만 기본 펼침
       if (carSets.length > 0 && Object.keys(expandedMaintSetMap).length === 0) {
@@ -67,10 +80,11 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
 
       if (headerBar) {
         const allOpen = areAllMaintSetsOpen(filteredSets);
+        const countBadgeText = kw ? `${carSets.length}개 중 ${filteredSets.length}개` : `${filteredSets.length}개`;
         headerBar.innerHTML = `
           <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
             <span style="font-size:var(--text-body); font-weight:900; color:var(--mp-grey-900); white-space:nowrap;">내 정비 세트</span>
-            <span class="bento-chip">${filteredSets.length}개</span>
+            <span class="bento-chip">${countBadgeText}</span>
           </div>
           <div class="set-sec-actions">
             <button type="button" class="btn-mp-light" style="min-height:34px; padding:6px 12px; font-size:var(--text-footnote); font-weight:800; border-radius:var(--radius-pill);" data-action="triggerImportMaintSetShareJson" aria-label="공유받은 정비 세트 파일 불러오기">불러오기</button>
@@ -85,6 +99,27 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
       }
 
       if (filteredSets.length === 0) {
+        if (carSets.length > 0 && kw) {
+          container.innerHTML = `
+            <div class="mp-part-card empty-state-box" style="text-align:center; padding:28px 16px;">
+              <div style="display:flex; justify-content:center; margin-bottom:12px;">
+                <span class="mpc-empty-car-hero" aria-hidden="true">
+                  ${svgSpriteIcon("briefcase", 26)}
+                </span>
+              </div>
+              <div style="font-size:var(--text-body); font-weight:800; color:var(--mp-grey-900); word-break:break-word; overflow-wrap:anywhere;">'${escapeHtmlSafe(rawKw)}' 검색 결과가 없어요</div>
+              <p style="font-size:var(--text-footnote); color:var(--mp-grey-600); margin:6px 0 14px; line-height:1.55; word-break:keep-all;">
+                저장된 내 정비 세트 ${carSets.length}개 중 입력한 검색어와 일치하는 항목이 없어요.
+              </p>
+              <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                <button type="button" class="btn-mp-blue" style="padding:10px 16px; font-size:var(--text-footnote); font-weight:800;" data-action="clearPartKeywordInput">
+                  검색어 지우기
+                </button>
+              </div>
+            </div>
+          `;
+          return;
+        }
         container.innerHTML = `
           <div class="mp-part-card empty-state-box" style="text-align:center; padding:28px 16px;">
             <div style="display:flex; justify-content:center; margin-bottom:12px;">
@@ -810,12 +845,23 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
       const candBox = document.getElementById("ocrExtractedCandidatesBox");
       if (candBox) candBox.style.display = "none";
 
+      const curKwEl = document.getElementById("partKeyword");
+      const curKw = (curKwEl && curKwEl.value ? curKwEl.value : "").trim();
+      let clearedKeywordOnSave = false;
+      if (!alsoAddToCounter && curKw && !doesSavedItemMatchKeyword(targetSet, newItem, curKw)) {
+        clearPartKeywordInput({ skipRender: true });
+        expandedMaintSetMap[targetSet.id] = true;
+        clearedKeywordOnSave = true;
+      }
+
       persistAllStateToStorage();
       closePartCaptureOcrModal();
       updateAllViews();
       if (alsoAddToCounter) {
         switchTab("counter");
         showToast(`'${name}' 세트 저장 및 대리점 제시 목록에 담았어요`);
+      } else if (clearedKeywordOnSave) {
+        showToast(`'${name}' 품번이 저장되어 검색어를 지우고 전체 목록을 보여드려요`);
       } else {
         showToast(`'${name}' 품번이 내 정비 세트에 저장되었어요`);
       }
