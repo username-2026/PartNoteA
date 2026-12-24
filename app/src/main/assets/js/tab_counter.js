@@ -8,7 +8,7 @@ import { syncKeepScreenAwake } from "./navigation.js";
 import { renderBarcodeQuickTestList } from "./scanner.js";
 import { store } from "./store.js";
 import { upsertPartDataCatalogRecord } from "./tab_sets.js";
-import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, formatPartNoDisplay, formatTargetCarLabel, persistAllStateToStorage } from "./utils_common.js";
+import { clampCostValue, clearFieldInlineError, copyTextReliable, escapeHtmlSafe, formatCommaNumber, formatPartNoDisplay, formatTargetCarLabel, persistAllStateToStorage, setFieldInlineError, validatePartNoInput } from "./utils_common.js";
 
     // 9. 대리점 제시 · 장바구니 완전 통합 관리 (tab-counter)
     // 요청사항: 대리점 제시 탭에서 품목 입력하면 상세 페이지의 대상 차량 정보, 품번 출처 항목들을 '사용자 직접입력'으로 표기!
@@ -67,11 +67,14 @@ import { clampCostValue, copyTextReliable, escapeHtmlSafe, formatCommaNumber, fo
       const nameInp = document.getElementById("counterQuickPartName");
       const rawPn = (pnInp && pnInp.value ? pnInp.value : "").trim();
       const rawName = (nameInp && nameInp.value ? nameInp.value : "").trim();
-      const cleanPn = normalizePn(rawPn);
-      if (cleanPn.length < 5) {
-        showToast("추가할 품번(5자리 이상)을 입력해 주세요");
-        return;
+      const pnCheck = validatePartNoInput(rawPn, { allowEmpty: false });
+      if (!pnCheck.ok) {
+        setFieldInlineError(pnInp || "counterQuickPartNo", pnCheck.message);
+        if (pnInp && typeof pnInp.focus === "function") pnInp.focus();
+        return false;
       }
+      clearFieldInlineError(pnInp || "counterQuickPartNo");
+      const cleanPn = pnCheck.clean;
       const rel = store.IMPROVED_RELATIONS_DB[cleanPn];
       const finalName = rawName || (rel ? rel.partName : `순정부품 (${formatPartNoDisplay(cleanPn)})`);
 

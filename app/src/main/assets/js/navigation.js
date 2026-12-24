@@ -4,13 +4,15 @@ import { APP_VERSION_FULL, APP_VERSION_SHORT } from "./core_store.js";
 import { mountStaticScreenIfNeeded } from "./data_static_docs.js";
 import { applyAppThemeMode, refreshInquiryScreenInfo, renderOssLicensesList, syncOfficialSupportEmailBindings, syncSettingsSwitches } from "./drawer_settings.js";
 import { renderHistoryCalendarAndList } from "./ledger_calendar.js";
-import { cancelOdometerConfirmModal } from "./maint_tab.js";
+import { cancelOdometerConfirmModal, requestCloseModalWithDirtyCheck } from "./maint_tab.js";
 import { stopRealCameraScan } from "./scanner.js";
 import { store } from "./store.js";
-import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
+import { getAddCarWizardStep, goAddCarWizardStep, isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "./vin_and_garage.js";
 
     let _drawerCloseTimer = null;
     let _fullPageCloseTimer = null;
+    let _addCarReturnScreen = "";
+    const DIRTY_GUARD_MODAL_IDS = new Set(["maintEditModal", "maintLogAddModal", "ledgerAddModal", "partCaptureOcrModal"]);
 
     export function readLiveTranslate(el) {
       if (!el || typeof window === "undefined" || typeof window.getComputedStyle !== "function") {
@@ -200,6 +202,7 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
     // 3. 전체화면 창 열기/닫기 (정적 문서 온디맨드 지연 마운트 연동)
     export function openFullPageWindow(screenKey) {
       closeSideMenuDrawer();
+      const prevFullPageKey = store.currentFullPageKey;
       store.currentFullPageKey = screenKey;
       mountStaticScreenIfNeeded(screenKey);
 
@@ -241,6 +244,9 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
       const cycleBtn = document.getElementById("fullPageCycleSetBtn");
       if (cycleBtn) cycleBtn.style.display = (screenKey === "maintdetail" && !store.activeMaintDetailIsNonPeriodic) ? "inline-flex" : "none";
 
+      if (screenKey === "addcar" && prevFullPageKey !== "addcar") {
+        _addCarReturnScreen = (prevFullPageKey === "mycars") ? "mycars" : "";
+      }
       if (screenKey === "mycars") {
         renderSavedCarsList();
       } else if (screenKey === "addcar") {
@@ -291,7 +297,19 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
 
     export function handleFullPageBack() {
       if (store.currentFullPageKey === "addcar") {
-        openFullPageWindow("mycars");
+        const curStep = getAddCarWizardStep();
+        if (curStep > 1) {
+          goAddCarWizardStep(curStep - 1);
+          return;
+        }
+        const retScreen = _addCarReturnScreen;
+        _addCarReturnScreen = "";
+        resetAddCarWizard();
+        if (retScreen === "mycars") {
+          openFullPageWindow("mycars");
+        } else {
+          closeFullPageWindow();
+        }
       } else if (store.currentFullPageKey === "oss" || store.currentFullPageKey === "legal") {
         openFullPageWindow("settings");
       } else {
@@ -327,6 +345,12 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
         if (el && el.classList.contains("open")) {
           if (id === "mpcOdometerConfirmModal") {
             cancelOdometerConfirmModal();
+            return true;
+          }
+          if (DIRTY_GUARD_MODAL_IDS.has(id)) {
+            requestCloseModalWithDirtyCheck(id, () => {
+              el.classList.remove("open");
+            });
             return true;
           }
           if (id === "barcodeModal") stopRealCameraScan();
@@ -747,9 +771,17 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
           const pullingBackOpen = (dy < -20 && vy < -0.25);
           const shouldClose = !isCancel && !pullingBackOpen && axisLock === "v" && (curY > Math.min(h * 0.32, 130) || (curY > 24 && vy > 0.45));
           if (shouldClose) {
-            if (sheetBackdrop.id === "barcodeModal") stopRealCameraScan();
-            if (sheetBackdrop.id === "postAddCarSetupModal") store.pendingPostAddCarId = null;
-            sheetBackdrop.classList.remove("open");
+            if (DIRTY_GUARD_MODAL_IDS.has(sheetBackdrop.id)) {
+              const targetBd = sheetBackdrop;
+              targetBd.classList.add("open");
+              requestCloseModalWithDirtyCheck(targetBd.id, () => {
+                targetBd.classList.remove("open");
+              });
+            } else {
+              if (sheetBackdrop.id === "barcodeModal") stopRealCameraScan();
+              if (sheetBackdrop.id === "postAddCarSetupModal") store.pendingPostAddCarId = null;
+              sheetBackdrop.classList.remove("open");
+            }
           } else {
             sheetBackdrop.classList.add("open");
           }
@@ -935,6 +967,13 @@ import { isAddCarWizardPristine, renderSavedCarsList, resetAddCarWizard } from "
       if (event && event.target && event.target.id === modalId) {
         if (modalId === "mpcOdometerConfirmModal") {
           cancelOdometerConfirmModal();
+          return;
+        }
+        if (DIRTY_GUARD_MODAL_IDS.has(modalId)) {
+          const targetEl = event.target;
+          requestCloseModalWithDirtyCheck(modalId, () => {
+            targetEl.classList.remove("open");
+          });
           return;
         }
         if (modalId === "barcodeModal") stopRealCameraScan();

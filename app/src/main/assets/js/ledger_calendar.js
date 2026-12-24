@@ -4,11 +4,11 @@ import { formatPrice, getLocalTodayIso, showToast } from "./core_store.js";
 import { mpcIcon } from "./icons.js";
 import { MAINT_CATALOG_ITEMS, MAINT_NON_PERIODIC_ITEMS, ensureCarMaintAndSpecs, getActiveCarObj } from "./maint_catalog.js";
 import { openMaintDetailScreen, openMpcYearMonthJump, renderMaintDetailScreen, requestDeleteMaintDetailLog } from "./maint_detail.js";
-import { requestOdometerIncreaseConfirm, updateCarOdometerIfHigher } from "./maint_tab.js";
+import { requestCloseModalWithDirtyCheck, requestOdometerIncreaseConfirm, updateCarOdometerIfHigher } from "./maint_tab.js";
 import { closeFullPageWindow, openFullPageWindow, switchTab } from "./navigation.js";
 import { store } from "./store.js";
 import { addOrUpdateCounterCartItem, getCartEntryResolvedInfo } from "./tab_counter.js";
-import { allocateBarPercents, clearContainerInlineErrors, clearFieldInlineError, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, isValidIsoDate, persistAllStateToStorage, setFieldInlineError, validateCostField, validateKmField } from "./utils_common.js";
+import { allocateBarPercents, captureModalFormSnapshot, clearContainerInlineErrors, clearFieldInlineError, clearModalFormSnapshot, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, isValidIsoDate, persistAllStateToStorage, setFieldInlineError, validateCostField, validateKmField } from "./utils_common.js";
 import { selectMyCar } from "./vin_and_garage.js";
 
     // 14. 구매기록 달력 및 내역 관리
@@ -327,11 +327,21 @@ import { selectMyCar } from "./vin_and_garage.js";
         const sb = typeof modal.querySelector === "function" ? modal.querySelector(".sheet-scroll-body") : null;
         if (sb) sb.scrollTop = 0;
         modal.classList.add("open");
+        captureModalFormSnapshot("ledgerAddModal");
       }
     }
 
-    export function closeLedgerAddModal() {
-      document.getElementById("ledgerAddModal").classList.remove("open");
+    export function closeLedgerAddModal(skipDirtyCheck = false) {
+      const doClose = () => {
+        const el = document.getElementById("ledgerAddModal");
+        if (el) el.classList.remove("open");
+      };
+      if (skipDirtyCheck) {
+        clearModalFormSnapshot("ledgerAddModal");
+        doClose();
+        return;
+      }
+      requestCloseModalWithDirtyCheck("ledgerAddModal", doClose);
     }
 
     function inferWashTypeFromTitle(titleText) {
@@ -407,7 +417,7 @@ import { selectMyCar } from "./vin_and_garage.js";
         }
 
         persistAllStateToStorage();
-        closeLedgerAddModal();
+        closeLedgerAddModal(true);
         updateAllViews();
         renderHistoryCalendarAndList();
         showToast(`${dateStr} 차계부 지출이 달력에 저장되었어요`);

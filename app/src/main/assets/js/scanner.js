@@ -5,7 +5,7 @@ import { mpcIcon } from "./icons.js";
 import { decodeOffline1DBarcodeFromImageData } from "./offline_barcode_engine.js";
 import { store } from "./store.js";
 import { getCartEntryResolvedInfo, isCartItemVerified } from "./tab_counter.js";
-import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from "./utils_common.js";
+import { clearFieldInlineError, escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage, setFieldInlineError, validatePartNoInput } from "./utils_common.js";
 
     // 12. 바코드 스캔 검수 (수량별 체크 및 구형 오수령 경고)
     export function renderBarcodeQuickTestList() {
@@ -41,12 +41,26 @@ import { escapeHtmlSafe, formatPartNoDisplay, persistAllStateToStorage } from ".
       processScannedBarcode(info.cleanPn);
     };
 
-    export function processScannedBarcode(rawCode) {
-      const clean = normalizePn(rawCode);
+    export function processScannedBarcode(rawCode, opts) {
+      const fromManual = Boolean(opts && opts.fromManual);
+      const manualInp = (typeof document !== "undefined") ? document.getElementById("barcodeManualInput") : null;
+      let clean = "";
+      if (fromManual) {
+        const pnCheck = validatePartNoInput(rawCode, { allowEmpty: false });
+        if (!pnCheck.ok) {
+          setFieldInlineError(manualInp || "barcodeManualInput", pnCheck.message);
+          if (manualInp && typeof manualInp.focus === "function") manualInp.focus();
+          return false;
+        }
+        clearFieldInlineError(manualInp || "barcodeManualInput");
+        clean = pnCheck.clean;
+      } else {
+        clean = normalizePn(rawCode);
+      }
       const alertBox = document.getElementById("barcodeMismatchAlertBox");
       if (clean.length < 5) {
         showToast("바코드 품번(5자리 이상)을 입력하거나 스캔해 주세요");
-        return;
+        return false;
       }
 
       const exactIdx = store.cart.findIndex(c => getCartEntryResolvedInfo(c).cleanPn === clean);

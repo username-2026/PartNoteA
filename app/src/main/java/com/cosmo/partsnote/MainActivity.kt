@@ -81,6 +81,16 @@ class MainActivity : AppCompatActivity() {
     private var lastImeCssPx: Int = 0
     private var legacyImeLayoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
     private val legacyImeVisibleRect = Rect()
+    private val imeRecheck180 = Runnable { syncCurrentKeyboardInset(force = false) }
+    private val imeRecheck380 = Runnable { syncCurrentKeyboardInset(force = false) }
+
+    private fun scheduleLegacyImeRechecks() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return
+        mainHandler.removeCallbacks(imeRecheck180)
+        mainHandler.removeCallbacks(imeRecheck380)
+        mainHandler.postDelayed(imeRecheck180, 180L)
+        mainHandler.postDelayed(imeRecheck380, 380L)
+    }
 
     companion object {
         private const val TAG = "PartsNote"
@@ -311,6 +321,7 @@ class MainActivity : AppCompatActivity() {
             val imeVisible = keypadHeight > (rootHeight * 0.15f)
             val imeCssPx = if (imeVisible) (keypadHeight / density).roundToInt() else 0
             notifyWebKeyboardInset(imeVisible && imeCssPx > 0, imeCssPx)
+            if (imeVisible) scheduleLegacyImeRechecks()
         }
         legacyImeLayoutListener = listener
         window.decorView.viewTreeObserver.addOnGlobalLayoutListener(listener)
@@ -353,6 +364,7 @@ class MainActivity : AppCompatActivity() {
             pnwv.preferAsciiIme = prefer
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
             imm?.restartInput(pnwv)
+            if (prefer) scheduleLegacyImeRechecks()
         }
     }
 

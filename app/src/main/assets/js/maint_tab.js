@@ -7,7 +7,7 @@ import { MAINT_CATALOG_ITEMS, MAINT_GROUPED_CATALOG, MAINT_NON_PERIODIC_ITEMS, c
 import { renderMaintDetailScreen } from "./maint_detail.js";
 import { mountAppModalsShell } from "./modals_shell.js";
 import { store } from "./store.js";
-import { MAX_KM_VALUE, allocateBarPercents, clampKmValue, clearContainerInlineErrors, clearFieldInlineError, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, persistAllStateToStorage, setFieldInlineError, validateCostField, validateIntervalKmField, validateIntervalMonthsField, validateKmField, validateTirePsiField, validateTireSizeField } from "./utils_common.js";
+import { MAX_KM_VALUE, allocateBarPercents, captureModalFormSnapshot, clampKmValue, clearContainerInlineErrors, clearFieldInlineError, clearModalFormSnapshot, compareLogsDesc, createUniqueId, escapeHtmlSafe, isModalFormDirty, isPurchaseRecordForCar, persistAllStateToStorage, setFieldInlineError, validateCostField, validateIntervalKmField, validateIntervalMonthsField, validateKmField, validateTirePsiField, validateTireSizeField } from "./utils_common.js";
 
     export function setActiveCarFuelType(fuel) {
       const car = getActiveCarObj();
@@ -137,18 +137,55 @@ import { MAX_KM_VALUE, allocateBarPercents, clampKmValue, clearContainerInlineEr
 
     let _pendingOdometerConfirm = null;
 
-    function openOdometerConfirmDialog({ title, bodyHtml, okLabel, focusInputId, onConfirm }) {
-      _pendingOdometerConfirm = { focusInputId, onConfirm };
+    function openOdometerConfirmDialog({ badgeText, title, bodyHtml, cancelLabel, okLabel, focusInputId, onConfirm, onCancel }) {
+      _pendingOdometerConfirm = { focusInputId, onConfirm, onCancel };
       const modal = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmModal") : null;
+      const badgeEl = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmBadge") : null;
       const titleEl = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmTitle") : null;
       const bodyEl = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmBody") : null;
+      const cancelBtn = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmCancelBtn") : null;
       const okBtn = (typeof document !== "undefined") ? document.getElementById("mpcOdometerConfirmOkBtn") : null;
+      if (badgeEl) badgeEl.textContent = badgeText || "주행거리 확인";
       if (titleEl && title) titleEl.textContent = title;
       if (bodyEl) bodyEl.innerHTML = bodyHtml;
+      if (cancelBtn) cancelBtn.textContent = cancelLabel || "다시 입력";
       if (okBtn && okLabel) okBtn.textContent = okLabel;
       if (modal && modal.classList && typeof modal.classList.add === "function") {
         modal.classList.add("open");
       }
+    }
+
+    export function openGenericConfirmModal({ badge, title, bodyHtml, cancelLabel, okLabel, onConfirm, onCancel }) {
+      openOdometerConfirmDialog({
+        badgeText: badge || "확인",
+        title: title || "확인해 주세요",
+        bodyHtml: bodyHtml || "",
+        cancelLabel: cancelLabel || "취소",
+        okLabel: okLabel || "확인",
+        focusInputId: null,
+        onConfirm,
+        onCancel
+      });
+    }
+
+    export function requestCloseModalWithDirtyCheck(modalId, doClose) {
+      if (!modalId || !isModalFormDirty(modalId)) {
+        clearModalFormSnapshot(modalId);
+        if (typeof doClose === "function") doClose();
+        return true;
+      }
+      openGenericConfirmModal({
+        badge: "입력 확인",
+        title: "입력한 내용을 버릴까요?",
+        bodyHtml: "지금 닫으면 입력하던 내용이 사라져요.",
+        cancelLabel: "계속 입력",
+        okLabel: "버리기",
+        onConfirm: () => {
+          clearModalFormSnapshot(modalId);
+          if (typeof doClose === "function") doClose();
+        }
+      });
+      return false;
     }
 
     function hasHigherMaintRecord(car, candidateKm) {
@@ -219,7 +256,9 @@ import { MAX_KM_VALUE, allocateBarPercents, clampKmValue, clearContainerInlineEr
       if (modal && modal.classList) modal.classList.remove("open");
       const pending = _pendingOdometerConfirm;
       _pendingOdometerConfirm = null;
-      if (pending && pending.focusInputId && typeof document !== "undefined") {
+      if (pending && typeof pending.onCancel === "function") {
+        pending.onCancel();
+      } else if (pending && pending.focusInputId && typeof document !== "undefined") {
         const el = document.getElementById(pending.focusInputId);
         if (el && typeof el.focus === "function") el.focus();
       }
@@ -1204,11 +1243,21 @@ import { MAX_KM_VALUE, allocateBarPercents, clampKmValue, clearContainerInlineEr
         const sb = typeof editModal.querySelector === "function" ? editModal.querySelector(".sheet-scroll-body") : null;
         if (sb) sb.scrollTop = 0;
         editModal.classList.add("open");
+        captureModalFormSnapshot("maintEditModal");
       }
     }
 
-    export function closeMaintEditModal() {
-      document.getElementById("maintEditModal").classList.remove("open");
+    export function closeMaintEditModal(skipDirtyCheck = false) {
+      const doClose = () => {
+        const el = document.getElementById("maintEditModal");
+        if (el) el.classList.remove("open");
+      };
+      if (skipDirtyCheck) {
+        clearModalFormSnapshot("maintEditModal");
+        doClose();
+        return;
+      }
+      requestCloseModalWithDirtyCheck("maintEditModal", doClose);
     }
 
     export function fillMaintEditWithToday() {
@@ -1289,7 +1338,7 @@ import { MAX_KM_VALUE, allocateBarPercents, clampKmValue, clearContainerInlineEr
         };
         updateCarOdometerIfHigher(car, newLastKm);
         persistAllStateToStorage();
-        closeMaintEditModal();
+        closeMaintEditModal(true);
         updateAllViews();
         if (store.currentTabName !== "maint") {
           renderHomeMaintAlertsAndTab();

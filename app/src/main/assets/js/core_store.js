@@ -197,9 +197,9 @@ import { clearVinFilterNotice, handleVinFieldInput, renderCatalog, syncPostAddCa
     ];
 
 
-    export const APP_VERSION_SHORT = "3.1.24";
-    export const APP_VERSION_FULL = "3.1.24 (Build 3124)";
-    export const APP_VERSION_STRING = "3.1.24";
+    export const APP_VERSION_SHORT = "3.1.25";
+    export const APP_VERSION_FULL = "3.1.25 (Build 3125)";
+    export const APP_VERSION_STRING = "3.1.25";
 
     export function getLocalTodayIso(dateObj) {
       const d = dateObj instanceof Date ? dateObj : new Date();
@@ -405,6 +405,7 @@ import { clearVinFilterNotice, handleVinFieldInput, renderCatalog, syncPostAddCa
       if (!inp) return;
       if (inp.dataset) inp.dataset.composing = "0";
       inp.value = "";
+      store.pendingHomeVin = "";
       clearVinFilterNotice("home");
       onVinInputChange("", { isComposing: false });
       if (!Array.isArray(store.myCars) || store.myCars.length === 0) {
@@ -418,7 +419,7 @@ import { clearVinFilterNotice, handleVinFieldInput, renderCatalog, syncPostAddCa
         if (counterCar) counterCar.textContent = "등록된 차량 없음";
         if (counterVin) counterVin.textContent = "차대번호 미입력";
       }
-      inp.focus();
+      if (typeof inp.focus === "function") inp.focus();
     }
 
     export function onPartKeywordInput(el) {
@@ -441,6 +442,8 @@ import { clearVinFilterNotice, handleVinFieldInput, renderCatalog, syncPostAddCa
     let _currentImeInsetPx = 0;
     let _kbScrollTimer = null;
     let _kbScrollTimer2 = null;
+    let _kbScrollTimer3 = null;
+    let _lastFocusedInput = null;
     let _baselineViewportHeight = (typeof window !== "undefined" ? (window.innerHeight || 0) : 0);
 
     export function isKeyboardTextInput(el) {
@@ -480,6 +483,10 @@ import { clearVinFilterNotice, handleVinFieldInput, renderCatalog, syncPostAddCa
           clearTimeout(_kbScrollTimer2);
           _kbScrollTimer2 = null;
         }
+        if (_kbScrollTimer3) {
+          clearTimeout(_kbScrollTimer3);
+          _kbScrollTimer3 = null;
+        }
         if (typeof requestAnimationFrame === "function") {
           requestAnimationFrame(syncPostAddCarScrollCue);
         } else {
@@ -488,8 +495,12 @@ import { clearVinFilterNotice, handleVinFieldInput, renderCatalog, syncPostAddCa
         return;
       }
 
-      if (typeof document !== "undefined" && isKeyboardTextInput(document.activeElement)) {
-        ensureInputVisibleOnKeyboard(document.activeElement);
+      const targetEl = (typeof document !== "undefined" && isKeyboardTextInput(document.activeElement))
+        ? document.activeElement
+        : (_lastFocusedInput && _lastFocusedInput.isConnected !== false ? _lastFocusedInput : null);
+      if (targetEl) {
+        ensureInputVisibleOnKeyboard(targetEl, { immediate: true, force: true });
+        ensureInputVisibleOnKeyboard(targetEl, { immediate: false, force: true });
       }
       if (typeof requestAnimationFrame === "function") {
         requestAnimationFrame(syncPostAddCarScrollCue);
@@ -536,6 +547,7 @@ import { clearVinFilterNotice, handleVinFieldInput, renderCatalog, syncPostAddCa
 
     export function ensureInputVisibleOnKeyboard(el, optsOrImmediate = false) {
       if (!el || typeof el.getBoundingClientRect !== "function") return;
+      if (isKeyboardTextInput(el)) _lastFocusedInput = el;
       const opts = (typeof optsOrImmediate === "object" && optsOrImmediate !== null)
         ? optsOrImmediate
         : { immediate: Boolean(optsOrImmediate), force: false };
@@ -607,8 +619,10 @@ import { clearVinFilterNotice, handleVinFieldInput, renderCatalog, syncPostAddCa
       }
       if (_kbScrollTimer) clearTimeout(_kbScrollTimer);
       if (_kbScrollTimer2) clearTimeout(_kbScrollTimer2);
+      if (_kbScrollTimer3) clearTimeout(_kbScrollTimer3);
       _kbScrollTimer = setTimeout(adjustScroll, 80);
       _kbScrollTimer2 = setTimeout(adjustScroll, 220);
+      _kbScrollTimer3 = setTimeout(adjustScroll, 360);
     }
 
     function syncViewportKeyboardFallback() {

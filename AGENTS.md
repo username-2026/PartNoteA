@@ -10,7 +10,7 @@
 | 항목 | 값 |
 |---|---|
 | **앱 이름** | 파츠노트 (PartsNote · 패키지 `com.cosmo.partsnote`) |
-| **현재 버전** | `v3.1.24` (`versionCode = 3124`, `versionName = "3.1.24"`) |
+| **현재 버전** | `v3.1.25` (`versionCode = 3125`, `versionName = "3.1.25"`) |
 | **패키지명 (`applicationId`)** | `com.cosmo.partsnote` |
 | **아키텍처** | Android Native Kotlin (`WebView` + `WebViewAssetLoader` + `WorkManager`) + 모듈형 HTML/CSS/JS |
 | **Android SDK** | `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35` |
@@ -127,6 +127,13 @@
 
 ## 4. 완료된 작업 이력 (Release History)
 
+- **`v3.1.25` (Build 3125)**
+  - **P0 QA 7차 수정 (P0-A ~ P0-E)**:
+    - P0-A (`store.js`, `core_store.js`, `vin_and_garage.js`): 근거 없는 `"확인됨"`·임의 연식 추정 제거(17자리 + 아는 제조사일 때만 해석), 제외 문자 안내를 10자리 이상에서도 유지, 4단계 브랜드/연식 2년차 불일치 경고(저장 허용), 홈 미인식 VIN 시 부품 목록/차량명 불변, 홈 적용 VIN → 등록 4단계 연계, 조합 중(`isComposing`) 안내 실시간 갱신.
+    - P0-B (`navigation.js`, `vin_and_garage.js`, `maint_tab.js`, `maint_detail.js`, `ledger_calendar.js`, `tab_sets.js`, `modals_shell.js`): 차량 등록 2~4단계 뒤로가기 시 앞 단계 복귀·1단계 진입 전 화면 복귀·드래프트 보존, 입력 모달 4종(정비 기록/차계부/품번 등록) 수정 후 닫기 시 공용 확인 창(`"입력한 내용을 버릴까요?"`).
+    - P0-C (`utils_common.js`, `modals_shell.js`, `index.html`, `tab_sets.js`, `tab_counter.js`, `drawer_settings.js`, `scanner.js`, `event_delegation.js`): 품번 직접 입력 5곳에 `validatePartNoInput()` 차단(한글·특수문자 값 유지·인라인 오류)·`"5자리 이상"` 통일·영문 자판 힌트 적용(`normalizePn()` 불변).
+    - P0-D (`modals_shell.js`, `components.css`, `responsive.css`, `vin_and_garage.js`, `core_store.js`, `MainActivity.kt`): `#postAddCarSetupModal` 단일 통합 스크롤 + 키보드 시 알림 설명 숨김 + `word-break: keep-all; overflow-wrap: anywhere`, `#ledgerAddModal` 큰 글꼴 2열/1열 규칙, Android 10 레거시 키보드 높이 지연 재동기화 보강.
+    - P0-E (`index.html`, `tabs.css`): `#homeKmDeltaBadgeWrap`을 `.km-quick-chips` 아래로 이동해 첫 저장 전후·큰 글꼴에서 단축 버튼 위치 밀림 0px 보장.
 - **`v3.1.24` (Build 3124)**
   - **P0 QA 1~6차 수정 통합 반영**:
     - P0-A (`navigation.js`, `tabs.css`, `modals_overlays.css`, `responsive.css`, `theme_dark.css`, `core_store.js`, `vin_and_garage.js`): `html.ime-open`일 때만 `차량 등록 완료` 버튼을 `sticky`로 고정하고 하단 틈을 0px로 제거, 스크롤 계산에 버튼 실제 높이·오류/안내 줄 높이를 반영해 입력/검증 실패 시에도 가려지지 않도록 수정.

@@ -8,7 +8,7 @@ import { closeFullPageWindow, openFullPageWindow, switchTab, syncKeepScreenAwake
 import { DEFAULT_ADMIN_EMAIL, INITIAL_MY_CARS, createDefaultAppSettings, store } from "./store.js";
 import { addOrUpdateCounterCartItem } from "./tab_counter.js";
 import { ensureDefaultSetsForCurrentCar } from "./tab_sets.js";
-import { copyTextReliable, escapeHtmlSafe, formatPartNoDisplay, formatTargetCarLabel, persistAllStateToStorage, sanitizeImageSrc } from "./utils_common.js";
+import { clearFieldInlineError, copyTextReliable, escapeHtmlSafe, formatPartNoDisplay, formatTargetCarLabel, persistAllStateToStorage, sanitizeImageSrc, setFieldInlineError, validatePartNoInput } from "./utils_common.js";
 import { renderSavedCarsList } from "./vin_and_garage.js";
 
 /* 파츠노트 v2.3.7 - WPC 허브 · 정비달력 · 백업 · 설정 · 개인정보·약관 */
@@ -94,13 +94,17 @@ import { renderSavedCarsList } from "./vin_and_garage.js";
       const nameInput = document.getElementById("wpcBridgePartName");
       const pn = (pnInput && pnInput.value ? pnInput.value : "").trim();
       const name = (nameInput && nameInput.value ? nameInput.value : "").trim();
-      if (!pn) {
-        showToast("확인한 품번을 입력해 주세요");
-        return;
+      const pnCheck = validatePartNoInput(pn, { allowEmpty: false });
+      if (!pnCheck.ok) {
+        setFieldInlineError(pnInput || "wpcBridgePartNo", pnCheck.message);
+        if (pnInput && typeof pnInput.focus === "function") pnInput.focus();
+        return false;
       }
-      bridgeAddWpcPart(pn, name);
+      clearFieldInlineError(pnInput || "wpcBridgePartNo");
+      bridgeAddWpcPart(pnCheck.clean, name);
       if (pnInput) pnInput.value = "";
       if (nameInput) nameInput.value = "";
+      return true;
     }
 
 

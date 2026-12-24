@@ -3,13 +3,13 @@ import { updateAllViews } from "./view_sync.js";
 import { getLocalTodayIso, showToast } from "./core_store.js";
 import { renderHistoryCalendarAndList } from "./ledger_calendar.js";
 import { MAINT_CATALOG_ITEMS, MAINT_NON_PERIODIC_ITEMS, computeMaintItemEval, ensureCarMaintAndSpecs, formatElapsedPeriodKo, formatPeriodKo, getActiveCarObj, renderMaintIconBadge } from "./maint_catalog.js";
-import { openMaintEditModal, renderHomeMaintAlertsAndTab, renderMaintExpenseSummaryCard, requestOdometerIncreaseConfirm, updateCarOdometerIfHigher } from "./maint_tab.js";
+import { openMaintEditModal, renderHomeMaintAlertsAndTab, renderMaintExpenseSummaryCard, requestCloseModalWithDirtyCheck, requestOdometerIncreaseConfirm, updateCarOdometerIfHigher } from "./maint_tab.js";
 import { mountAppModalsShell } from "./modals_shell.js";
 import { openFullPageWindow } from "./navigation.js";
 import { store } from "./store.js";
 import { executeClearAllCartItemsNow } from "./tab_counter.js";
 import { deleteItemFromMaintSet } from "./tab_sets.js";
-import { clearContainerInlineErrors, clearFieldInlineError, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, isValidIsoDate, persistAllStateToStorage, setFieldInlineError, validateCostField, validateKmField } from "./utils_common.js";
+import { captureModalFormSnapshot, clearContainerInlineErrors, clearFieldInlineError, clearModalFormSnapshot, compareLogsDesc, createUniqueId, escapeHtmlSafe, isPurchaseRecordForCar, isValidIsoDate, persistAllStateToStorage, setFieldInlineError, validateCostField, validateKmField } from "./utils_common.js";
 import { deleteMyCar } from "./vin_and_garage.js";
 
     // =========================================================================
@@ -905,11 +905,21 @@ import { deleteMyCar } from "./vin_and_garage.js";
         const sb = typeof addModal.querySelector === "function" ? addModal.querySelector(".sheet-scroll-body") : null;
         if (sb) sb.scrollTop = 0;
         addModal.classList.add("open");
+        captureModalFormSnapshot("maintLogAddModal");
       }
     }
 
-    export function closeMaintLogAddModal() {
-      document.getElementById("maintLogAddModal").classList.remove("open");
+    export function closeMaintLogAddModal(skipDirtyCheck = false) {
+      const doClose = () => {
+        const el = document.getElementById("maintLogAddModal");
+        if (el) el.classList.remove("open");
+      };
+      if (skipDirtyCheck) {
+        clearModalFormSnapshot("maintLogAddModal");
+        doClose();
+        return;
+      }
+      requestCloseModalWithDirtyCheck("maintLogAddModal", doClose);
     }
 
     export function saveNewMaintLogEntry() {
@@ -974,7 +984,7 @@ import { deleteMyCar } from "./vin_and_garage.js";
         updateCarOdometerIfHigher(car, kmVal);
 
         persistAllStateToStorage();
-        closeMaintLogAddModal();
+        closeMaintLogAddModal(true);
         updateAllViews();
         if (store.currentTabName !== "maint") {
           renderHomeMaintAlertsAndTab();

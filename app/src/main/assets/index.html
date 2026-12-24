@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://appassets.androidplatform.net; script-src 'self' https://appassets.androidplatform.net; style-src 'self' 'unsafe-inline' https://appassets.androidplatform.net https://cdn.jsdelivr.net; font-src 'self' data: https://cdn.jsdelivr.net; img-src 'self' data: blob: https://appassets.androidplatform.net; media-src 'self' blob: mediastream:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self';" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>파츠노트 v3.1.24</title>
+  <title>파츠노트 v3.1.25</title>
   <link id="pretendardFontCss" rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" />
   <link rel="stylesheet" href="css/tokens.css" />
   <link rel="stylesheet" href="css/base_layout.css" />
@@ -185,17 +185,17 @@
               <button type="button" class="mp-vin-btn" style="padding:12px 16px; min-height:44px;" data-action="saveHomeKmValue">저장</button>
             </div>
             <div id="homeKmErrorWrap" class="field-inline-error" role="alert" aria-live="polite" style="display:none;"></div>
-            <div id="homeKmDeltaBadgeWrap">
-              <div class="home-car-required-banner" role="status">
-                <span class="home-car-required-text">차량을 먼저 등록해 주세요. 등록 후 주행거리 저장과 단축 버튼이 적용돼요.</span>
-                <button type="button" class="home-car-required-cta" data-action="openFullPage" data-screen="addcar">차량 등록 ›</button>
-              </div>
-            </div>
             <div class="km-quick-chips">
               <button type="button" class="km-chip-btn is-unreg-chip" aria-disabled="true" data-action="addQuickKm" data-km="500">+500 km</button>
               <button type="button" class="km-chip-btn is-unreg-chip" aria-disabled="true" data-action="addQuickKm" data-km="1000">+1,000 km</button>
               <button type="button" class="km-chip-btn is-unreg-chip" aria-disabled="true" data-action="addQuickKm" data-km="3000">+3,000 km</button>
               <button type="button" class="km-chip-btn is-unreg-chip" aria-disabled="true" data-action="addQuickKm" data-km="5000">+5,000 km</button>
+            </div>
+            <div id="homeKmDeltaBadgeWrap">
+              <div class="home-car-required-banner" role="status">
+                <span class="home-car-required-text">차량을 먼저 등록해 주세요. 등록 후 주행거리 저장과 단축 버튼이 적용돼요.</span>
+                <button type="button" class="home-car-required-cta" data-action="openFullPage" data-screen="addcar">차량 등록 ›</button>
+              </div>
             </div>
           </section>
 
@@ -360,12 +360,13 @@
             </div>
           </div>
           <div class="mpc-input-grid-3">
-            <input type="text" id="counterQuickPartNo" class="mp-search-input mpc-code-num" style="padding:10px 10px; min-height:44px; font-size:var(--text-footnote); font-weight:600; text-transform:uppercase; background:var(--mp-grey-100);" placeholder="품번 직접 입력" aria-label="대리점 제시 품번 직접 입력" data-kb-scroll="1"/>
+            <input type="text" id="counterQuickPartNo" inputmode="url" autocapitalize="characters" autocorrect="off" spellcheck="false" class="mp-search-input mpc-code-num" style="padding:10px 10px; min-height:44px; font-size:var(--text-footnote); font-weight:600; text-transform:uppercase; background:var(--mp-grey-100);" placeholder="품번 직접 입력" aria-label="대리점 제시 품번 직접 입력" data-kb-scroll="1"/>
             <input type="text" id="counterQuickPartName" class="mp-search-input" style="padding:10px 10px; min-height:44px; font-size:var(--text-footnote); background:var(--mp-grey-100);" placeholder="부품명 (선택)" aria-label="대리점 제시 부품명 선택 입력" data-kb-scroll="1"/>
             <button type="button" class="mp-vin-btn" style="padding:10px 13px; min-height:44px; font-size:var(--text-footnote); font-weight:600; white-space:nowrap;" data-action="addQuickPartFromCounterTab">
               + 담기
             </button>
           </div>
+          <div id="counterQuickPartNoError" class="field-inline-error" role="alert" style="display:none;"></div>
         </div>
 
         <div id="counterCurrencyWarningBox"></div>
@@ -461,9 +462,10 @@
               </div>
             </div>
             <div style="display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:8px; margin-bottom:8px;">
-              <input id="wpcBridgePartNo" data-kb-scroll="1" class="mp-search-input mpc-code-num" style="padding:11px 12px; min-height:44px; font-size:var(--text-subhead); font-weight:600; text-transform:uppercase;" placeholder="확인한 품번 입력" aria-label="직접 확인한 품번 입력"/>
+              <input id="wpcBridgePartNo" data-kb-scroll="1" inputmode="url" autocapitalize="characters" autocorrect="off" spellcheck="false" class="mp-search-input mpc-code-num" style="padding:11px 12px; min-height:44px; font-size:var(--text-subhead); font-weight:600; text-transform:uppercase;" placeholder="확인한 품번 입력" aria-label="직접 확인한 품번 입력"/>
               <input id="wpcBridgePartName" data-kb-scroll="1" class="mp-search-input" style="padding:11px 12px; min-height:44px; font-size:var(--text-footnote);" placeholder="부품명·메모 (선택)" aria-label="부품명 또는 메모 입력"/>
             </div>
+            <div id="wpcBridgePartNoError" class="field-inline-error" role="alert" style="display:none; margin-bottom:8px;"></div>
             <button type="button" class="btn-mp-soft-blue" style="width:100%; padding:12px 14px; min-height:44px; font-size:var(--text-subhead); font-weight:600; border-radius:var(--radius-md);" data-action="addFromWpcBridge">+ 세트 · 대리점 제시 등록</button>
           </section>
         </div>
@@ -852,15 +854,15 @@
       <div id="fpScreenNotice" style="display:none;">
         <div class="mp-part-card" style="margin-bottom:16px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span class="mp-badge-blue">v3.1.24 · 최신 정식판</span>
+            <span class="mp-badge-blue">v3.1.25 · 최신 정식판</span>
             <span style="font-size:var(--text-footnote); color:var(--mp-grey-500);">2026.12.24</span>
           </div>
-          <h3 style="font-size:var(--text-body); font-weight:700; margin-bottom:6px;">차량 등록·주행거리·정비세트 입력과 검증을 더 정확하게 다듬었어요</h3>
+          <h3 style="font-size:var(--text-body); font-weight:700; margin-bottom:6px;">차대번호·품번 검증과 뒤로가기·큰 글꼴 화면을 더 정확하게 다듬었어요</h3>
           <p style="font-size:var(--text-footnote); color:var(--mp-grey-700); line-height:1.55;">
-            • <strong>차량 등록 화면</strong>: 키보드가 열렸을 때만 등록 완료 버튼을 고정해 차대번호 입력칸과 오류 안내가 가리지 않도록 고치고, 차량 이름은 최대 40자까지 안전하게 입력·표시되게 다듬었어요.<br/>
-            • <strong>차대번호(VIN) 입력</strong>: 차대번호 칸을 누르면 영문 대문자 자판 힌트가 적용되며, 금지 문자(I·O·Q·한글 등) 안내가 입력 중에도 유지돼요.<br/>
-            • <strong>주행거리·정비·품번 확인</strong>: 홈에서 주행거리를 낮추거나 정비 기록에 더 큰 주행거리를 입력할 때, 그리고 세트 품번을 삭제할 때 확인 창을 띄워 실수를 막고 음수 누적이 생기지 않게 했어요.<br/>
-            • <strong>정비세트 검색</strong>: 검색 결과가 없을 때 세트 없음 화면 대신 검색 결과 없음 안내와 검색어 지우기 버튼을 보여 주고, 검색어가 남아 있는 상태에서 품번을 저장하면 자동으로 검색을 풀어 바로 확인할 수 있어요.
+            • <strong>차대번호(VIN) 안내 정확화</strong>: 근거 없는 "확인됨" 문구를 없애고 17자리·아는 제조사일 때만 연식·공장을 보여 주며, 제외 문자 안내가 10자리 이상에서도 유지돼요. 홈에서 적용한 차대번호는 차량 등록 4단계까지 그대로 이어져요.<br/>
+            • <strong>뒤로가기 입력 보호</strong>: 차량 등록 2~4단계에서 뒤로가기를 누르면 앞 단계로 돌아가고, 입력하던 내용이 유지돼요. 정비 기록·차계부·품번 등록 창은 바꾼 내용이 있을 때만 버릴지 먼저 물어봐요.<br/>
+            • <strong>품번 오입력 방지</strong>: 품번 입력칸 5곳에 영문 자판 힌트를 적용하고, 한글 등 잘못된 문자가 섞이면 조용히 지우지 않고 저장을 막아 안내해요.<br/>
+            • <strong>작은 화면·큰 글꼴 개선</strong>: 등록 완료 초기 설정 창을 한 번에 스크롤되도록 정리하고, 큰 글꼴의 차계부 지출 추가 창 배치를 2열/1열로 다듬었어요. 홈 누적 주행거리 줄은 단축 버튼 아래에 두어 버튼이 밀리지 않아요.
           </p>
         </div>
         <div id="noticeArchiveContainer"></div>
@@ -1071,7 +1073,7 @@
               <div style="font-size:var(--text-subhead); font-weight:600; color:var(--mp-grey-700);">앱 버전 정보</div>
               <div style="font-size:var(--text-footnote); font-weight:400; color:var(--mp-grey-500);">파츠노트 정식판 · Bento Pulse</div>
             </div>
-            <span id="settingsVersionLabel" class="mpc-code-num" style="font-size:var(--text-footnote); font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">v3.1.24 (Build 3124)</span>
+            <span id="settingsVersionLabel" class="mpc-code-num" style="font-size:var(--text-footnote); font-weight:700; color:var(--accent-primary-dark); white-space:nowrap;">v3.1.25 (Build 3125)</span>
           </div>
         </div>
       </div>

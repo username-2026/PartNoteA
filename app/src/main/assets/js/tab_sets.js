@@ -5,10 +5,11 @@ import { hasOpenedExternalWpcInSession } from "./drawer_settings.js";
 import { mpcIcon, svgSpriteIcon } from "./icons.js";
 import { getActiveCarObj } from "./maint_catalog.js";
 import { openDeleteConfirmModal } from "./maint_detail.js";
+import { requestCloseModalWithDirtyCheck } from "./maint_tab.js";
 import { switchTab } from "./navigation.js";
 import { store } from "./store.js";
 import { addOrUpdateCounterCartItem } from "./tab_counter.js";
-import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, formatTargetCarLabel, persistAllStateToStorage, setFieldInlineError, validateCostField } from "./utils_common.js";
+import { captureModalFormSnapshot, clearContainerInlineErrors, clearFieldInlineError, clearModalFormSnapshot, createUniqueId, escapeHtmlSafe, formatPartNoDisplay, formatTargetCarLabel, persistAllStateToStorage, setFieldInlineError, validateCostField, validatePartNoInput } from "./utils_common.js";
 
     const DEFAULT_MANUAL_PART_SOURCE = "사용자 직접입력";
     const UNKNOWN_PART_SOURCE = "출처 미확인";
@@ -561,6 +562,7 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
         const sb = typeof modal.querySelector === "function" ? modal.querySelector(".sheet-scroll-body") : null;
         if (sb) sb.scrollTop = 0;
         modal.classList.add("open");
+        captureModalFormSnapshot("partCaptureOcrModal");
         if (sb && typeof requestAnimationFrame === "function") {
           requestAnimationFrame(() => { sb.scrollTop = 0; });
         }
@@ -575,8 +577,17 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
 
     // Android 12+ 클립보드 토스트 UX 보호: 포커스 복귀 시 자동 폴링/읽기 제거 (사용자가 모달 열기/읽기 버튼을 누를 때만 단발성 호출)
 
-    export function closePartCaptureOcrModal() {
-      { const _el = document.getElementById("partCaptureOcrModal"); if (_el) _el.classList.remove("open"); }
+    export function closePartCaptureOcrModal(skipDirtyCheck = false) {
+      const doClose = () => {
+        const _el = document.getElementById("partCaptureOcrModal");
+        if (_el) _el.classList.remove("open");
+      };
+      if (skipDirtyCheck) {
+        clearModalFormSnapshot("partCaptureOcrModal");
+        doClose();
+        return;
+      }
+      requestCloseModalWithDirtyCheck("partCaptureOcrModal", doClose);
     }
 
     let _pendingClipboardAsyncSilent = true;
@@ -659,6 +670,7 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
       if (candidates.length === 0) {
         box.style.display = "block";
         box.innerHTML = `<div style="font-size:var(--text-footnote); color:var(--mp-grey-600);">추출된 10~11자리 모비스 품번이 없습니다. 아래 입력란에 직접 품번을 입력해 주세요.</div>`;
+        if (isSilentAuto) captureModalFormSnapshot("partCaptureOcrModal");
         return;
       }
 
@@ -681,6 +693,7 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
           renderRegPartSourceAccordion();
         }
       }
+      if (isSilentAuto) captureModalFormSnapshot("partCaptureOcrModal");
 
       box.style.display = "block";
       box.innerHTML = `
@@ -777,12 +790,24 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
       const activeCar = getActiveCarObj();
       const targetCarText = formatTargetCarLabel(activeCar);
 
-      const cleanPn = normalizePn(rawPn);
-      const cleanOrig = normalizePn(rawOrigPn);
-      if (cleanPn.length < 5) {
-        showToast("품번(최소 5~10자리)을 입력해 주세요");
-        return;
+      const pnInp = document.getElementById("regPartNoInput");
+      const origInp = document.getElementById("regOrigPartNoInput");
+      const pnCheck = validatePartNoInput(rawPn, { allowEmpty: false });
+      const origCheck = validatePartNoInput(rawOrigPn, { allowEmpty: true });
+      if (!pnCheck.ok) {
+        setFieldInlineError(pnInp || "regPartNoInput", pnCheck.message);
+        if (pnInp && typeof pnInp.focus === "function") pnInp.focus();
+        return false;
       }
+      clearFieldInlineError(pnInp || "regPartNoInput");
+      if (!origCheck.ok) {
+        setFieldInlineError(origInp || "regOrigPartNoInput", origCheck.message);
+        if (origInp && typeof origInp.focus === "function") origInp.focus();
+        return false;
+      }
+      clearFieldInlineError(origInp || "regOrigPartNoInput");
+      const cleanPn = pnCheck.clean;
+      const cleanOrig = origCheck.clean;
 
       if (cleanOrig && cleanOrig !== cleanPn) {
         registerSupersessionRelation(cleanOrig, cleanPn, name, memo);
@@ -855,7 +880,7 @@ import { clearContainerInlineErrors, clearFieldInlineError, createUniqueId, esca
       }
 
       persistAllStateToStorage();
-      closePartCaptureOcrModal();
+      closePartCaptureOcrModal(true);
       updateAllViews();
       if (alsoAddToCounter) {
         switchTab("counter");

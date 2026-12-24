@@ -102,7 +102,8 @@ export function mountAppModalsShell() {
           </div>
         </div>
         <div style="display:flex; gap:8px; margin-bottom:10px;">
-          <input id="barcodeManualInput" data-kb-scroll="1" class="mp-search-input" style="background:var(--mp-grey-100); font-family:monospace; text-transform:uppercase;" placeholder="바코드 품번 입력 (하이픈 없이 입력)" />
+          <input id="barcodeManualInput" data-kb-scroll="1" inputmode="url" autocapitalize="characters" autocorrect="off" spellcheck="false" class="mp-search-input" style="background:var(--mp-grey-100); font-family:monospace; text-transform:uppercase;" placeholder="바코드 품번 입력 (하이픈 없이 입력)" />
+          <div id="barcodeManualInputError" class="field-inline-error" role="alert" style="display:none; grid-column:1 / -1;"></div>
           <button class="btn-mp-blue" data-action="scanManualBarcodeInput">스캔 인식</button>
         </div>
         <div id="barcodeMismatchAlertBox" role="status" aria-live="polite" style="display:none; margin-bottom:12px;"></div>
@@ -151,7 +152,7 @@ export function mountAppModalsShell() {
             <button type="button" class="fuel-chip-btn" data-ltype="PARK" data-action="selectLedgerAddType">${mpcIcon("parking", 13)} 주차·통행</button>
           </div>
         </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="ledger-form-row-2col" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="form-field-group">
             <label class="form-field-label" for="ledgerAddDateInput">날짜</label>
             <input type="text" id="ledgerAddDateInput" class="form-field-input mpc-date-trigger-input" readonly inputmode="none" data-no-focus="1" placeholder="YYYY-MM-DD" data-action="openMpcDatePicker" data-input-id="ledgerAddDateInput" />
@@ -166,7 +167,7 @@ export function mountAppModalsShell() {
           <label class="form-field-label" for="ledgerAddTitleInput">항목 · 지출 내용</label>
           <input type="text" id="ledgerAddTitleInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 엔진오일 교환 공임 / 휘발유 주유 / 셀프세차" />
         </div>
-        <div style="display:grid; grid-template-columns:1.25fr 1fr; gap:8px;">
+        <div class="ledger-form-row-2col" style="display:grid; grid-template-columns:1.25fr 1fr; gap:8px;">
           <div class="form-field-group">
             <label class="form-field-label" for="ledgerAddPlaceInput">장소 (정비소·주유소·세차장)</label>
             <input type="text" id="ledgerAddPlaceInput" class="form-field-input" data-kb-scroll="1" placeholder="예: 공임나라 / GS칼텍스" />
@@ -307,7 +308,8 @@ export function mountAppModalsShell() {
         <div style="display:grid; grid-template-columns:1.3fr 0.7fr; gap:8px;">
           <div class="form-field-group">
             <label class="form-field-label" for="regPartNoInput">확인한 품번 (필수 · 구매할 품번)</label>
-            <input type="text" id="regPartNoInput" class="form-field-input" style="padding:11px 13px; font-family:monospace; font-size:var(--text-body); text-transform:uppercase;" placeholder="확인한 품번 입력" data-kb-scroll="1" />
+            <input type="text" id="regPartNoInput" inputmode="url" autocapitalize="characters" autocorrect="off" spellcheck="false" class="form-field-input" style="padding:11px 13px; font-family:monospace; font-size:var(--text-body); text-transform:uppercase;" placeholder="확인한 품번 입력 (5자리 이상)" data-kb-scroll="1" />
+            <div id="regPartNoInputError" class="field-inline-error" role="alert" style="display:none;"></div>
           </div>
           <div class="form-field-group">
             <label class="form-field-label" for="regPartQtyInput">수량</label>
@@ -319,7 +321,8 @@ export function mountAppModalsShell() {
             <span>기존 구형 원품번 (개선품 등록 시 선택 입력)</span>
             <span style="font-size:var(--text-footnote); color:var(--accent-primary-dark); font-weight:600;">바코드 구형 오수령 감지에 활용</span>
           </label>
-          <input type="text" id="regOrigPartNoInput" class="form-field-input" style="padding:9px 12px; font-family:monospace; font-size:var(--text-footnote); text-transform:uppercase; background:var(--mpc-tile-bg);" placeholder="개선품인 경우 변경 전 구형 품번 입력 (선택)" data-kb-scroll="1" />
+          <input type="text" id="regOrigPartNoInput" inputmode="url" autocapitalize="characters" autocorrect="off" spellcheck="false" class="form-field-input" style="padding:9px 12px; font-family:monospace; font-size:var(--text-footnote); text-transform:uppercase; background:var(--mpc-tile-bg);" placeholder="개선품인 경우 변경 전 구형 품번 입력 (선택)" data-kb-scroll="1" />
+          <div id="regOrigPartNoInputError" class="field-inline-error" role="alert" style="display:none;"></div>
         </div>
         <div id="regPartSupersessionCheckBox" style="margin-bottom:12px;"></div>
         <div class="form-field-group">
@@ -571,7 +574,7 @@ export function mountAppModalsShell() {
           <button type="button" class="btn-mp-light" style="padding:5px 9px; font-size:var(--text-footnote);" data-action="finishPostAddCarSetup" data-allow="0" data-skip="1">건너뛰기</button>
         </div>
         <div class="mpc-center-popup-body">
-          <h3 id="postAddCarModalTitle" style="font-size:1.05rem; font-weight:900; color:var(--mp-grey-900); margin-bottom:4px; line-height:1.3; word-break:break-word; overflow-wrap:break-word; overflow-wrap:anywhere; max-width:100%;">내 차량이 등록되었어요!</h3>
+          <h3 id="postAddCarModalTitle" style="font-size:1.05rem; font-weight:900; color:var(--mp-grey-900); margin-bottom:4px; line-height:1.3; word-break:keep-all; overflow-wrap:anywhere; max-width:100%;">내 차량이 등록되었어요!</h3>
           <p style="font-size:var(--text-footnote); color:var(--mp-grey-500); line-height:1.45; margin-bottom:10px; word-break:keep-all;">주행거리와 알림을 설정하면 소모품 교체 시기를 챙겨드려요.</p>
           <div class="form-field-group" style="margin-bottom:10px;">
             <label class="form-field-label" for="postAddCarKmInput">현재 주행거리 (km · 선택)</label>
@@ -585,12 +588,12 @@ export function mountAppModalsShell() {
             <div style="font-size:var(--text-footnote); font-weight:800; color:var(--mp-grey-900); margin-bottom:3px; display:flex; align-items:center; gap:5px;">${mpcIcon("bell", 14, "color:var(--mpc-cobalt-600);")}<span>소모품 90% 임박 · 주간 주행거리 알림</span></div>
             <div style="font-size:var(--text-footnote); color:var(--mp-grey-500); line-height:1.42; word-break:keep-all;">소모율 90% 도달 시기와 주간 주행거리 입력 시점을 푸시 알림으로 알려드려요.</div>
           </div>
+          <div class="mpc-center-popup-footer">
+            <button type="button" class="mpc-cta-btn" style="margin-top:0;" data-action="finishPostAddCarSetup" data-allow="1">알림 허용하고 시작하기</button>
+            <button type="button" class="btn-mp-light" style="width:100%; padding:12px; font-size:var(--text-footnote); font-weight:800;" data-action="finishPostAddCarSetup" data-allow="0">알림 없이 주행거리만 저장</button>
+          </div>
         </div>
-        <div id="postAddCarScrollCue" class="mpc-popup-scroll-cue" style="display:none;">아래로 스크롤해 알림 안내 확인 ↓</div>
-        <div class="mpc-center-popup-footer">
-          <button type="button" class="mpc-cta-btn" style="margin-top:0;" data-action="finishPostAddCarSetup" data-allow="1">알림 허용하고 시작하기</button>
-          <button type="button" class="btn-mp-light" style="width:100%; padding:12px; font-size:var(--text-footnote); font-weight:800;" data-action="finishPostAddCarSetup" data-allow="0">알림 없이 주행거리만 저장</button>
-        </div>
+        <div id="postAddCarScrollCue" class="mpc-popup-scroll-cue" style="display:none;">아래로 스크롤해 버튼·알림 확인 ↓</div>
       </div>
     </div>`,
 
@@ -615,12 +618,12 @@ export function mountAppModalsShell() {
     `<div class="modal-backdrop" id="mpcOdometerConfirmModal" style="align-items:center; justify-content:center; padding:18px; z-index:270;" data-action="cancelOdometerConfirmModal" data-self-only="1">
       <div class="mpc-confirm-box" role="dialog" aria-modal="true" data-stop-click="1">
         <div style="display:flex; align-items:center; gap:9px; margin-bottom:10px;">
-          <span class="bento-chip">주행거리 확인</span>
+          <span id="mpcOdometerConfirmBadge" class="bento-chip">주행거리 확인</span>
           <div id="mpcOdometerConfirmTitle" style="font-size:1rem; font-weight:900; color:var(--mp-grey-900);">차량 주행거리도 함께 바꿀까요?</div>
         </div>
         <div id="mpcOdometerConfirmBody" style="font-size:var(--text-footnote); color:var(--mp-grey-600); line-height:1.55; margin-bottom:16px; word-break:keep-all;">현재 주행거리보다 큰 값이에요.</div>
         <div style="display:flex; gap:8px;">
-          <button type="button" class="btn-mp-light" style="flex:1; padding:12px; font-size:var(--text-subhead); font-weight:800;" data-action="cancelOdometerConfirmModal">다시 입력</button>
+          <button type="button" id="mpcOdometerConfirmCancelBtn" class="btn-mp-light" style="flex:1; padding:12px; font-size:var(--text-subhead); font-weight:800;" data-action="cancelOdometerConfirmModal">다시 입력</button>
           <button type="button" id="mpcOdometerConfirmOkBtn" class="btn-mp-primary-lg" style="flex:1.25; padding:12px; font-size:var(--text-subhead); font-weight:800;" data-action="confirmOdometerUpdateAndSave">바꾸고 저장</button>
         </div>
       </div>

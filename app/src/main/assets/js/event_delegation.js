@@ -145,7 +145,7 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
       handleScannerViewfinderClick: () => handleScannerViewfinderClick(),
       dismissStopCameraPrompt: () => dismissStopCameraPrompt(),
       confirmStopCameraScan: () => confirmStopCameraScan(),
-      scanManualBarcodeInput: () => { const inp = document.getElementById("barcodeManualInput"); processScannedBarcode(inp ? inp.value : ""); },
+      scanManualBarcodeInput: () => { const inp = document.getElementById("barcodeManualInput"); processScannedBarcode(inp ? inp.value : "", { fromManual: true }); },
       scanOneCountForItem: (el) => scanOneCountForItem(Number(el.dataset.idx)),
 
       // 정비 탭 · 정비 상세 · 타임라인 · 주기/기록 모달 · 삭제 확인 모달 · 커스텀 날짜선택기
@@ -388,7 +388,7 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
         const t = ev.target;
         if (!t) return;
         if (t.id === "barcodeManualInput" && ev.key === "Enter") {
-          processScannedBarcode(t.value);
+          processScannedBarcode(t.value, { fromManual: true });
           return;
         }
         if ((ev.key === "Enter" || ev.key === " ") && t.getAttribute && t.getAttribute("role") === "button" && t.dataset && t.dataset.action) {
@@ -405,12 +405,22 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
         } catch (_e) {}
       };
 
-      // 5) 포커스(하단 가림 방지 스마트 스크롤 & VIN 영문 자판 힌트 & 날짜 읽기전용 블러) 위임
+      const ASCII_IME_FIELD_IDS = new Set([
+        "vinInput",
+        "newCarVinInput",
+        "regPartNoInput",
+        "regOrigPartNoInput",
+        "wpcBridgePartNo",
+        "counterQuickPartNo",
+        "barcodeManualInput"
+      ]);
+
+      // 5) 포커스(하단 가림 방지 스마트 스크롤 & VIN/품번 영문 자판 힌트 & 날짜 읽기전용 블러) 위임
       document.addEventListener("focusin", (ev) => {
         const t = ev.target;
         if (!t) return;
-        const isVinField = t.id === "vinInput" || t.id === "newCarVinInput";
-        if (isVinField) notifyNativeAsciiIme(true);
+        const isAsciiField = ASCII_IME_FIELD_IDS.has(t.id);
+        if (isAsciiField) notifyNativeAsciiIme(true);
         else if (isKeyboardTextInput(t)) notifyNativeAsciiIme(false);
         if (t.dataset && t.dataset.noFocus === "1") {
           if (typeof t.blur === "function") t.blur();
@@ -421,10 +431,10 @@ import { filterWizardGlobalModels, filterWizardModels, finishPostAddCarSetup, go
 
       document.addEventListener("focusout", (ev) => {
         const t = ev.target;
-        if (!t || (t.id !== "vinInput" && t.id !== "newCarVinInput")) return;
+        if (!t || !ASCII_IME_FIELD_IDS.has(t.id)) return;
         setTimeout(() => {
           const ae = (typeof document !== "undefined") ? document.activeElement : null;
-          if (!ae || (ae.id !== "vinInput" && ae.id !== "newCarVinInput")) {
+          if (!ae || !ASCII_IME_FIELD_IDS.has(ae.id)) {
             notifyNativeAsciiIme(false);
           }
         }, 0);

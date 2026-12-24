@@ -2428,7 +2428,7 @@ runSuite("16. PartNote P0 6차 수정 (P0-A~P0-E) 실제 동작 검증", () => {
 
   assert(p06Res.hintAfterKo.includes("제외했어요"), "P0-D 한글 제외 안내 누락");
   assert(p06Res.hintAfterDigit.includes("제외했어요") && p06Res.hintAfterDigit.includes("4 / 10~17자리"), "P0-D 숫자 추가 입력 후 제외 안내 조기 소실");
-  assert(p06Res.hintAfterValid10.includes("확인됨"), "P0-D 유효 10자리 완성 시 제외 안내 해제 실패");
+  assert(!p06Res.hintAfterValid10.includes("확인됨") && p06Res.hintAfterValid10.includes("제외했어요") && p06Res.hintAfterValid10.includes("10자리 입력됨"), "P0-D/7차 P0-A 10자리 시 확인됨 미노출 및 제외 안내 유지 실패");
   assert(p06Res.hintAfterIOQPersist.includes("I·O·Q"), "P0-D I·O·Q 제외 안내 유지 실패");
   assert(p06Res.hintAfterEmpty.includes("비워두고 등록"), "P0-D 빈칸 시 기본 안내 복귀 실패");
   assert(p06Res.homeErrBeforeReg.length > 0 && p06Res.homeErrAfterRegNoVin === "", "P0-D VIN 없는 차량 등록 후 홈 오류 초기화 실패");
@@ -2437,6 +2437,251 @@ runSuite("16. PartNote P0 6차 수정 (P0-A~P0-E) 실제 동작 검증", () => {
   assert.strictEqual(p06Res.carsAfterLong, p06Res.carsBeforeLong, "P0-E 70자 이름 저장 차단 실패");
   assert.strictEqual(p06Res.nameLenUntruncated, 70, "P0-E 입력값이 말없이 잘려나감");
   assert.strictEqual(p06Res.keptLegacyNameLen, 70, "P0-E 기존 저장 긴 이름 데이터 훼손");
+});
+
+runSuite("17. PartNote P0 7차 수정 (P0-A~P0-E) 실제 동작 검증", () => {
+  const res = vm.runInContext(`(() => {
+    resetAddCarWizard();
+    store.myCars = [];
+    store.activeCarId = "";
+    store.currentPresetKey = "ALL";
+    store.pendingHomeVin = "";
+
+    const homeVin = document.getElementById("vinInput");
+    const homeMsg = document.getElementById("homeVinInlineMsg");
+    const vehNameEl = document.getElementById("vehName");
+    vehNameEl.textContent = "내 차량을 등록해 주세요";
+
+    // P0-A: 표 3종 + 정상 17자리
+    homeVin.value = "45678901234";
+    onVinInputChange("45678901234", { isComposing: false });
+    const msgNum11 = homeMsg.textContent;
+    const segYrNum11 = document.getElementById("segYearDesc").textContent;
+    handleVinSearch();
+    const presetAfterUnknown = store.currentPresetKey;
+    const vehNameAfterUnknown = vehNameEl.textContent;
+    const pendingVinAfterHome = store.pendingHomeVin;
+
+    homeVin.value = "KMHIOQ1234567890";
+    onVinInputChange("KMHIOQ1234567890", { isComposing: false });
+    const msgIOQ13 = homeMsg.textContent;
+
+    homeVin.value = "abc1234567890가나다!xyzx";
+    onVinInputChange("abc1234567890가나다!xyzx", { isComposing: false });
+    const msgMixed17 = homeMsg.textContent;
+
+    clearVinInput();
+    const pendingAfterClear = store.pendingHomeVin;
+
+    homeVin.value = "KMHD841CBNU123456";
+    onVinInputChange("KMHD841CBNU123456", { isComposing: false });
+    const msgValid17 = homeMsg.textContent;
+    const segYrValid17 = document.getElementById("segYearDesc").textContent;
+    handleVinSearch();
+    const pendingValid17 = store.pendingHomeVin;
+
+    // P0-A2: 홈 적용 VIN -> 등록 4단계 자동 채움 & 불일치 경고
+    selectWizardBrand("기아");
+    selectWizardModel("기아", 0);
+    selectWizardYear(2024);
+    const prefilledVin = document.getElementById("newCarVinInput").value;
+    const prefilledHint = document.getElementById("wizardVinLiveHint").textContent;
+    // 브랜드·연식 불일치 상태에서도 저장 허용 확인
+    const carsBeforeMismatch = store.myCars.length;
+    registerNewVehicle();
+    const carsAfterMismatch = store.myCars.length;
+    finishPostAddCarSetup(false, true);
+
+    // 이미 등록된 차량 VIN은 다음 등록 4단계에 자동 채우지 않음
+    store.pendingHomeVin = "KMHD841CBNU123456";
+    selectWizardBrand("현대");
+    selectWizardModel("현대", 0);
+    selectWizardYear(2024);
+    const vinWhenAlreadySaved = document.getElementById("newCarVinInput").value;
+
+    // P0-A3: 조합 중(isComposing) 자릿수 안내 실시간 갱신 및 빈칸 복귀
+    const wizVin = document.getElementById("newCarVinInput");
+    const wizHint = document.getElementById("wizardVinLiveHint");
+    wizVin.value = "AB";
+    onWizardVinInput("AB", { isComposing: true });
+    const hintComp2 = wizHint.textContent;
+    wizVin.value = "";
+    onWizardVinInput("", { isComposing: true });
+    const hintCompEmpty = wizHint.textContent;
+
+    // P0-B: 단계별 뒤로가기 (4->3->2->1->닫기) 및 드래프트 보존
+    resetAddCarWizard();
+    openFullPageWindow("mycars");
+    openFullPageWindow("addcar");
+    selectWizardBrand("현대");
+    selectWizardModel("현대", 0);
+    selectWizardYear(2024);
+    document.getElementById("newCarNameInput").value = "내 아반떼 튜닝카";
+    onWizardCarNameInput("내 아반떼 튜닝카");
+    selectWizardFuelType("하이브리드");
+    document.getElementById("newCarVinInput").value = "KMHD841CBNU999999";
+    onWizardVinInput("KMHD841CBNU999999");
+
+    handleFullPageBack(); // 4 -> 3
+    const stepAfterBack1 = getAddCarWizardStep();
+    selectWizardYear(2024); // 같은 연식 재선택 -> 이름·연료·VIN 유지
+    const sameYearName = document.getElementById("newCarNameInput").value;
+    const sameYearVin = document.getElementById("newCarVinInput").value;
+
+    handleFullPageBack(); // 4 -> 3
+    selectWizardYear(2023); // 다른 연식 선택 -> 이름 새로, VIN 유지
+    const diffYearName = document.getElementById("newCarNameInput").value;
+    const diffYearVin = document.getElementById("newCarVinInput").value;
+
+    handleFullPageBack(); // 4 -> 3
+    handleFullPageBack(); // 3 -> 2
+    const stepAfterBack2 = getAddCarWizardStep();
+    handleFullPageBack(); // 2 -> 1
+    const stepAfterBack3 = getAddCarWizardStep();
+    handleFullPageBack(); // 1 -> mycars
+    const fpAfterBack4 = store.currentFullPageKey;
+
+    // 같은 연식 재선택 시 실제 저장된 fuelType으로 연료 유지 검증
+    resetAddCarWizard();
+    selectWizardBrand("현대");
+    selectWizardModel("현대", 0);
+    selectWizardYear(2024);
+    selectWizardFuelType("하이브리드");
+    handleFullPageBack();
+    selectWizardYear(2024);
+    registerNewVehicle();
+    const sameYearFuel = store.myCars[0].fuelType;
+    finishPostAddCarSetup(false, true);
+
+    // P0-B: 입력 모달 dirty 확인 (변경 없음 즉시 닫기 vs 변경 후 버리기 확인)
+    const activeCar = store.myCars[0];
+    openMaintEditModal("ENGINE_OIL");
+    closeMaintEditModal();
+    const editOpenWhenClean = document.getElementById("maintEditModal").classList.contains("open");
+
+    openMaintEditModal("ENGINE_OIL");
+    document.getElementById("maintEditCostInput").value = "55000";
+    closeMaintEditModal();
+    const editStillOpenWhenDirty = document.getElementById("maintEditModal").classList.contains("open");
+    const discardModalOpen = document.getElementById("mpcOdometerConfirmModal").classList.contains("open");
+    const discardTitle = document.getElementById("mpcOdometerConfirmTitle").textContent;
+    cancelOdometerConfirmModal(); // 계속 입력
+    const editAfterKeep = document.getElementById("maintEditModal").classList.contains("open");
+    closeMaintEditModal();
+    confirmOdometerUpdateAndSave(); // 버리기
+    const editAfterDiscard = document.getElementById("maintEditModal").classList.contains("open");
+
+    // P0-C: 품번 5곳 한글/특수문자 차단 + 하이픈/공백 정리 + 5자리 이상 통일
+    const pnBadKo = validatePartNoInput("97133ㄹ2100", { allowEmpty: false });
+    const pnHyphen = validatePartNoInput("97133-F2100", { allowEmpty: false });
+    const pnSpace = validatePartNoInput("97133 F2100", { allowEmpty: false });
+    const pnShort = validatePartNoInput("1234", { allowEmpty: false });
+    const pnEmpty = validatePartNoInput("", { allowEmpty: false });
+    const pnNormUnchanged = normalizePn("97133ㄹ2100");
+
+    // 실제 품번 등록 모달 차단 검증
+    openPartCaptureOcrModal();
+    const regPnInp = document.getElementById("regPartNoInput");
+    regPnInp.value = "97133ㄹ2100";
+    const regSaveRes = saveVerifiedPartToSet(false);
+    const regErrText = document.getElementById("regPartNoInputError").textContent;
+    const regKeptVal = regPnInp.value;
+    closePartCaptureOcrModal(true);
+
+    // 대리점 직접 입력 / WPC / 바코드 수동 검증
+    document.getElementById("counterQuickPartNo").value = "97133ㄹ2100";
+    const cRes = addQuickPartFromCounterTab();
+    const cErr = document.getElementById("counterQuickPartNoError").textContent;
+
+    document.getElementById("wpcBridgePartNo").value = "97133ㄹ2100";
+    const wRes = addFromWpcBridge();
+    const wErr = document.getElementById("wpcBridgePartNoError").textContent;
+
+    document.getElementById("barcodeManualInput").value = "97133ㄹ2100";
+    const bRes = processScannedBarcode("97133ㄹ2100", { fromManual: true });
+    const bErr = document.getElementById("barcodeManualInputError").textContent;
+
+    return {
+      msgNum11, segYrNum11, presetAfterUnknown, vehNameAfterUnknown, pendingVinAfterHome,
+      msgIOQ13, msgMixed17, pendingAfterClear, msgValid17, segYrValid17, pendingValid17,
+      prefilledVin, prefilledHint, carsBeforeMismatch, carsAfterMismatch, vinWhenAlreadySaved,
+      hintComp2, hintCompEmpty,
+      stepAfterBack1, sameYearName, sameYearFuel, sameYearVin, diffYearName, diffYearVin,
+      stepAfterBack2, stepAfterBack3, fpAfterBack4,
+      editOpenWhenClean, editStillOpenWhenDirty, discardModalOpen, discardTitle, editAfterKeep, editAfterDiscard,
+      pnBadKo, pnHyphen, pnSpace, pnShort, pnEmpty, pnNormUnchanged,
+      regSaveRes, regErrText, regKeptVal,
+      cRes, cErr, wRes, wErr, bRes, bErr
+    };
+  })()`, sandbox);
+
+  // P0-A assertions
+  assert(!res.msgNum11.includes("확인됨") && res.msgNum11.includes("11자리 입력됨") && res.segYrNum11 === "17자리 미만", `P0-A 11자리 숫자 오해독: ${res.msgNum11} / ${res.segYrNum11}`);
+  assert.strictEqual(res.presetAfterUnknown, "ALL", "P0-A 미인식 VIN이 presetKey를 변경함");
+  assert.strictEqual(res.vehNameAfterUnknown, "내 차량을 등록해 주세요", "P0-A 미인식 VIN이 차량명을 변경함");
+  assert.strictEqual(res.pendingVinAfterHome, "45678901234", "P0-A 홈 적용 VIN 미보관");
+  assert(!res.msgIOQ13.includes("확인됨") && res.msgIOQ13.includes("제외했어요") && res.msgIOQ13.includes("13자리 입력됨"), `P0-A IOQ13 안내 오류: ${res.msgIOQ13}`);
+  assert(!res.msgMixed17.includes("확인됨") && res.msgMixed17.includes("제외했어요") && res.msgMixed17.includes("알 수 없는"), `P0-A 혼합17 안내 오류: ${res.msgMixed17}`);
+  assert.strictEqual(res.pendingAfterClear, "", "P0-A 홈 VIN 지우기 시 pendingHomeVin 미초기화");
+  assert(!res.msgValid17.includes("확인됨") && res.msgValid17.includes("현대 승용") && res.msgValid17.includes("2022년형") && res.segYrValid17 === "2022년형", `P0-A 정상 17자리 해석 오류: ${res.msgValid17}`);
+  assert.strictEqual(res.prefilledVin, "KMHD841CBNU123456", "P0-A2 홈 VIN 등록 4단계 자동 채움 실패");
+  assert(res.prefilledHint.includes("홈에서 입력한 차대번호예요") && res.prefilledHint.includes("달라요"), `P0-A2 연계/불일치 안내 누락: ${res.prefilledHint}`);
+  assert.strictEqual(res.carsAfterMismatch, res.carsBeforeMismatch + 1, "P0-A 브랜드/연식 불일치 시 저장이 차단됨");
+  assert.strictEqual(res.vinWhenAlreadySaved, "", "P0-A2 이미 등록된 차량 VIN이 중복 채워짐");
+  assert(res.hintComp2.includes("2 / 10~17자리"), `P0-A3 조합 중 자릿수 안내 미갱신: ${res.hintComp2}`);
+  assert(res.hintCompEmpty.includes("비워두고 등록"), `P0-A3 조합 중 빈칸 기본 안내 미복귀: ${res.hintCompEmpty}`);
+
+  // P0-B assertions
+  assert.strictEqual(res.stepAfterBack1, 3, "P0-B 4->3 단계 뒤로가기 실패");
+  assert.strictEqual(res.sameYearName, "내 아반떼 튜닝카", "P0-B 같은 연식 재선택 시 이름 유지 실패");
+  assert.strictEqual(res.sameYearFuel, "하이브리드", "P0-B 같은 연식 재선택 시 연료 유지 실패");
+  assert.strictEqual(res.sameYearVin, "KMHD841CBNU999999", "P0-B 같은 연식 재선택 시 VIN 유지 실패");
+  assert(res.diffYearName.includes("2023년형") && res.diffYearName !== "내 아반떼 튜닝카", "P0-B 다른 연식 선택 시 이름 갱신 실패");
+  assert.strictEqual(res.diffYearVin, "KMHD841CBNU999999", "P0-B 다른 연식 선택 시 VIN 유지 실패");
+  assert.strictEqual(res.stepAfterBack2, 2, "P0-B 3->2 단계 뒤로가기 실패");
+  assert.strictEqual(res.stepAfterBack3, 1, "P0-B 2->1 단계 뒤로가기 실패");
+  assert.strictEqual(res.fpAfterBack4, "mycars", "P0-B 1단계에서 진입 전 화면(mycars) 복귀 실패");
+  assert.strictEqual(res.editOpenWhenClean, false, "P0-B 미수정 모달은 즉시 닫혀야 함");
+  assert.strictEqual(res.editStillOpenWhenDirty, true, "P0-B 수정된 모달이 확인 없이 닫힘");
+  assert.strictEqual(res.discardModalOpen, true);
+  assert.strictEqual(res.discardTitle, "입력한 내용을 버릴까요?");
+  assert.strictEqual(res.editAfterKeep, true, "P0-B 계속 입력 시 모달 유지 실패");
+  assert.strictEqual(res.editAfterDiscard, false, "P0-B 버리기 시 모달 닫힘 실패");
+
+  // P0-C assertions
+  assert.strictEqual(res.pnBadKo.ok, false);
+  assert(res.pnBadKo.message.includes("한글 'ㄹ'"), `P0-C 한글 검출 문구 오류: ${res.pnBadKo.message}`);
+  assert.strictEqual(res.pnHyphen.ok, true);
+  assert.strictEqual(res.pnHyphen.clean, "97133F2100");
+  assert.strictEqual(res.pnSpace.ok, true);
+  assert.strictEqual(res.pnSpace.clean, "97133F2100");
+  assert.strictEqual(res.pnShort.ok, false);
+  assert(res.pnShort.message.includes("5자리 이상"), "P0-C 5자리 이상 문구 불일치");
+  assert.strictEqual(res.pnEmpty.ok, false);
+  assert.strictEqual(res.pnNormUnchanged, "971332100", "P0-C normalizePn() 기존 동작 훼손");
+  assert.strictEqual(res.regSaveRes, false);
+  assert(res.regErrText.includes("한글 'ㄹ'") && res.regKeptVal === "97133ㄹ2100", "P0-C 품번 등록 모달 차단/값 유지 실패");
+  assert.strictEqual(res.cRes, false);
+  assert(res.cErr.includes("한글 'ㄹ'"), "P0-C 대리점 직접 입력 차단 실패");
+  assert.strictEqual(res.wRes, false);
+  assert(res.wErr.includes("한글 'ㄹ'"), "P0-C WPC 직접 입력 차단 실패");
+  assert.strictEqual(res.bRes, false);
+  assert(res.bErr.includes("한글 'ㄹ'"), "P0-C 바코드 수동 입력 차단 실패");
+
+  // P0-D & P0-E structural checks on real assets
+  const modalsShellSrc = read("app/src/main/assets/js/modals_shell.js");
+  const popupBodyIdx = modalsShellSrc.indexOf('<div class="mpc-center-popup-body">');
+  const popupFooterIdx = modalsShellSrc.indexOf('<div class="mpc-center-popup-footer">');
+  const scrollCueIdx = modalsShellSrc.indexOf('id="postAddCarScrollCue"');
+  assert(popupBodyIdx > 0 && popupFooterIdx > popupBodyIdx && scrollCueIdx > popupFooterIdx, "P0-D 초기 설정 버튼이 단일 스크롤 영역 내부에 있지 않음");
+  assert(modalsShellSrc.includes("word-break:keep-all; overflow-wrap:anywhere;"), "P0-D 초기 설정 제목 줄바꿈 규칙 누락");
+  const respCss = read("app/src/main/assets/css/responsive.css");
+  assert(respCss.includes(".ledger-type-grid") && respCss.includes(".ledger-form-row-2col"), "P0-D 차계부 큰 글꼴 규칙 누락");
+
+  const htmlSrc = read("app/src/main/assets/index.html");
+  const chipsPos = htmlSrc.indexOf('class="km-quick-chips"');
+  const badgePos = htmlSrc.indexOf('id="homeKmDeltaBadgeWrap"');
+  assert(chipsPos > 0 && badgePos > chipsPos, "P0-E 누적 주행거리 줄이 단축 버튼 아래로 이동되지 않음");
 });
 
 console.log("--------------------------------------------------------------");

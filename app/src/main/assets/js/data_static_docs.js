@@ -29,6 +29,19 @@ export function getNoticeArchiveHtml() {
   return `
 <div class="mp-part-card" style="margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="mp-badge-blue">v3.1.24</span>
+            <span style="font-size:var(--text-footnote); color:var(--mp-grey-500);">2026.12.24</span>
+          </div>
+          <h3 style="font-size:var(--text-body); font-weight:700; margin-bottom:6px;">차량 등록·주행거리·정비세트 입력과 검증을 더 정확하게 다듬었어요</h3>
+          <p style="font-size:var(--text-footnote); color:var(--mp-grey-700); line-height:1.55;">
+            • <strong>차량 등록 화면</strong>: 키보드가 열렸을 때만 등록 완료 버튼을 고정해 차대번호 입력칸과 오류 안내가 가리지 않도록 고치고, 차량 이름은 최대 40자까지 안전하게 입력·표시되게 다듬었어요.<br/>
+            • <strong>차대번호(VIN) 입력</strong>: 차대번호 칸을 누르면 영문 대문자 자판 힌트가 적용되며, 금지 문자(I·O·Q·한글 등) 안내가 입력 중에도 유지돼요.<br/>
+            • <strong>주행거리·정비·품번 확인</strong>: 홈에서 주행거리를 낮추거나 정비 기록에 더 큰 주행거리를 입력할 때, 그리고 세트 품번을 삭제할 때 확인 창을 띄워 실수를 막고 음수 누적이 생기지 않게 했어요.<br/>
+            • <strong>정비세트 검색</strong>: 검색 결과가 없을 때 세트 없음 화면 대신 검색 결과 없음 안내와 검색어 지우기 버튼을 보여 주고, 검색어가 남아 있는 상태에서 품번을 저장하면 자동으로 검색을 풀어 바로 확인할 수 있어요.
+          </p>
+        </div>
+<div class="mp-part-card" style="margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <span class="mp-badge-blue">v3.1.23</span>
             <span style="font-size:var(--text-footnote); color:var(--mp-grey-500);">2026.12.19</span>
           </div>

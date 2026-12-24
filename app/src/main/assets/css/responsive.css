@@ -517,3 +517,17 @@ html.sys-font-large .km-quick-chips,
 html.sys-font-xlarge .km-quick-chips {
   grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
 }
+
+html.font-scale-large .ledger-type-grid,
+html.font-scale-xlarge .ledger-type-grid,
+html.sys-font-large .ledger-type-grid,
+html.sys-font-xlarge .ledger-type-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+html.font-scale-large .ledger-form-row-2col,
+html.font-scale-xlarge .ledger-form-row-2col,
+html.sys-font-large .ledger-form-row-2col,
+html.sys-font-xlarge .ledger-form-row-2col {
+  grid-template-columns: 1fr !important;
+}

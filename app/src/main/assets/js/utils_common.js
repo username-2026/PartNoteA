@@ -172,6 +172,101 @@ import { inferCarPhotoByPreset, resolvePresetKeyByModelAndYear } from "./vin_and
       return { ok: true, value: m[1] + "psi", empty: false, message: "" };
     }
 
+    export function validatePartNoInput(raw, options) {
+      const allowEmpty = Boolean(options && options.allowEmpty);
+      const rawStr = String(raw != null ? raw : "").trim();
+      if (!rawStr) {
+        return allowEmpty
+          ? { ok: true, clean: "", empty: true, reason: "", message: "" }
+          : { ok: false, clean: "", empty: true, reason: "EMPTY", message: "품번을 입력해 주세요 (5자리 이상)" };
+      }
+      const badMatch = rawStr.match(/[^A-Za-z0-9\-\s]/);
+      if (badMatch) {
+        const badCh = badMatch[0];
+        const isKo = /[\uAC00-\uD7A3\u1100-\u11FF\u3130-\u318F]/.test(badCh);
+        return {
+          ok: false,
+          clean: "",
+          empty: false,
+          reason: "INVALID_CHAR",
+          badChar: badCh,
+          message: isKo
+            ? "품번은 영문과 숫자만 입력할 수 있어요 (한글 '" + badCh + "' 확인)"
+            : "품번은 영문과 숫자만 입력할 수 있어요 ('" + badCh + "' 확인)"
+        };
+      }
+      const clean = rawStr.replace(/[\-\s]+/g, "").toUpperCase();
+      if (clean.length < 5) {
+        return {
+          ok: false,
+          clean,
+          empty: false,
+          reason: "TOO_SHORT",
+          message: "품번은 5자리 이상 입력해 주세요 (현재 " + clean.length + "자리)"
+        };
+      }
+      return { ok: true, clean, empty: false, reason: "", message: "" };
+    }
+
+    const _modalFormSnapshots = {};
+    const MODAL_TRACKED_FIELD_IDS = {
+      maintEditModal: [
+        "maintEditLastKm", "maintEditLastDate", "maintEditIntervalKm", "maintEditIntervalMonths",
+        "maintEditPlaceInput", "maintEditCostInput", "maintEditMemoInput"
+      ],
+      maintLogAddModal: [
+        "maintLogDateInput", "maintLogKmInput", "maintLogPlaceInput", "maintLogCostInput", "maintLogMemoInput"
+      ],
+      ledgerAddModal: [
+        "ledgerAddDateInput", "ledgerAddCostInput", "ledgerAddTitleInput",
+        "ledgerAddPlaceInput", "ledgerAddKmInput", "ledgerAddMemoInput"
+      ],
+      partCaptureOcrModal: [
+        "ocrPasteTextInput", "regTargetSetSelect", "regPartNoInput", "regPartQtyInput",
+        "regOrigPartNoInput", "regPartNameInput", "regPartSourceSelect",
+        "regPartPriceInput", "regPartMemoInput", "regUserVerifiedCheckbox"
+      ]
+    };
+
+    function serializeModalFormState(modalId) {
+      if (typeof document === "undefined") return "";
+      const parts = [];
+      const fieldIds = MODAL_TRACKED_FIELD_IDS[modalId];
+      if (fieldIds) {
+        fieldIds.forEach((fid) => {
+          const el = document.getElementById(fid);
+          if (!el) return;
+          const val = (el.type === "checkbox" || el.type === "radio")
+            ? (el.checked ? "1" : "0")
+            : String(el.value != null ? el.value : "");
+          parts.push(fid + "=" + val);
+        });
+      }
+      const modal = document.getElementById(modalId);
+      if (modal && typeof modal.querySelectorAll === "function") {
+        modal.querySelectorAll(".fuel-chip-btn.active, .wash-chip-btn.active").forEach((btn) => {
+          const tag = (btn.getAttribute && (btn.getAttribute("data-ltype") || btn.getAttribute("data-wash"))) || btn.textContent || "";
+          parts.push("chip=" + String(tag).trim());
+        });
+      }
+      return parts.join("|");
+    }
+
+    export function captureModalFormSnapshot(modalId) {
+      if (!modalId) return;
+      _modalFormSnapshots[modalId] = serializeModalFormState(modalId);
+    }
+
+    export function clearModalFormSnapshot(modalId) {
+      if (!modalId) return;
+      delete _modalFormSnapshots[modalId];
+    }
+
+    export function isModalFormDirty(modalId) {
+      if (!modalId || typeof _modalFormSnapshots[modalId] !== "string") return false;
+      return serializeModalFormState(modalId) !== _modalFormSnapshots[modalId];
+    }
+
     function resolveInlineTargetEl(inputIdOrEl) {
       if (!inputIdOrEl) return null;
       if (typeof inputIdOrEl === "string") {

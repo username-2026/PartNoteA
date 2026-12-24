@@ -1100,6 +1100,18 @@ html.ime-open .mpc-center-popup-card {
   padding: 12px 16px 12px;
 }
 
+html.ime-open .mpc-center-popup-body {
+  min-height: 0;
+}
+
+html.ime-open .post-addcar-notif-box {
+  display: none;
+}
+
+html.ime-open .mpc-popup-scroll-cue {
+  display: none !important;
+}
+
 html.ime-open .mpc-center-popup-footer {
   padding-top: 8px;
 }
